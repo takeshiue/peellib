@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="HTMLの角をつかんでめくれるJavaScriptライブラリ。写真・文章・表をそのまま紙面にできます。">
+  <title>peellib — HTMLを紙のようにめくる</title>
+  <link rel="stylesheet" href="../src/peellib.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color: #121823; background: #f8f9fb; font: 15px/1.7 system-ui, "Yu Gothic UI", Meiryo, sans-serif; }
+    body { margin: 0; }
+    h1, h2, h3, p, figure { margin: 0; }
+    a { color: #253ad7; text-underline-offset: .25em; }
+    a:focus-visible { outline: 2px solid #233ce9; outline-offset: 4px; }
+    .frame { width: min(1240px, calc(100% - 64px)); margin-inline: auto; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; border-bottom: 1px solid #dce1eb; }
+    .brand { color: #151b27; font-size: 22px; font-weight: 750; letter-spacing: -.065em; text-decoration: none; }
+    .top nav { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 13px; }
+    .top nav a { color: #404d65; text-decoration: none; }
+    .top nav a:hover { color: #253ad7; text-decoration: underline; }
+    .hero { display: grid; grid-template-columns: minmax(280px, .76fr) minmax(0, 1.45fr); align-items: center; gap: clamp(28px, 4.5vw, 65px); padding: 52px 0 58px; }
+    h1 { font-size: clamp(37px, 4.25vw, 68px); font-weight: 790; letter-spacing: -.07em; line-height: 1.21; }
+    .lead { max-width: 30em; margin-top: 22px; color: #414f63; }
+    .cta { display: inline-flex; align-items: center; gap: 17px; min-height: 46px; margin-top: 26px; padding: 0 16px; background: #253ad7; color: #fff; text-decoration: none; border-radius: 3px; font-weight: 700; }
+    .cta:hover { background: #1c2ab0; }
+    .demo { min-width: 0; }
+    .demo-header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 10px; }
+    .demo-header h2 { font-size: 15px; letter-spacing: -.02em; }
+    .demo-header p { font-size: 12px; color: #455269; }
+    #architecture { --back-color: #e3e9f2; background: #e3e9f2; box-shadow: 0 12px 25px #23325726; }
+    #architecture img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+    .sequence { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 0; align-items: stretch; margin-top: 14px; border-block-end: 1px solid #dce1eb; }
+    .sequence a { padding: 8px 8px 10px; color: #435271; text-align: center; text-decoration: none; font-size: 13px; white-space: nowrap; }
+    .sequence a[aria-current="page"] { box-shadow: inset 0 -2px #253ad7; color: #253ad7; font-weight: 730; }
+    .sequence a:hover { color: #253ad7; }
+    #sequence-status { align-self: center; padding-inline: 11px 2px; color: #475672; font: 12px ui-monospace, monospace; white-space: nowrap; }
+    .credit { margin-top: 8px; color: #455269; font-size: 11px; }
+    .section { border-top: 1px solid #dce1eb; padding: 48px 0 52px; }
+    .section h2 { font-size: clamp(26px, 3.5vw, 39px); line-height: 1.22; letter-spacing: -.05em; }
+    .section > p { margin-top: 12px; color: #414f63; max-width: 70ch; }
+    .setup { display: grid; grid-template-columns: minmax(240px, .72fr) minmax(0, 1.28fr); gap: 28px 56px; align-items: start; }
+    .setup p { margin-top: 12px; color: #414f63; max-width: 36em; }
+    .code { overflow-x: auto; margin: 0; padding: 23px; background: #161d2e; color: #eef2ff; border-radius: 6px; line-height: 1.75; font-size: 13px; }
+    code { font-family: ui-monospace, Consolas, monospace; }
+    .code .tag { color: #a9bbff; }
+    .code .literal { color: #a9f0d8; }
+    .api { margin: 21px 0 0; padding: 0; list-style: none; display: grid; gap: 9px; color: #303f57; }
+    .api code, td code, th code { color: #2335b8; }
+    .table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 17px; }
+    .table th, .table td { padding: 12px 14px 12px 0; border-bottom: 1px solid #dce1eb; vertical-align: top; }
+    .table th { font-weight: 700; width: 29%; overflow-wrap: anywhere; }
+    .table td { color: #414f63; }
+    .examples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 28px; margin-top: 19px; }
+    .examples article { display: flex; flex-direction: column; border-top: 2px solid #253ad7; padding-top: 12px; }
+    .examples article > p { flex: 1; }
+    .examples h3 { font-size: 16px; }
+    .examples p { color: #414f63; margin-top: 6px; }
+    .mini-demo { margin-top: 14px; background: #e3e9f2; box-shadow: 0 5px 16px #2332571c; }
+    .mini-demo > [data-peellib-page] { aspect-ratio: 3 / 2; position: relative; }
+    .mini-demo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .mini-caption { position: absolute; right: 8px; bottom: 8px; padding: 3px 8px; background: #151d2de8; color: white; font-size: 12px; pointer-events: none; }
+    .mini-demo .certificate { display: grid; place-content: center; padding: 25px; background: #f3eddf; }
+    .certificate strong { font-size: clamp(14px, 1.6vw, 20px); }
+    .certificate p { margin-top: 8px; font-size: 13px; line-height: 1.55; }
+    .certificate .example-note { color: #6b5549; font-size: 11px; }
+    .materials { display: grid; grid-template-columns: repeat(3, 1fr); background: #dce4ee; }
+    .materials span { display: grid; align-content: center; text-align: center; color: white; font-size: 12px; font-weight: bold; text-shadow: 0 1px 2px #1c263a; }
+    .materials span:nth-child(1) { background: repeating-linear-gradient(108deg, #515b64, #65717d 2px, #626e7a 4px); }
+    .materials span:nth-child(2) { background: radial-gradient(ellipse at 38% 34%, #8faeb8, #2f526a 65%, #1a3044); }
+    .materials span:nth-child(3) { background: radial-gradient(circle, #626d78 1px, #323e4a 1px) 0 0 / 4px 4px; }
+    #walk-demo .walk-page { background: #f8f9fb; }
+    .walk-page img { height: 60%; }
+    .walk-note { padding: 8px 12px; }
+    .walk-note h4 { margin: 0; font-size: 13px; }
+    .walk-note p { margin: 3px 0 0; font-size: 12px; line-height: 1.45; }
+    .full-page-link { display: inline-block; margin-top: 18px; font-weight: 650; }
+    .other-example { margin-top: 22px; font-size: 14px; }
+    @media (min-width: 541px) and (max-width: 840px) {
+      .examples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    footer { padding: 16px 0 27px; border-top: 1px solid #dce1eb; font-size: 13px; color: #414f63; }
+    @media (max-width: 840px) {
+      .frame { width: min(100% - 36px, 680px); }
+      .hero, .setup { grid-template-columns: 1fr; }
+      .hero { padding: 35px 0 40px; }
+      .section { padding: 33px 0 37px; }
+    }
+    @media (max-width: 540px) {
+      .top { min-height: 58px; }
+      .top nav { gap: 6px 12px; font-size: 12px; }
+      .examples { grid-template-columns: 1fr; }
+      .sequence a { font-size: 12px; padding-inline: 2px; }
+      #sequence-status { padding-inline-start: 5px; }
+    }
+  </style>
+</head>
+<body id="top">
+  <header class="top frame">
+    <a class="brand" href="#top">peellib</a>
+    <nav aria-label="ページ内メニュー">
+      <a href="#demo">デモ</a>
+      <a href="#start">組み込み</a>
+      <a href="#options">設定</a>
+      <a href="#examples">使いどころ</a>
+    </nav>
+  </header>
+  <main class="frame">
+    <section class="hero" aria-labelledby="hero-title">
+      <div>
+        <h1 id="hero-title">HTMLを、<br>紙のようにめくる。</h1>
+        <p class="lead">peellibは、写真や文章、表を載せたHTMLにめくり操作を加えるJavaScriptライブラリです。角をつかんでめくり、反対側の角から貼り戻せます。</p>
+        <a class="cta" href="#demo">デモを試す <span aria-hidden="true">↘</span></a>
+      </div>
+      <figure class="demo" id="demo">
+        <figcaption class="demo-header">
+          <h2>街並みから更地まで</h2>
+          <p>右上をクリック・ドラッグ。左下で貼り戻し。</p>
+        </figcaption>
+        <div id="architecture">
+          <div id="street" data-peellib-page><img src="pages-architecture/01-street.webp" width="1536" height="1024" alt="通り越しに見える、街並みの中のコンクリートのギャラリー" draggable="false"></div>
+          <div id="exterior" data-peellib-page><img src="pages-architecture/02-exterior.webp" width="1536" height="1024" alt="ギャラリーの段状の屋根とガラスの入口を近くから見た外観" draggable="false"></div>
+          <div id="structure" data-peellib-page><img src="pages-architecture/03-structure.webp" width="1536" height="1024" alt="建設途中のギャラリーの柱と梁" draggable="false"></div>
+          <div id="site" data-peellib-page><img src="pages-architecture/04-site.webp" width="1536" height="1024" alt="建設前の更地とその周囲の街並み" draggable="false"></div>
+        </div>
+        <nav class="sequence" id="sequence" aria-label="建物の4段階">
+          <a href="#street">街並み</a><a href="#exterior">外観</a><a href="#structure">骨組み</a><a href="#site">更地</a>
+          <span id="sequence-status" data-peellib-status aria-live="polite"></span>
+        </nav>
+        <p class="credit">架空のギャラリーを描いた生成画像</p>
+      </figure>
+    </section>
+    <section class="section setup" id="start" aria-labelledby="start-title">
+      <div>
+        <h2 id="start-title">初期化は1行</h2>
+        <p>CSSとJavaScriptを読み込み、一枚ずつのHTMLに <code>data-peellib-page</code> を付けます。親要素を <code>Peellib.mount()</code> に渡すと、めくりと貼り戻しが使えます。</p>
+        <ul class="api">
+          <li><code>mount(element, options)</code> で初期化</li>
+          <li><code>goTo(index)</code> で指定ページへ移動</li>
+          <li><code>destroy()</code> でめくりを解除</li>
+        </ul>
+        <p>標準音を使う場合は、配布物の <code>audio/</code> もJSと同じ場所に置きます。</p>
+      </div>
+      <pre class="code"><code><span class="tag">&lt;link</span> rel=<span class="literal">"stylesheet"</span> href=<span class="literal">"peellib.css"</span><span class="tag">&gt;</span>
+
+<span class="tag">&lt;div</span> id=<span class="literal">"book"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;article</span> data-peellib-page<span class="tag">&gt;</span>表の内容<span class="tag">&lt;/article&gt;</span>
+  <span class="tag">&lt;article</span> data-peellib-page<span class="tag">&gt;</span>次の内容<span class="tag">&lt;/article&gt;</span>
+<span class="tag">&lt;/div&gt;</span>
+
+<span class="tag">&lt;script</span> src=<span class="literal">"peellib.js"</span><span class="tag">&gt;&lt;/script&gt;</span>
+<span class="tag">&lt;script&gt;</span>
+  Peellib.mount(document.querySelector(<span class="literal">"#book"</span>));
+<span class="tag">&lt;/script&gt;</span></code></pre>
+    </section>
+    <section class="section" id="options" aria-labelledby="options-title">
+      <h2 id="options-title">変えられる設定</h2>
+      <p>標準設定から始め、必要な項目を <code>mount()</code> の第2引数で指定できます。</p>
+      <table class="table">
+        <thead><tr><th scope="col">設定</th><th scope="col">変えられること</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>material</code></th><td>薄い紙、厚紙、シール、綿ブロード。</td></tr>
+          <tr><th scope="row"><code>orime</code> / <code>kaeshi</code></th><td>折り目と返しの位置、大きさ、矢印、文字、動作時間、音。大きさはpxまたは短辺に対する%で指定。</td></tr>
+          <tr><th scope="row"><code>backing</code></th><td>裏面の地色・画像・専用の内容、表や次ページの透け。</td></tr>
+          <tr><th scope="row"><code>shadows</code></th><td>落ち影、折り返した裏面の陰影、先端が近づく面への影。</td></tr>
+          <tr><th scope="row"><code>sound</code> / <code>wrapAround</code></th><td>音のオン・オフと、最初と最後をつなぐ循環。</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="section" id="examples" aria-labelledby="examples-title">
+      <h2 id="examples-title">3つの使いどころ</h2>
+      <p>それぞれ右上の角からめくれます。左下の角で前の面に戻ります。</p>
+      <div class="examples">
+        <article>
+          <h3>写真の裏の作品証明書</h3>
+          <p>作品写真をめくって、発行者や作品番号を確かめる。</p>
+          <div class="mini-demo" id="certificate-demo" aria-label="作品証明書デモ">
+            <div data-peellib-page>
+              <img src="pages-mini/ceramic.webp" alt="白地にコバルト釉を刷いた陶器の花器">
+              <span class="mini-caption">1 / 2 · 作品写真</span>
+            </div>
+            <div class="certificate" data-peellib-page>
+              <strong>作品証明書</strong>
+              <p>作品名　青釉の花器<br>発行者　アトリエ青庭<br>作品番号　AT-024</p>
+              <p class="example-note">架空の作品・発行者による見本</p>
+              <span class="mini-caption">2 / 2</span>
+            </div>
+          </div>
+        </article>
+        <article>
+          <h3>カメラの構造を紹介</h3>
+          <p>外観 → 内部構造 → レンズとセンサー → 部品の素材。</p>
+          <div class="mini-demo" id="camera-demo" aria-label="カメラ構造デモ">
+            <div data-peellib-page><img src="pages-mini/camera.webp" alt="黒いミラーレスカメラの外観"><span class="mini-caption">1 / 4 · 外観</span></div>
+            <div data-peellib-page><img src="pages-mini/camera-interior.webp" alt="外装を外してシャーシと回路基板を見せたカメラ"><span class="mini-caption">2 / 4 · 内部構造</span></div>
+            <div data-peellib-page><img src="pages-mini/camera-optics.webp" alt="レンズを構成する光学ガラスとイメージセンサー"><span class="mini-caption">3 / 4 · レンズとセンサー</span></div>
+            <div class="materials" data-peellib-page aria-label="部品の素材の例">
+              <span>金属合金</span><span>光学ガラス</span><span>合成ゴム</span>
+              <b class="mini-caption">4 / 4 · 部品の素材</b>
+            </div>
+          </div>
+        </article>
+        <article>
+          <h3>同じ交差点をたどる街歩き</h3>
+          <p>架空の街を、現在の写真 → 昔の写真 → 旧地図 → 元の地形の順にたどる。</p>
+          <div class="mini-demo" id="walk-demo" aria-label="街歩きガイドのデモ">
+            <section class="walk-page" data-peellib-page>
+              <img src="pages-architecture/01-street.webp" alt="通りの向こうにギャラリーが見える交差点">
+              <div class="walk-note"><h4>1 / 4　現在の街</h4><p>交差点からギャラリーの両脇に延びる路地を探す。</p></div>
+            </section>
+            <section class="walk-page" data-peellib-page>
+              <img src="pages-mini/walk-history.webp" alt="ギャラリーの位置に木造の商店が並んでいた頃の再現写真">
+              <div class="walk-note"><h4>2 / 4　昔の写真</h4><p>同じ場所には、木造の商店が並んでいた。</p></div>
+            </section>
+            <section class="walk-page" data-peellib-page>
+              <img src="pages-mini/walk-map.webp" alt="交差点周辺の昔の街区を描いたイメージ地図">
+              <div class="walk-note"><h4>3 / 4　旧地図</h4><p>二本の路地と、その間の街区を地図でたどる。</p></div>
+            </section>
+            <section class="walk-page" data-peellib-page>
+              <img src="pages-mini/walk-terrain.webp" alt="市街地になる前の地形を描いたイメージ図">
+              <div class="walk-note"><h4>4 / 4　元の地形</h4><p>街になる前の、川沿いの段丘を眺める。</p></div>
+            </section>
+          </div>
+        </article>
+      </div>
+      <a class="full-page-link" href="walk-pages-demo.html">街歩きガイドの冊子をめくる →</a>
+      <p><a href="dining-pages-demo.html">料理特集「炭火の鴨、柑橘の余韻」をめくる →</a></p>
+      <p class="other-example">美術館の修復記録にも応用できます。修復後の絵画から、表面の拡大、赤外線画像に写る下描き、修復前へとたどれます。</p>
+    </section>
+  </main>
+  <footer class="frame">peellib · GPL-3.0-only</footer>
+  <script src="../src/peellib.js"></script>
+  <script>
+    if (window.Peellib) {
+      Peellib.mount(document.querySelector("#architecture"), { navigation: document.querySelector("#sequence") });
+      const orime = { size: "16%" };
+      const kaeshi = { size: "16%" };
+      Peellib.mount(document.querySelector("#certificate-demo"), {
+        orime, kaeshi, material: "cardstock",
+        backing: { mode: "custom", color: "#f3eddf", content: "作品証明書 · AT-024" },
+      });
+      Peellib.mount(document.querySelector("#camera-demo"), { orime, kaeshi });
+      Peellib.mount(document.querySelector("#walk-demo"), { orime, kaeshi });
+    }
+  </script>
+</body>
+</html>

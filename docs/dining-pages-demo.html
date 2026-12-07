@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="架空のイタリア料理店を舞台に、炭火鴨と柑橘の一皿を、客席から厨房、仕入れ先まで追う全4章の食の特集。">
+  <title>炭火の鴨、柑橘の余韻｜peellib 紙面デモ</title>
+  <link rel="stylesheet" href="../src/peellib.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { background: #eaf0ec; color: #17221f; font: 16px/1.85 system-ui, "Yu Gothic UI", sans-serif; }
+    body { max-width: 1220px; margin: auto; padding: 0 clamp(16px, 4vw, 58px) 30px; }
+    a { color: #155741; text-underline-offset: .24em; }
+    h1, h2, h3, p, figure { margin: 0; }
+    .demo-header { position: sticky; z-index: 1; top: 0; display: flex; justify-content: space-between; align-items: center; gap: 6px 16px; flex-wrap: wrap; padding: 14px 0; background: #eaf0ec; font-size: 13px; }
+    .chapters { display: flex; flex-wrap: wrap; align-items: center; gap: 4px clamp(9px, 2vw, 18px); }
+    .chapters [aria-current="page"] { font-weight: 750; text-decoration-thickness: 2px; }
+    .chapters [data-peellib-status] { white-space: nowrap; }
+    .guide { --peellib-paper: #fdfcf8; --back-color: #f0eee2; box-shadow: 0 12px 24px #193d3021; }
+    .chapter { padding: clamp(22px, 4vw, 54px); background: var(--peellib-paper); scroll-margin-top: 100px; }
+    .chapter + .chapter { border-top: 1px solid #b6c7bc; }
+    .peellib-mounted .chapter + .chapter { border-top: 0; }
+    .chapter-head { padding-bottom: 20px; border-bottom: 1px solid #b6c7bc; }
+    .chapter-head .kicker { color: #356554; margin-bottom: 7px; font-size: 13px; font-weight: 650; }
+    .chapter-head :is(h1,h2) { font-size: clamp(30px, 4.7vw, 60px); line-height: 1.15; letter-spacing: -.04em; }
+    .chapter-head .deck { max-width: 42em; margin-top: 13px; color: #37463f; }
+    .chapter-body { display: grid; grid-template-columns: minmax(0, 1.36fr) minmax(0, 1fr); gap: clamp(16px, 3vw, 38px); margin-top: 24px; align-items: start; }
+    .chapter-body img, .reading img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+    figcaption { color: #44574e; font-size: 13px; margin-top: 7px; }
+    .story h3, .reading h3 { font-size: clamp(19px, 2.25vw, 27px); line-height: 1.4; }
+    .story p, .reading p { margin: 10px 0 0; color: #273832; }
+    .story figure { margin-top: 15px; }
+    .reading { max-width: 42em; margin: 36px auto 0; }
+    .reading section + section { margin-top: 30px; }
+    .reading figure { margin-top: 16px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 18px; font-size: 14px; overflow-wrap: anywhere; }
+    caption { text-align: left; font-weight: 750; color: #155741; margin-bottom: 4px; }
+    th, td { padding: 8px 8px 8px 0; border-bottom: 1px solid #bdcac1; vertical-align: top; }
+    thead { background: #eef2eb; }
+    thead th:first-child { padding-inline-start: 6px; }
+    .demo-note { color: #44574e; margin-top: 15px; font-size: 13px; }
+    @media (max-width: 670px) {
+      .chapter-body { grid-template-columns: 1fr; }
+      .reading { margin-top: 29px; }
+    }
+  </style>
+</head>
+<body id="top">
+  <header class="demo-header">
+    <a href="pages-preview.html#examples">← peellib のデモへ</a>
+    <nav class="chapters" id="dining-chapters" aria-label="特集の章">
+      <a href="#table">店と一皿</a>
+      <a href="#tasting">ひと口</a>
+      <a href="#kitchen">厨房</a>
+      <a href="#sourcing">食材</a>
+      <span data-peellib-status aria-live="polite"></span>
+    </nav>
+  </header>
+  <main class="guide" id="dining-book">
+    <article class="chapter" id="table" data-peellib-page>
+      <header class="chapter-head">
+        <p class="kicker">食の特集 / 全4章・読了の目安 約20分 / 架空の取材記事</p>
+        <h1>炭火の鴨、柑橘の余韻</h1>
+        <p class="deck">東京の小さなイタリア料理店〈リーヴァ・セーラ〉へ。皿の上のひと切れから、シェフが火を止める瞬間、果実を届ける農園までを追った。</p>
+      </header>
+      <div class="chapter-body">
+        <figure>
+          <img src="dining-pages/cover.webp" width="1200" height="800" alt="白い麻のテーブルクロスの上に、炭火鴨と琥珀色のソースを盛った皿のイラスト">
+          <figcaption>リーヴァ・セーラの主菜「炭火鴨、二種の柑橘」。テーブルに届いた一皿を描いた。</figcaption>
+        </figure>
+        <div class="story">
+          <h3>扉を開けると、火の匂いがする</h3>
+          <p>通りを歩いている間は、店の灯りより先に炭の匂いが届いた。扉を押すと、白いクロスを掛けたテーブルが六つ。視線の先に見える厨房では、小さな鍋を火から外したところだった。案内された窓際の席では、まだ外の青さが残っていて、水のグラスの底にだけ夕方の光が差している。</p>
+          <p>炭火で仕上げた鴨が運ばれてきた。白い皿に切り身が少しずつ重なり、皮の褐色の縁が端から端まで見える。傍らに琥珀色のソース。タイムの葉が数枚、細く切った河内晩柑の皮が二筋。ソースと肉の間にわずかな余白があり、どの切り身にも、焼き上がったばかりの皮が見えていた。</p>
+          <figure>
+            <img src="dining-pages/chef.webp" width="1200" height="800" alt="生成りの料理服とオリーブ色のエプロンを着た料理長、瀬尾直人の肖像">
+            <figcaption>料理長の瀬尾直人。ピエモンテとリグーリアの厨房を経て店を開いた。</figcaption>
+          </figure>
+        </div>
+      </div>
+      <div class="reading">
+        <section>
+          <h3>窓の外が暗くなるまで</h3>
+          <p>テーブルと厨房の間に高い壁はない。客席にいると、包丁の音と、皿が台に置かれる音がかすかに聞こえる。開店直後はその距離が近く感じられたけれど、前菜が届く頃には、隣の席の話し声と同じくらい自然な音になった。厨房を照らす手元灯の光が、客席の端にも少しこぼれている。店を出てからも残ったのは、その明るさだった。</p>
+          <p>最初に出たのは白いんげん豆の温かいスープだった。匙に豆が一粒残るくらいの濃さで、焦がした葱が甘い。続くタヤリンは幅の細い卵麺で、焦がしバターの香りに、セージの葉の青さが交じる。主菜の前に炭が一度も出てこないのがいい。鴨が来たときに、火の香りがこの日の献立で初めて輪郭を持つ。</p>
+          <p>皿を下げる前に、スタッフがパンをもう一切れいかがですかと声をかけた。ソースの味を尋ねると、鍋にはオレンジの果汁を使い、皿に載せた細い皮は河内晩柑だと教えてくれた。ソースには穏やかな酸があり、皮を噛んでみると、果汁にはなかったほろ苦さが出る。二種の柑橘を合わせた意味が、その説明で腑に落ちた。</p>
+        </section>
+        <section>
+          <h3>イタリアの厨房から持ち帰ったもの</h3>
+          <p>瀬尾直人が最初に入ったのは、北イタリア・ピエモンテの家族経営の店だった。担当は下ごしらえ。鶏の骨を焼き、鍋底の焼き色をだしに移し、煮詰める前と後で塩の感じ方がどう変わるかを、仕込みのたびに覚えた。海沿いのリグーリアへ移ってからは、魚の皿に柑橘の皮を使う場面が増えた。果汁は火のそばに、香りを残したい皮は皿を出す場所のそばに置く。その二つを分けて考えるようになったという。</p>
+          <p>鴨の骨から引いただしにオレンジの果汁を合わせ、盛り付けで細切りの河内晩柑の皮を添える。ソースの酸は食べ始めに分かり、皮のほろ苦さは鴨を飲み込んでから残る。ピエモンテで覚えただしの取り方と、リグーリアで覚えた果皮の扱いが、一つの皿で出会っている。</p>
+          <p>店名は、夕暮れの岸辺を思い描いて選んだという。座った位置から窓の外を見ていると、その由来を聞き直したくなる。食事の中盤で街灯がつき、鴨が皿に残り一切れになった頃には、昼間と店との境目がすっかり消えていた。</p>
+          <p>献立を手に取ったとき、最初に目を引いたのは品数の少なさだった。前菜に温かい豆の料理があり、麺には卵のコク、主菜ではじめて炭と柑橘が並ぶ。瀬尾は、その日に届いた果実がよく香るときでも、同じ香りを前菜から繰り返さないようにするという。食後のグラニータはその例外だ。主菜でだしに包まれていた柑橘が、今度は冷たさの奥から単独で出てくる。鴨の皿でオレンジを探したあとだから、同じ果実の甘さがすぐに分かる。</p>
+        </section>
+        <section>
+          <h3>訪ねる前に</h3>
+          <table>
+            <caption>代表的なメニュー（税・サービス料込）</caption>
+            <thead><tr><th scope="col">料理</th><th scope="col">内容</th><th scope="col">価格</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">白いんげん豆のスープ</th><td>焦がし葱とローズマリー</td><td>¥2,800</td></tr>
+              <tr><th scope="row">自家製タヤリン</th><td>焦がしバターとセージ</td><td>¥4,600</td></tr>
+              <tr><th scope="row">炭火鴨</th><td>オレンジのソース、河内晩柑の果皮。季節の葉野菜は別皿で</td><td>¥7,800</td></tr>
+              <tr><th scope="row">柑橘のグラニータ</th><td>その日の果実とミント</td><td>¥2,200</td></tr>
+            </tbody>
+          </table>
+          <table>
+            <caption>店舗概要（架空）</caption>
+            <tbody>
+              <tr><th scope="row">店名</th><td>リーヴァ・セーラ / Riva Sera</td></tr>
+              <tr><th scope="row">住所</th><td>東京都 青波区 潮見坂 ×××</td></tr>
+              <tr><th scope="row">席数</th><td>テーブル席18席</td></tr>
+              <tr><th scope="row">営業時間</th><td>夕食 17:30〜22:00 / 火・水休み</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+    </article>
+    <article class="chapter" id="tasting" data-peellib-page>
+      <header class="chapter-head">
+        <p class="kicker">食の特集 / ひと口</p>
+        <h2>皮がほどけて、酸が残る</h2>
+        <p class="deck">皮、肉、ソース。皿にある三つの味は、口に入れてから少しずつ違う順番で立ち上がる。</p>
+      </header>
+      <div class="chapter-body">
+        <figure>
+          <img src="dining-pages/tasting.webp" width="1200" height="800" alt="薄くこんがり焼いた皮と淡い紅色の断面が見える鴨肉、その隣のオレンジソース">
+          <figcaption>鴨の皮と断面。ソースは肉を覆わず、皿の片側に寄せてある。</figcaption>
+        </figure>
+        <div class="story">
+          <h3>皮の歯ざわり</h3>
+          <p>ナイフを入れると、皮の表面で刃先が一瞬止まり、その下ですっと進んだ。小さく切って口に運ぶと、薄い皮が歯の下でぱりっと割れる。続いて、噛んだ肉から温かい汁が出る。炭の香りが鼻へ抜けたのは、そのあとだった。</p>
+          <p>まずソースをつけずに食べてみた。皮に近いところでは脂の甘みを感じ、赤身を噛みしめるとわずかに鉄を思わせる風味がある。皮つきのまま出す理由は、焼き色を見せることだけではなさそうだ。香ばしさが短く消えるから、肉の味がそのあとに残る。</p>
+        </div>
+      </div>
+      <div class="reading">
+        <section>
+          <h3>オレンジの酸が立ち上がる</h3>
+          <p>二切れ目は、切り口にソースを少しまとわせた。オレンジの香りと穏やかな酸が先に立ち、飲み込む頃には、煮詰めた鴨のだしの塩気が分かる。これだけ濃いだしに果汁を入れると香りが負けそうなものだが、肉を噛み終えるまで、オレンジがほのかに残った。</p>
+          <p>ソースを先に舐めてみると、舌の先には甘みがある。鴨と合わせたときは不思議と甘さが立たず、脂に重なって酸の方がよく分かる。皿の上で部品を分けて食べる面白さは、味を評価し直せることにある。ソースを全体にかければ、この違いは最初の一口から混ざってしまう。</p>
+          <p>食べ始めは、果汁の明るさがいちばん目立つ。二、三分して皮が少し柔らかくなると、焼き目よりも肉の甘みが分かりやすくなった。温度が下がることを惜しく感じる料理もあるが、この皿では、その変化が食べ進める時間をつくっていた。最初の切り身を慌てて口に入れず、一度鼻に近づけてみるのもいい。</p>
+          <p>胸肉の厚いところはしっとりしていて、端の小さな切り身は皮の割合が多く、噛むほどに焼き目が香る。ソースとよく合ったのは、私には厚い方だった。端のひと切れはソースをつけず、乾いた歯ざわりと炭の香りを楽しんだ。</p>
+        </section>
+        <section>
+          <h3>最後に残る果皮の香り</h3>
+          <p>細切りの河内晩柑の皮を噛むと、オレンジ果汁を煮たソースにはなかった、皮をむいたときのような香りがする。鴨と一緒に食べると、脂の甘さにかすかな苦みが重なる。タイムの葉は、数枚でも果皮の後からすっと分かった。皿の端に残ったもう一筋は、最後の切り身にのせた。</p>
+        </section>
+        <section>
+          <h3>付け合わせとパンの役目</h3>
+          <p>別皿で届いた葉野菜には、オリーブ油と少しの塩。口に運ぶと、細い葉の茎から青い香りが出る。肉を食べ進めるうちに舌に残った脂がここで一度切れて、鴨の焼き目がまた新鮮に感じられた。</p>
+          <p>パンで残りのソースを拭うと、鴨と合わせたときより、焼いた骨の香ばしさがはっきりした。果実の香りを追っていた食事の終わりに、肉のだしの味がもう一度戻ってくる。すすめられた一切れを受け取ってよかったと思った。</p>
+          <p>しばらく空の皿を眺めていると、あの薄い皮をどう焼いているのかが、最初より気になってきた。肉の水分を残しながら、皮の表面だけを乾いたように仕上げる。果実の香りにも同じ疑問が残る。煮詰めた味が土台なのに、香りには生の果皮に近いところがある。厨房へ場所を移して、その二つの工程を見せてもらった。</p>
+        </section>
+      </div>
+    </article>
+    <article class="chapter" id="kitchen" data-peellib-page>
+      <header class="chapter-head">
+        <p class="kicker">食の特集 / 厨房</p>
+        <h2>弱い火から始める</h2>
+        <p class="deck">鴨の皮を仕上げる場所は二つ。先にフライパンで脂を抜き、炭の火を香りのために使う。ソースにも、鍋の上と火を外したあとで別の仕事がある。</p>
+      </header>
+      <div class="chapter-body">
+        <figure>
+          <img src="dining-pages/kitchen.webp" width="1200" height="800" alt="白いコック帽と調理服を着た瀬尾シェフが厨房のコンロで鴨の胸肉を焼く">
+          <figcaption>皮を焼く瀬尾シェフ。鴨を炭のそばへ運ぶのは、皮の脂をフライパンで落としてからだ。</figcaption>
+        </figure>
+        <div class="story">
+          <h3>炭火の前に、フライパンがある</h3>
+          <p>瀬尾は鴨の胸肉を台に置き、丸く厚い側と、薄くなっていく先端を見比べる。皮に浅く包丁を入れ、刃先が肉に届かないところで止めた。脂が抜ける道をつくるための切れ目だという。表面の水気を取り、皮を下にしてフライパンへ置く。鍋肌からすぐに大きな音が立つと思っていたが、最初のしばらくは厨房の奥で換気扇が回る音の方がよく聞こえた。</p>
+          <p>やがて皮の縁から、小さな透明の粒が一つずつ出てくる。手元でフライパンを傾けると、粒がまとまって細い流れになった。瀬尾は脂をときどき別の器に移し、皮の端をトングで持ち上げる。皮全体が鍋に当たっているかを見るためだ。焼き色の薄い位置があれば、鴨を強く押す代わりに、鍋の中で当たる場所を少し変える。</p>
+        </div>
+      </div>
+      <div class="reading">
+        <section>
+          <h3>脂の抜け方を、肉ごとに見極める</h3>
+          <p>仕込みの段階で重さが近い胸肉を選んでも、置いたときの曲がり方や、皮の端の厚みはそろわない。一枚目と二枚目を並べた瀬尾は、色の早くついた方を先にずらした。フライパンでは場所と角度で熱が違う。置いた時刻をそろえても、次に手を入れる時刻までそろえる必要はないという。</p>
+          <p>皮の縁に残っていた白っぽい部分に焼き色がつき、鍋へ落ちる脂が少なくなると、瀬尾は肉を炭台へ運んだ。この時点で皮にはもう細かな焼き目が揃っている。火との距離を取り、皮を炭に向けると、残った脂が一滴落ちて、小さく音を立てた。客席まで届いた燻香とは、この短い場面で初めて出会った。</p>
+          <p>瀬尾は中心温度を確かめてから肉を網から下ろし、すぐには切らずに休ませる。その間にソースの小鍋が手前へ来た。皿を食べたとき、皮の歯ざわりのあとに炭の香りが短く続いたのを思い出した。皮に時間をかけたのはフライパンの前で、炭を使ったのは最後のひととき。その順番が、ふたつの印象を分けていた。</p>
+        </section>
+        <section>
+          <h3>鍋の味は深く、果実の香りは明るく</h3>
+          <figure>
+            <img src="dining-pages/sauce.webp" width="1200" height="800" alt="銅鍋で静かに煮立つ琥珀色のソース。スプーンの背に薄い膜がついている">
+            <figcaption>鴨のだしとオレンジ果汁を合わせた琥珀色のソース。火から下ろして取り分けておいた果汁を加えると、オレンジの香りが立つ。</figcaption>
+          </figure>
+          <p>ソースの土台は、焼いた鴨の骨と香味野菜から引いただしだ。オレンジ果汁は別の小鍋で詰めてから、だしと合わせる。ふつふつと煮える鍋からは、まず焼いた骨の香ばしさが立つ。この時点では、テーブルで嗅いだ軽やかなオレンジの香りはほとんどしなかった。</p>
+          <p>小鍋を火から外し、瀬尾が取り分けておいたオレンジ果汁を加えた。温かい鍋から、果実を切ったばかりのような香りが立つ。そこに火を入れた果汁の甘みと、鴨のだしの厚さが重なる。酸が十分に出ている日は、果汁を足す代わりに盛り付けで使う河内晩柑の果皮を見直すという。その日の果実を味見する場所は、盛り付けのすぐ隣にあった。</p>
+          <p>盛り付け台では、温めた皿に肉を切りそろえ、ソースを添える。切り身の間隔は狭すぎず、広すぎず、皮の表面が隣の肉に隠れない程度。盛ってから客席までのわずかな時間にも皮は湿るので、ソースに触れる面を少なくしたい。最初の皿で見た白い余白には、料理の見た目と同じくらい明確な仕事があった。</p>
+          <p>二人分の鴨を続けて仕上げるときは、皿を盛る速さと、肉を休ませる時間の両方を見る。手前の一枚を切っている間、向こうの一枚にはまだ包丁を入れない。ホールから合図が来ると、ソースを量り取る匙が二枚の皿を行き来する。見学中、瀬尾が客席へ目を向けたのはこのときだった。手元で始まった料理が、最後の数秒だけ厨房の外の時間に合わせて動く。調理の途中で火を弱めたり肉を置く位置を変えたりする余白は、この一斉に出す瞬間にも生きていた。</p>
+        </section>
+      </div>
+    </article>
+    <article class="chapter" id="sourcing" data-peellib-page>
+      <header class="chapter-head">
+        <p class="kicker">食の特集 / 食材</p>
+        <h2>一皿に、二つの柑橘</h2>
+        <p class="deck">オレンジの果汁はソースへ、河内晩柑の皮は仕上げへ。二つの柑橘を使い分ける理由を、仕入れと下ごしらえからたどる。</p>
+      </header>
+      <div class="chapter-body">
+        <figure>
+          <img src="dining-pages/ingredients.webp" width="1200" height="800" alt="レストランの木のテーブルに置かれた、オレンジと淡い黄色の河内晩柑が入った籠">
+          <figcaption>開店前の客席で見せてもらった柑橘。小ぶりなオレンジの間に、ひと回り大きい河内晩柑が混じる。</figcaption>
+        </figure>
+        <div class="story">
+          <h3>開店前、窓際の籠</h3>
+          <p>客席の隅のテーブルに、届いた果実を入れた籠があった。小ぶりなオレンジの間に、黄色の河内晩柑がいくつかのぞいている。瀬尾は籠から一つずつ手に取り、ヘタを鼻先に近づけて皮を指先で少しこすった。同じ便で届いたものでも、青い香りが強い実と、皮の甘い香りが先に出る実がある。二つ選ぶと、厨房でそれぞれの果汁を小皿に搾ってくれた。</p>
+          <p>オレンジは和歌山・有田の「舟坂果樹園」、河内晩柑は愛媛・南予の「潮路柑橘園」から届く。注文するとき、瀬尾が頼むのは大きさの指定より、今回の収穫分をどんな味と感じているかを一緒に教えてほしいということ。仕入れの電話で、果汁向きか、皮の香りまで使えそうかを聞いておく。どちらも果実を切ったあとの仕事に直接つながる。</p>
+        </div>
+      </div>
+      <div class="reading">
+        <section>
+          <h3>産地名より先に、役割を決める</h3>
+          <p>オレンジは、果汁をそのまま味わったときに分かる甘みを、ソースへ持ち込むために使う。こちらがだしの塩気とつながる方だ。河内晩柑は、皮を薄く引いたときに出る香りが店の鴨によく合う。この日に届いた果実は、皮を噛んで少し遅れて苦みが出た。先に甘さが分かるオレンジと、あとから香りが続く河内晩柑。同じ柑橘でも、皿の中で求める時間が違う。</p>
+          <p>果皮を扱う日は、まず小さな一片だけを切って味を見る。苦みが強ければ、皮の厚さや切る幅を見直す。皮の香りが淡く、酸がきれいに出ている果実なら、果汁を仕上げに少し回す日もある。仕入れ表に品種を書いても、その日の配合までは書けない。手に取ったときに何が使えるかを決めるから、厨房の仕事は、箱が届くところから始まる。</p>
+          <p>鴨は埼玉西部の「野川ファーム」から仕入れる。店で求めるのは、皮に炭の香りをつけても、肉の味がぼやけないこと。仕入れの時点では胸肉の大きさだけを見ず、厨房で一度焼き、脂を抜いたあとにどれくらい皮の厚みが残るかも確かめる。鴨の脂が強い日に柑橘を増やすのか、だしの塩気を少し調整するのか。素材ごとの違いは、最後に一皿の上で折り合いをつける。</p>
+        </section>
+        <section>
+          <h3>今の箱、次の箱</h3>
+          <p>箱から出した果実は一度並べ、切らずに置くものと、使い切るものを分けていく。見た目の傷だけで振り分けると、香りがいい果実まで落としてしまう。外側の状態を確かめ、香りを取るもの、果汁に向くものを順に選ぶ。果汁を搾ったあとに残る皮も、香りが残っていれば別の料理に回す。例えば食後のグラニータの香りづけなら、主菜では強すぎた皮が少量でよく働くという。</p>
+          <p>次の入荷で甘みが変わったときも、客が感じる皿の流れは大きく動かしたくない。最初に皮、次に肉、最後に果実の余韻。そこに手がかりを置いて、その日の箱で配合を考える。仕入れの判断を料理人だけの話に閉じず、ホールにも香りを確かめてもらうのは、客に伝えるときの言葉が味についていくようにするためだ。</p>
+          <p>棚に置いた伝票の裏には、日付の横に、その日の果実をどう使ったかが短く書いてあった。果汁から先に使う、皮は薄めに、最後の搾り汁は少し多く。その隣には農園へ返す言葉を控える欄がある。よく香った実があれば、どの工程で香りを使ったかまで伝える。翌週、同じ味の果実が届く約束はない。前の箱でうまくいった判断を、生産者と厨房が互いに説明できることの方が、毎晩の献立には役に立つ。</p>
+          <table>
+            <caption>この皿の仕入れメモ（全て架空）</caption>
+            <thead><tr><th scope="col">素材</th><th scope="col">仕入れ先</th><th scope="col">皿での役割</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">鴨の胸肉</th><td>野川ファーム / 埼玉西部</td><td>皮の香ばしさと、だしの土台</td></tr>
+              <tr><th scope="row">オレンジ</th><td>舟坂果樹園 / 和歌山・有田</td><td>ソースの甘みと酸味</td></tr>
+              <tr><th scope="row">河内晩柑</th><td>潮路柑橘園 / 愛媛・南予</td><td>皮の香りとあとに残るほろ苦さ</td></tr>
+              <tr><th scope="row">タイム</th><td>夕凪ハーブ舎 / 東京西部</td><td>食べ終わりに残る青い香り</td></tr>
+            </tbody>
+          </table>
+        </section>
+        <section>
+          <h3>もう一度、この皿を前にしたら</h3>
+          <p>もう一度あの皿を前にしたら、まず二筋の果皮を探すだろう。食べ終わりにあったほろ苦さが、最初に見落としかけたものから来ていたと分かったからだ。残りの切り身にのせるまで、果皮の香りを少し取っておきたい。</p>
+          <p>帰り道、店の前を通ると、入ってきたときと同じ炭の匂いがした。席に着く前は一つの匂いだったものが、いまは鴨の皮の音と、ソースの鍋と、農園から届いた箱を順に思い出させる。一皿を食べる時間は短い。その短さの中に、料理を運んできた人たちの仕事が、少しずつ時間差で表れていた。</p>
+        </section>
+      </div>
+    </article>
+  </main>
+  <p class="demo-note"><a href="#top">紙面の先頭へ ↑</a>　右上をめくり、左下から貼り戻せます。店・人物・仕入れ先は架空で、掲載画像は生成素材です。</p>
+  <script src="../src/peellib.js"></script>
+  <script>
+    const chapters = document.querySelector("#dining-chapters");
+    const book = window.Peellib?.mount(document.querySelector("#dining-book"), { navigation: chapters });
+    if (book) {
+      chapters.addEventListener("click", event => {
+        if (event.defaultPrevented) window.scrollTo(0, 0);
+      });
+    }
+  </script>
+</body>
+</html>

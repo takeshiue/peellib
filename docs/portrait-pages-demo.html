@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>peellib｜ある女優の4ページ</title>
+<link rel="stylesheet" href="../src/peellib.css">
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: #eee7dc; color: #303b38; font: 15px/1.55 system-ui, sans-serif; }
+  main { width: min(1100px, 100% - 40px); margin: 34px auto 45px; }
+  h1 { margin: 0; font: 600 clamp(26px, 5vw, 48px)/1.15 Georgia, "Yu Mincho", serif; }
+  header p { margin: 10px 0 0; }
+  .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: clamp(30px, 6vw, 70px); margin-top: 25px; }
+  figure { position: sticky; top: 20px; margin: 0; }
+  figcaption { margin-top: 14px; color: #3c4a46; font-weight: 600; }
+  fieldset { min-width: 0; border: 0; padding: 14px 0 0; margin: 0 0 22px; border-top: 1px solid #bfb8ad; }
+  legend { padding: 0 9px 0 0; color: #2d4541; font-weight: 700; }
+  .control { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0 0 13px; }
+  .control output { font-variant-numeric: tabular-nums; }
+  .control input { grid-column: 1 / -1; width: 100%; min-width: 0; margin: 0; accent-color: #43645e; }
+  .choice { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; margin: 0 0 9px; }
+  .choice input, .choice select { max-width: 100%; }
+  .choice input[type=text] { width: min(16em, 100%); }
+  .options { margin: 0 0 15px; border-top: 1px solid #bfb8ad; padding-top: 9px; }
+  .options summary { font-weight: 700; color: #2d4541; cursor: pointer; }
+  .options form { margin-top: 12px; }
+  .options form > .hint { margin-top: 6px; }
+  #pager { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+  #pager a { color: #344943; padding: 6px 10px; border: 1px solid #c4bcb0; text-decoration: none; }
+  #pager a[aria-current=page] { background: #f9f4ea; border-color: #607c70; }
+  #pager [aria-current=page] { font-weight: 700; color: #234e46; }
+  .hint { margin: -5px 0 0; font-size: 13px; color: #45514d; }
+  .stage {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    aspect-ratio: 4 / 5;
+    max-width: 480px;
+    background: #eee8dc;
+    box-shadow: var(--object-shadow, none);
+  }
+  .portrait, .fold, .fold-shadow { position: absolute; inset: 0; }
+  .portrait img { width: 100%; height: 100%; display: block; object-fit: cover; user-select: none; }
+  .portrait:not([hidden]) { z-index: 1; }
+  .portrait.peellib-front { z-index: 2; }
+  .stage:not(.peellib-turning) > .portrait[data-peek][hidden] { display: block !important; }
+  .stage:not(.peellib-turning) .portrait:not([hidden]) { clip-path: var(--orime-clip, none); }
+  .stage { --turn-tone: var(--orime-tone); --back-image: none; }
+  .peellib-returning { --turn-tone: var(--kaeshi-tone); }
+  .fold-shadow { z-index: 3; pointer-events: none; }
+  .fold-shadow { filter: drop-shadow(0 var(--edge, .5px) 0 var(--edge-color, #c4b8a5)); }
+  .fold { background-size: cover; background-position: center; }
+  .fold {
+    --peellib-back-lighting: linear-gradient(var(--fold-angle), transparent var(--fold-line), rgb(255 255 255 / var(--turn-tone)) calc(var(--fold-line) + var(--highlight)), transparent calc(var(--fold-line) + var(--shine-end)));
+  }
+  .peellib-imprint { height: 100%; }
+  .cast-shadow, .contact-shadow, .self-shadow { position: absolute; inset: 0; pointer-events: none; }
+  .cast-shadow { z-index: 1; background: linear-gradient(var(--fold-angle), transparent calc(var(--fold-line) - var(--cast-width)), rgb(35 29 23 / var(--cast-alpha)) var(--fold-line)); }
+  .portrait.peellib-under { z-index: 0; }
+  .contact-shadow { z-index: 2; background: radial-gradient(ellipse var(--contact-width) var(--contact-height) at var(--tip-x) var(--tip-y), rgb(42 30 24 / var(--contact-alpha)), transparent); }
+  .self-shadow { z-index: 2; background: linear-gradient(var(--fold-angle), rgb(61 40 27 / var(--self-alpha)) var(--fold-line), transparent calc(var(--fold-line) + var(--self-width))); }
+  .fold-note { position: absolute; transform: translate(-50%, -50%); z-index: 1; font-weight: 650; white-space: nowrap; }
+  .stage[data-material=cottonBroadcloth] .fold::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .6;
+    background: repeating-linear-gradient(0deg, #514b362d 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, #fffaf276 0 1px, transparent 1px 3px); }
+  @media (max-width: 640px) {
+    main { width: calc(100% - 32px); margin-top: 24px; }
+    .workspace { grid-template-columns: 1fr; }
+    figure { position: static; width: min(100%, 420px); margin-inline: auto; }
+  }
+</style>
+<main>
+  <header>
+    <h1>ある女優の4ページ</h1>
+    <p>右上の角をクリック、または内側へドラッグ。設定を変えながら、同じ4枚でめくり方を比べられます。</p>
+  </header>
+  <div class="workspace">
+    <figure>
+      <div class="stage">
+        <div class="portrait" data-title="CMのような笑顔"><img src="portrait-pages/01-commercial.png" alt="上質なジャケットを着て笑う28歳の女優" width="1122" height="1402" draggable="false"></div>
+        <div class="portrait" data-title="カフェで待ち合わせ" hidden><img src="portrait-pages/02-cafe.png" alt="カフェで恋人を待つ、ナチュラルメイクの同じ女優" width="1122" height="1402" draggable="false"></div>
+        <div class="portrait" data-title="自宅で過ごす時間" hidden><img src="portrait-pages/03-home.png" alt="自宅でTシャツを着てくつろぐ、ノーメイクの同じ女優" width="1122" height="1402" draggable="false"></div>
+        <div class="portrait" data-title="寝起きの朝" hidden><img src="portrait-pages/04-morning.png" alt="寝室で眼鏡とパジャマを身につけ、眠そうに口に手を当てる同じ女優" width="1122" height="1402" draggable="false"></div>
+        <div class="cast-shadow" aria-hidden="true" hidden></div><div class="contact-shadow" aria-hidden="true" hidden></div>
+        <div class="fold-shadow" aria-hidden="true"><div class="fold" hidden><div class="self-shadow"></div><div class="fold-note" hidden></div></div></div>
+        <button class="corner corner--orime" type="button" aria-label="めくる" hidden><span aria-hidden="true"></span></button>
+        <button class="corner corner--kaeshi" type="button" aria-label="貼り戻す" hidden><span aria-hidden="true"></span></button>
+      </div>
+      <figcaption id="photo-state" aria-live="polite">1 / 4　CMのような笑顔</figcaption>
+      <nav id="pager" aria-label="写真を切り替える">
+        <a href="portrait-pages/01-commercial.png" data-page="0" aria-current="page">1 CM</a>
+        <a href="portrait-pages/02-cafe.png" data-page="1">2 カフェ</a>
+        <a href="portrait-pages/03-home.png" data-page="2">3 自宅</a>
+        <a href="portrait-pages/04-morning.png" data-page="3">4 寝起き</a>
+      </nav>
+    </figure>
+    <div id="settings" hidden>
+      <fieldset>
+        <legend>素材</legend>
+        <label class="choice">プリセット
+          <select id="material"><option value="thinPaper">薄い紙 · Thin Paper</option><option value="cardstock">厚紙 · Cardstock</option><option value="sticker">シール · Sticker</option><option value="cottonBroadcloth">綿ブロード · Cotton Broadcloth</option></select>
+        </label>
+        <label class="choice">縁の厚み <input id="edge-width" type="number" min="0" max="8" step="0.5" value="0.5"> px</label>
+        <label class="choice">たわみ <input id="drape" type="range" min="0" max="50" value="0" data-unit="px"><output for="drape">0px</output></label>
+        <label class="choice">縁の色 <input id="edge-color" type="color" value="#c4b8a5"></label>
+      </fieldset>
+      <fieldset id="object-shadow">
+        <legend>カード全体の影</legend>
+        <div class="control">
+          <label for="shadow-x">横のずれ</label><output for="shadow-x">0px</output>
+          <input id="shadow-x" type="range" min="-24" max="24" value="0" data-unit="px">
+        </div>
+        <div class="control">
+          <label for="shadow-y">縦のずれ</label><output for="shadow-y">3px</output>
+          <input id="shadow-y" type="range" min="-20" max="24" value="3" data-unit="px">
+        </div>
+        <div class="control">
+          <label for="shadow-blur">ぼかし</label><output for="shadow-blur">8px</output>
+          <input id="shadow-blur" type="range" min="0" max="40" value="8" data-unit="px">
+        </div>
+        <div class="control">
+          <label for="shadow-spread">広がり</label><output for="shadow-spread">0px</output>
+          <input id="shadow-spread" type="range" min="-12" max="16" value="0" data-unit="px">
+        </div>
+        <div class="control">
+          <label for="shadow-opacity">濃さ</label><output for="shadow-opacity">18%</output>
+          <input id="shadow-opacity" type="range" min="0" max="100" value="18" data-unit="%" aria-describedby="shadow-hint">
+        </div>
+        <p id="shadow-hint" class="hint">濃さを0%にすると、カード全体の影が消えます。</p>
+      </fieldset>
+      <fieldset>
+        <legend>折り返し</legend>
+        <label class="choice">裏面に見せる内容
+          <select id="back-mode"><option value="none">無地</option><option value="front" selected>表が透ける</option><option value="next">次のページが映る</option><option value="custom">専用の内容</option></select>
+        </label>
+        <label class="choice">裏面の地色 <input id="back-color" type="color" value="#f8f1e1"></label>
+        <label class="choice">裏面の文字 <input id="back-note" type="text" value="STUDIO" maxlength="32"></label>
+        <label class="choice">裏面の文字色 <input id="back-text-color" type="color" value="#52625c"></label>
+        <label class="choice">裏面の背景画像 <input id="back-image" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif"></label>
+        <div class="control">
+          <label for="show-through">裏面への透け（showThrough）</label><output for="show-through">18%</output>
+          <input id="show-through" type="range" min="0" max="100" value="18" data-unit="%" aria-describedby="show-through-hint">
+        </div>
+        <p id="show-through-hint" class="hint">途中までドラッグすると、紙の裏に透ける写真を確認できます。</p>
+      </fieldset>
+      <details class="options">
+        <summary>めくり中の3種類の影</summary>
+        <div id="fold-shadow-options"></div>
+      </details>
+      <div id="corner-options"></div>
+      <p id="sound-status" role="status"></p>
+      <details class="options">
+        <summary>ページ送り</summary>
+        <div class="choice"><label><input id="wrap-around" type="checkbox"> 最初と最後をつなぐ（wrapAround）</label></div>
+      </details>
+    </div>
+  </div>
+</main>
+<template id="corner-options-template">
+  <details class="options">
+    <summary></summary>
+    <form>
+      <label class="choice">位置
+        <select name="corner">
+          <option value="auto">自動（orimeの対角）</option>
+          <option value="top-left">左上</option><option value="top-right">右上</option>
+          <option value="bottom-left">左下</option><option value="bottom-right">右下</option>
+        </select>
+      </label>
+      <label class="choice">大きさ <input name="size" type="number" min="0" step="any" required>
+        <select name="sizeUnit" aria-label="大きさの単位"><option value="%">%（短辺）</option><option value="px">px</option></select>
+      </label>
+      <label class="choice">文字 <input name="label" type="text" maxlength="18"></label>
+      <label class="choice">矢印 <input name="arrow" type="checkbox"></label>
+      <label class="choice">書体 <select name="font"><option value="system-ui, sans-serif">サンセリフ</option><option value="Georgia, serif">セリフ</option><option value="monospace">等幅</option></select></label>
+      <div class="control"><label data-control="fontSize">文字サイズ</label><output></output><input name="fontSize" type="range" min="9" max="30" data-unit="px"></div>
+      <label class="choice">文字色 <input name="textColor" type="color"></label>
+      <div class="control"><label data-control="cast">紙が落とす影</label><output></output><input name="cast" type="range" min="0" max="100" data-unit="%"></div>
+      <div class="control"><label data-control="tone">折り返しの陰影</label><output></output><input name="tone" type="range" min="0" max="100" data-unit="%"></div>
+      <div class="control"><label data-control="durationMs">自動で完了する時間</label><output></output><input name="durationMs" type="range" min="0" max="2400" step="10" data-unit="ms"></div>
+      <div class="control"><label data-control="settleMs">ドラッグ確定後の時間</label><output></output><input name="settleMs" type="range" min="10" max="1500" step="10" data-unit="ms"></div>
+      <div class="control"><label data-control="cancelMs">ドラッグ取り消しの時間</label><output></output><input name="cancelMs" type="range" min="10" max="1500" step="10" data-unit="ms"></div>
+      <label class="choice"><input name="sound" type="checkbox"> 音を鳴らす</label>
+      <label class="choice">音源（省略時は標準音） <input name="soundFile" type="file" accept="audio/*"></label>
+      <button type="button" data-sample-sound>音を試す</button>
+      <p class="hint">標準の紙の音はElevenLabsで作成しました。完了に合わせて再生速度を調整します。</p>
+    </form>
+  </details>
+</template>
+<script type="application/octet-stream" id="orime-sound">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</script>
+<script type="application/octet-stream" id="kaeshi-sound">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VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUAttyQYRTEpVBckylUOb4+s51lzIWKCZDCeStxCcFwqUExCwTLNsrarBpCuy1FKbKK9L2122pTJqao1JjWl81ICBJfsSJFSTbKKb/8k80oVccSYSu8mSb/ypJbzjiT2HHEmybv/ziRxIoVd7DCiIKTstvtTSY5SGPjyxGkkzHpx6dJ3oCrlD0+luhljvlSX/7H//8f4xVMQU1FMy4xMDFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+5Jki4/zZS3BGeka8iigCF0EIwMAAAGkAAAAIAAANIAAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV</script>
+<script src="../src/peellib.js"></script>
+<script>
+  "use strict";
+  (() => {
+  const stage = document.querySelector(".stage");
+  const corner = stage.querySelector(".corner--orime");
+  const previousCorner = stage.querySelector(".corner--kaeshi");
+  const state = document.querySelector("#photo-state");
+  const showThrough = document.querySelector("#show-through");
+  const shadowControls = document.querySelector("#object-shadow");
+  const [horizontal, vertical, blur, spread, opacity] = shadowControls.querySelectorAll("input");
+  const pages = [...stage.querySelectorAll(".portrait")];
+  const pager = document.querySelector("#pager");
+  const wrapAround = document.querySelector("#wrap-around");
+  const backMode = document.querySelector("#back-mode");
+  const backColor = document.querySelector("#back-color");
+  const backTextColor = document.querySelector("#back-text-color");
+  const backNote = document.querySelector("#back-note");
+  const backImage = document.querySelector("#back-image");
+  const material = document.querySelector("#material");
+  const edgeWidth = document.querySelector("#edge-width");
+  const edgeColor = document.querySelector("#edge-color");
+  const drape = document.querySelector("#drape");
+  const fold = stage.querySelector(".fold");
+  const note = fold.querySelector(".fold-note");
+  const castShadow = stage.querySelector(".cast-shadow");
+  const contactShadow = stage.querySelector(".contact-shadow");
+  const shadowSettings = document.querySelector("#fold-shadow-options");
+  const materials = {
+    thinPaper: { edge: .5, edgeColor: "#c4b8a5", drape: 0, color: "#f8f1e1", through: 18, duration: [360, 300], light: [20, 41], shadows: [[44, 19], [36, 18], [46, 23, 5]] },
+    cardstock: { edge: 3, edgeColor: "#8c755a", drape: 0, color: "#e7d8c2", through: 0, duration: [440, 360], light: [38, 89], shadows: [[59, 29], [54, 37], [62, 37, 8]] },
+    sticker: { edge: 1, edgeColor: "#969b91", drape: 0, color: "#e3e7e0", through: 0, duration: [300, 240], light: [23, 28], shadows: [[57, 16], [49, 20], [55, 31, 6]] },
+    cottonBroadcloth: { edge: 1, edgeColor: "#8c8b70", drape: 22, color: "#e2ddc3", through: 0, duration: [400, 320], light: [39, 83], shadows: [[48, 27], [36, 42], [43, 36, 9]] },
+  };
+  const shadowNames = [["cast", "01 下の面への落ち影"], ["self", "02 折り返し面の陰影"], ["contact", "03 先端の近接影"]];
+  const opposites = {
+    "top-left": "bottom-right", "top-right": "bottom-left", "bottom-left": "top-right", "bottom-right": "top-left",
+  };
+  const cutouts = {
+    "top-left": "var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut)",
+    "top-right": "0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%",
+    "bottom-left": "0 0, 100% 0, 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))",
+    "bottom-right": "0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%",
+  };
+  const orime = { corner: "top-right", size: "10%", label: "めくる", arrow: true, font: "system-ui, sans-serif", fontSize: 13, textColor: "#52625c", cast: 26, tone: 35, durationMs: 360, settleMs: 240, cancelMs: 160, sound: true };
+  const kaeshi = { ...orime, corner: "auto", label: "貼り戻す", cast: 22, tone: 30, durationMs: 300 };
+  const ends = [
+    { name: "orime", title: "orime（めくる）", options: orime, button: corner },
+    { name: "kaeshi", title: "kaeshi（貼り戻す）", options: kaeshi, button: previousCorner },
+  ];
+  const soundStatus = document.querySelector("#sound-status");
+  let index = 0;
+  let audioContext;
+  let imageURL;
+
+  function errorSound() {
+    soundStatus.textContent = "音源を再生できませんでした。";
+  }
+
+  function getAudioContext() {
+    if (typeof AudioContext !== "function") {
+      errorSound();
+      return;
+    }
+    return audioContext ??= new AudioContext();
+  }
+
+  function standardSound(context, ending) {
+    const duration = ending.name === "orime" ? .19 : .12;
+    const buffer = context.createBuffer(1, Math.round(context.sampleRate * duration), context.sampleRate);
+    const samples = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / samples.length;
+      samples[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * t) * (.65 + .35 * Math.cos(t * 42));
+    }
+    return buffer;
+  }
+
+  function prepareSound(context, ending) {
+    if (!ending.soundLoading) {
+      const encoded = document.getElementById(`${ending.name}-sound`).textContent.trim();
+      const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
+      ending.soundLoading = context.decodeAudioData(bytes.buffer).catch(() => undefined);
+    }
+    return ending.soundLoading;
+  }
+
+  function playSound(ending, completesAt) {
+    soundStatus.textContent = "";
+    const context = getAudioContext();
+    if (!context) return;
+    let source;
+    let cancelled = false;
+    Promise.all([context.resume(), prepareSound(context, ending)]).then(([, generated]) => {
+      const remaining = (completesAt - performance.now()) / 1000;
+      if (cancelled || (completesAt !== undefined && remaining <= 0)) return;
+      const custom = ending.audioBuffer ?? generated;
+      const buffer = custom ?? standardSound(context, ending);
+      source = context.createBufferSource();
+      source.buffer = buffer;
+      if (completesAt !== undefined) source.playbackRate.value = buffer.duration / remaining;
+      if (custom) source.connect(context.destination);
+      else {
+        const tone = context.createBiquadFilter();
+        tone.type = "bandpass";
+        tone.frequency.value = ending.name === "orime" ? 1700 : 950;
+        const gain = context.createGain();
+        gain.gain.value = .3;
+        source.connect(tone).connect(gain).connect(context.destination);
+      }
+      source.onended = () => { source = undefined; };
+      const start = context.currentTime;
+      source.start(start);
+      if (completesAt !== undefined) source.stop(start + remaining);
+    }).catch(errorSound);
+    return () => {
+      cancelled = true;
+      source?.stop();
+    };
+  }
+
+  function adjacent(forward) {
+    const target = index + (forward ? 1 : -1);
+    if (target >= 0 && target < pages.length) return target;
+    return wrapAround.checked ? (target + pages.length) % pages.length : -1;
+  }
+
+  function place(element, position, inset = 0) {
+    const [level, side] = position.split("-");
+    Object.assign(element.style, { top: "auto", right: "auto", bottom: "auto", left: "auto", [level]: "0", [side]: `${inset}px` });
+    element.dataset.level = level;
+    element.dataset.side = side;
+  }
+
+  function renderPosition() {
+    const { width, height } = stage.getBoundingClientRect();
+    const returnCorner = kaeshi.corner === "auto" ? opposites[orime.corner] : kaeshi.corner;
+    for (const ending of ends) {
+      const { name, options, button } = ending;
+      const opening = name === "orime";
+      const position = opening ? orime.corner : returnCorner;
+      const sharedCorner = !opening && !corner.hidden && !previousCorner.hidden && position === orime.corner;
+      place(button, position, sharedCorner ? corner.offsetWidth + 4 : 0);
+      const size = Peellib.resolveCornerSize(options.size, width, height);
+      Peellib.styleCorner(button, position, size, options);
+      button.style.setProperty("--peellib-edge-shadow", options.cast / 100);
+      stage.style.setProperty(`--${name}-tone`, `${options.tone}%`);
+      button.setAttribute("aria-label", options.label || (opening ? "めくる" : "貼り戻す"));
+    }
+    stage.style.setProperty("--cut", `${Peellib.resolveCornerSize(orime.size, width, height)}px`);
+    stage.style.setProperty("--orime-clip", corner.hidden ? "none" : `polygon(${cutouts[orime.corner]})`);
+  }
+
+  function renderPage(pageIndex) {
+    const focused = document.activeElement;
+    index = pageIndex;
+    const next = adjacent(true);
+    const previous = adjacent(false);
+    for (const [pageNumber, page] of pages.entries()) page.toggleAttribute("data-peek", pageNumber === next);
+    corner.hidden = next < 0;
+    previousCorner.hidden = previous < 0;
+    state.textContent = `${index + 1} / ${pages.length}　${pages[index].dataset.title}`;
+    for (const button of pager.querySelectorAll("[data-page]")) {
+      if (Number(button.dataset.page) === index) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    }
+    renderPosition();
+    if (focused === corner && corner.hidden) previousCorner.focus({ preventScroll: true });
+    if (focused === previousCorner && previousCorner.hidden) corner.focus({ preventScroll: true });
+  }
+
+  function renderFold(frame) {
+    castShadow.hidden = contactShadow.hidden = !frame;
+    if (!frame) return;
+    const { width, height, nx, ny, midpoint, revealedClip, folded, tipSag } = frame;
+    const minimum = Math.min(0, width * nx) + Math.min(0, height * ny);
+    const span = Math.abs(width * nx) + Math.abs(height * ny);
+    const anchorX = nx < 0 ? width : 0;
+    const anchorY = ny < 0 ? height : 0;
+    const travel = 2 * (midpoint - anchorX * nx - anchorY * ny);
+    stage.style.setProperty("--fold-angle", `${Math.atan2(nx, -ny)}rad`);
+    stage.style.setProperty("--fold-line", `${(midpoint - minimum) / span * 100}%`);
+    stage.style.setProperty("--tip-x", `${anchorX + travel * nx}px`);
+    stage.style.setProperty("--tip-y", `${anchorY + travel * ny + tipSag}px`);
+    castShadow.style.clipPath = revealedClip;
+    if (!note.hidden && folded.length) {
+      note.style.left = `${folded.reduce((sum, point) => sum + point[0], 0) / folded.length}px`;
+      note.style.top = `${folded.reduce((sum, point) => sum + point[1], 0) / folded.length}px`;
+    }
+  }
+
+  function simpleView() {
+    corner.hidden = previousCorner.hidden = true;
+    stage.style.setProperty("--orime-clip", "none");
+    pages.forEach(page => page.removeAttribute("data-peek"));
+    pager.addEventListener("click", event => {
+      const link = event.target.closest("[data-page]");
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const selected = Number(link.dataset.page);
+      pages.forEach((page, pageIndex) => { page.hidden = pageIndex !== selected; });
+      pager.querySelector("[aria-current]")?.removeAttribute("aria-current");
+      link.setAttribute("aria-current", "page");
+      state.textContent = `${selected + 1} / ${pages.length}　${pages[selected].dataset.title}`;
+    });
+  }
+
+  let library;
+  try {
+    if (window.Peellib?.attach && window.PointerEvent && CSS.supports("clip-path", "polygon(0 0, 100% 0, 0 100%)")) {
+      library = Peellib.attach({
+        stage, pages, corner, previousCorner, orime, kaeshi, wrapAround: false,
+        fold, remainingCorner: kaeshi.size, showThrough: showThrough.valueAsNumber / 100,
+        backColor: "var(--back-color)", backTextColor: "var(--back-ink)", backImage: "var(--back-image)",
+        onFold: renderFold, onChange: renderPage,
+        onTurn({ returning, completesAt }) {
+          const ending = ends[Number(returning)];
+          if (ending.options.sound) return playSound(ending, completesAt);
+        },
+      });
+    }
+  } catch {
+    library = undefined;
+  }
+  if (!library) {
+    simpleView();
+    return;
+  }
+  const { goTo, setWrapAround, setRemainingCorner, setShowThrough, setDrape, setImprintSource } = library;
+
+  function updateValue(input) {
+    input.parentElement.querySelector("output").value = input.value + input.dataset.unit;
+  }
+
+  function updateObjectShadow() {
+    stage.style.setProperty("--object-shadow", opacity.valueAsNumber
+      ? `${horizontal.value}px ${vertical.value}px ${blur.value}px ${spread.value}px rgb(58 42 30 / ${opacity.value}%)`
+      : "none");
+  }
+
+  updateObjectShadow();
+  shadowControls.addEventListener("input", event => {
+    updateValue(event.target);
+    updateObjectShadow();
+  });
+  showThrough.addEventListener("input", () => {
+    updateValue(showThrough);
+    setShowThrough(showThrough.valueAsNumber / 100);
+  });
+  const editorTemplate = document.querySelector("#corner-options-template");
+  const editors = document.querySelector("#corner-options");
+  for (const ending of ends) {
+    const editor = editorTemplate.content.firstElementChild.cloneNode(true);
+    editor.id = `${ending.name}-options`;
+    editor.querySelector("summary").textContent = ending.title;
+    const form = editor.querySelector("form");
+    form.setAttribute("aria-label", ending.title);
+    for (const label of form.querySelectorAll("[data-control]")) {
+      const input = form.elements[label.dataset.control];
+      input.id = `${ending.name}-${input.name}`;
+      label.htmlFor = input.id;
+      input.parentElement.querySelector("output").htmlFor = input.id;
+    }
+    if (ending.name === "orime") form.elements.corner.querySelector('[value="auto"]').remove();
+    for (const [key, value] of Object.entries(ending.options)) {
+      const input = form.elements[key];
+      if (input.type === "checkbox") input.checked = value;
+      else if (key === "size") {
+        input.value = parseFloat(value);
+        form.elements.sizeUnit.value = String(value).endsWith("%") ? "%" : "px";
+      }
+      else input.value = value;
+      if (input.type === "range") updateValue(input);
+    }
+    form.addEventListener("submit", event => event.preventDefault());
+    form.addEventListener("input", ({ target: input }) => {
+      if (input.type === "file") return;
+      if (input.name === "size" || input.name === "sizeUnit") {
+        if (!form.elements.size.validity.valid) return;
+        ending.options.size = `${form.elements.size.value}${form.elements.sizeUnit.value}`;
+      } else {
+        ending.options[input.name] = input.type === "checkbox" ? input.checked : input.type === "range" ? input.valueAsNumber : input.value;
+      }
+      if (input.type === "range") updateValue(input);
+      setRemainingCorner(kaeshi.size);
+      renderPosition();
+    });
+    form.elements.soundFile.addEventListener("change", async ({ target: input }) => {
+      ending.audioBuffer = undefined;
+      const file = input.files[0];
+      if (!file) return;
+      try {
+        const context = getAudioContext();
+        if (!context) return;
+        const buffer = await context.decodeAudioData(await file.arrayBuffer());
+        if (input.files[0] === file) ending.audioBuffer = buffer;
+      } catch {
+        if (input.files[0] === file) errorSound();
+      }
+    });
+    form.querySelector("[data-sample-sound]").addEventListener("click", () => playSound(ending));
+    editors.append(editor);
+  }
+
+  wrapAround.addEventListener("change", () => {
+    setWrapAround(wrapAround.checked);
+    renderPage(index);
+  });
+  pager.addEventListener("click", event => {
+    const link = event.target.closest("[data-page]");
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    goTo(Number(link.dataset.page), { immediate: true });
+  });
+  document.querySelector("figure").addEventListener("keydown", event => {
+    if (!event.target.closest(".corner, #pager") || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+    event.preventDefault();
+    const returning = event.key === "ArrowLeft";
+    goTo(adjacent(!returning), { returning });
+  });
+
+  function updateBacking() {
+    const mode = backMode.value;
+    const custom = mode === "custom";
+    note.hidden = !custom || !backNote.value;
+    note.textContent = backNote.value;
+    stage.style.setProperty("--back-color", backColor.value);
+    stage.style.setProperty("--back-ink", backTextColor.value);
+    stage.style.setProperty("--back-image", custom && imageURL ? `url("${imageURL}")` : "none");
+    setImprintSource(mode === "front" || mode === "next" ? mode : "none");
+    setShowThrough(showThrough.valueAsNumber / 100);
+  }
+
+  function updateMaterial() {
+    stage.style.setProperty("--edge", `${edgeWidth.valueAsNumber || 0}px`);
+    stage.style.setProperty("--edge-color", edgeColor.value);
+    setDrape(drape.valueAsNumber);
+    updateValue(drape);
+  }
+
+  const shadowControlsByType = shadowNames.map(([key, name], i) => {
+    const group = document.createElement("fieldset");
+    group.innerHTML = `<legend>${name}</legend>
+      <label class="choice"><input type="checkbox" checked> 表示</label>
+      <label class="choice">濃さ <input type="number" min="0" max="100"> %</label>
+      <label class="choice">広がり <input type="number" min="1" max="120"> px</label>
+      ${i === 2 ? '<label class="choice">高さ <input type="number" min="1" max="60"> px</label>' : ""}`;
+    shadowSettings.append(group);
+    const [enabled, strength, width, height] = group.querySelectorAll("input");
+    const update = () => {
+      stage.style.setProperty(`--${key}-alpha`, enabled.checked ? `${strength.valueAsNumber || 0}%` : "0%");
+      stage.style.setProperty(`--${key}-width`, `${width.valueAsNumber || 1}px`);
+      if (height) stage.style.setProperty("--contact-height", `${height.valueAsNumber || 1}px`);
+    };
+    group.addEventListener("input", update);
+    return ([initialStrength, initialWidth, initialHeight]) => {
+      enabled.checked = true;
+      strength.value = initialStrength;
+      width.value = initialWidth;
+      if (height) height.value = initialHeight;
+      update();
+    };
+  });
+
+  function selectMaterial() {
+    const data = materials[material.value];
+    stage.dataset.material = material.value;
+    edgeWidth.value = data.edge;
+    edgeColor.value = data.edgeColor;
+    drape.value = data.drape;
+    backColor.value = data.color;
+    backMode.value = data.through ? "front" : "none";
+    showThrough.value = data.through;
+    stage.style.setProperty("--highlight", `${data.light[0]}px`);
+    stage.style.setProperty("--shine-end", `${data.light[1]}px`);
+    ends.forEach((ending, i) => {
+      ending.options.durationMs = data.duration[i];
+      const input = document.getElementById(`${ending.name}-durationMs`);
+      input.value = data.duration[i];
+      updateValue(input);
+    });
+    shadowControlsByType.forEach((set, i) => set(data.shadows[i]));
+    updateValue(showThrough);
+    updateMaterial();
+    updateBacking();
+  }
+
+  for (const control of [edgeWidth, edgeColor, drape]) control.addEventListener("input", updateMaterial);
+  for (const control of [backMode, backColor, backTextColor, backNote]) control.addEventListener("input", updateBacking);
+  backImage.addEventListener("change", () => {
+    if (imageURL) URL.revokeObjectURL(imageURL);
+    imageURL = backImage.files[0] ? URL.createObjectURL(backImage.files[0]) : undefined;
+    if (imageURL) backMode.value = "custom";
+    updateBacking();
+  });
+  material.addEventListener("change", selectMaterial);
+  selectMaterial();
+  document.querySelector("#settings").hidden = false;
+  if (typeof ResizeObserver === "function") new ResizeObserver(renderPosition).observe(stage);
+  else window.addEventListener("resize", renderPosition);
+  })();
+</script>
+</html>

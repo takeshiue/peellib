@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>peellib｜紙の質感と3つの影</title>
+<style>
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: #f0ece5; color: #253e3a; font: 15px/1.6 system-ui, sans-serif; }
+  main { width: min(1140px, 100% - 40px); margin: 34px auto 44px; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font: 650 clamp(26px, 4.5vw, 46px)/1.15 Georgia, "Yu Mincho", serif; }
+  header > p { margin: 9px 0 14px; }
+  .views { display: flex; gap: 14px; margin: 0 0 12px; font-size: 14px; }
+  .views a { color: #365a50; }
+  .views [aria-current=page] { font-weight: 700; text-decoration: none; }
+  h2 { margin-bottom: 9px; font-size: 19px; }
+  h3 { font-size: 15px; }
+  section { margin-top: 24px; padding-top: 12px; border-top: 1px solid #c7c0b0; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; }
+  .controls label { display: inline-flex; gap: 7px; align-items: center; }
+  input { accent-color: #42685f; }
+  .controls output { min-width: 3em; font-variant-numeric: tabular-nums; }
+  fieldset { display: flex; flex-wrap: wrap; gap: 4px 18px; border: 0; padding: 3px 0 0; margin: 7px 0 0; }
+  fieldset legend { font-weight: 700; }
+  fieldset small { color: #546a65; font: 12px ui-monospace, monospace; }
+  .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 15px; }
+  .fabrics-only .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  article { min-width: 0; }
+  article p { margin: 6px 0 0; color: #425952; font-size: 13px; }
+  .stage {
+    position: relative; isolation: isolate; overflow: hidden; aspect-ratio: 1.26;
+    margin-top: 5px; background: #c9dbce; box-shadow: 0 1px 4px #332a191e;
+    --peellib-fold-lighting: linear-gradient(var(--angle), #f7eee0 var(--line), #fffaf0 calc(var(--line) + var(--highlight)),
+      var(--tip-color) calc(var(--line) + var(--shine-end)));
+  }
+  .sheet, .layer, .fold { position: absolute; inset: 0; }
+  .sheet { overflow: hidden; }
+  .sheet--front { z-index: 2; color: #294f54; background: linear-gradient(130deg, #eee6d7, #f7edda 69%); }
+  .sheet--under { z-index: 0; color: #294e48; background: #d6e4d7; }
+  .sheet.peellib-front { z-index: 2; }
+  .sheet .print { position: absolute; inset: 0; }
+  .sheet .mark { position: absolute; top: 8%; right: 6%; font: 750 clamp(16px, 3vw, 31px)/1.05 Georgia, serif; }
+  .sheet .art { position: absolute; display: block; width: 70%; height: 34%; bottom: 11%; left: 9%; border-radius: 50% 50% 0 0; border-top: 10px solid currentColor; opacity: .74; transform: rotate(-9deg); }
+  .sheet .art::before { content: ""; position: absolute; width: 54%; height: 106%; bottom: 10%; left: 25%; border-radius: 50%; border-top: 6px solid currentColor; }
+  .sheet--under .mark { color: #24766c; }
+  .sheet--under .art { width: 64%; height: 36%; color: #b36749; border-top-width: 12px; transform: rotate(14deg); }
+  .castShadow { z-index: 1; background: linear-gradient(var(--angle), transparent calc(var(--line) - var(--cast-width)),
+    rgb(35 29 23 / var(--cast-opacity)) var(--line)); }
+  .contactShadow { z-index: 3; background: radial-gradient(ellipse var(--contact-width) var(--contact-height) at var(--contact-x) var(--contact-y),
+    rgb(42 30 24 / var(--contact-opacity)), transparent 100%); }
+  .rim { z-index: 4; filter: drop-shadow(0 var(--edge) 0 var(--edge-color)); }
+  .selfShadow { z-index: 2; background: linear-gradient(var(--angle), rgb(61 40 27 / var(--self-opacity)) var(--line),
+    transparent calc(var(--line) + var(--self-width))); }
+  .hide-castShadow .castShadow, .hide-selfShadow .selfShadow, .hide-contactShadow .contactShadow { visibility: hidden; }
+  .imprint { z-index: 1; transform-origin: 0 0; background: transparent; }
+  .imprint--front { opacity: .29; filter: saturate(.72) blur(.35px); }
+  .imprint--under { opacity: var(--reflection); filter: saturate(.7) blur(.8px); }
+  .imprint--under .print { transform: translate(var(--reflection-offset), 0); }
+  .custom { position: absolute; z-index: 1; transform: translate(-50%, -50%); text-align: center; line-height: 1.4; white-space: nowrap; }
+  .custom-back .fold { background-position: center; background-size: cover; }
+  .custom strong { display: block; font: 700 clamp(10px, 1.7vw, 18px)/1.25 Georgia, serif; letter-spacing: .07em; }
+  .custom span { font-size: 9px; }
+  .thin { --edge: .5px; --edge-color: #c4b8a5; --cast-width: 19px; --cast-opacity: .44; --contact-width: 23px; --contact-height: 5px; --contact-opacity: .46; --self-width: 18px; --self-opacity: .36; --highlight: 20px; --shine-end: 41px; --tip-color: #f8f1e1; }
+  .board { --edge: 3px; --edge-color: #8c755a; --cast-width: 29px; --cast-opacity: .59; --contact-width: 37px; --contact-height: 8px; --contact-opacity: .62; --self-width: 37px; --self-opacity: .54; --highlight: 38px; --shine-end: 89px; --tip-color: #e7d8c2; }
+  .sticker { --edge: 1px; --edge-color: #969b91; --cast-width: 16px; --cast-opacity: .57; --contact-width: 31px; --contact-height: 6px; --contact-opacity: .55; --self-width: 20px; --self-opacity: .49; --highlight: 23px; --shine-end: 42px; --tip-color: #e3e7e0; }
+  .sticker .fold { --peellib-fold-lighting: linear-gradient(var(--angle), #d5d9d3 var(--line), #e9ebe6 calc(var(--line) + 11px),
+    #eef0ea calc(var(--line) + 19px), #fff calc(var(--line) + 23px), #fdfdfb calc(var(--line) + 25px), #dfe5df calc(var(--line) + 32px), #f7f8f3 calc(var(--line) + 59px)); }
+  .cloth { --edge: 1px; --edge-color: #8c8b70; --cast-width: 27px; --cast-opacity: .48; --contact-width: 36px; --contact-height: 9px; --contact-opacity: .43; --self-width: 42px; --self-opacity: .36; --highlight: 39px; --shine-end: 83px; --tip-color: #e2ddc3; }
+  .cloth .fold::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, #3b42252b 0 .65px, transparent .65px 3px),
+      repeating-linear-gradient(90deg, #fffaf264 0 .8px, transparent .8px 3px);
+    opacity: .62;
+  }
+  .silk { --edge: .65px; --edge-color: #a88b86; --cast-width: 23px; --cast-opacity: .43; --contact-width: 33px; --contact-height: 6px; --contact-opacity: .41; --self-width: 31px; --self-opacity: .31; --highlight: 28px; --shine-end: 80px; --tip-color: #ecd6cc; }
+  .silk .fold { --peellib-fold-lighting: linear-gradient(var(--angle), #ccaea7 var(--line),
+    #e8cfc6 calc(var(--line) + 16px), #fff5ed calc(var(--line) + 31px),
+    #fbede6 calc(var(--line) + 45px), #cfaca3 calc(var(--line) + 71px), #f4e5db calc(var(--line) + 115px)); }
+  .wool { --edge: 4px; --edge-color: #68726f; --cast-width: 33px; --cast-opacity: .56; --contact-width: 41px; --contact-height: 10px; --contact-opacity: .55; --self-width: 42px; --self-opacity: .41; --highlight: 45px; --shine-end: 94px; --tip-color: #9daaa2; }
+  .wool .fold { --peellib-fold-lighting: linear-gradient(var(--angle), #9aa6a0 var(--line),
+    #c6cfc4 calc(var(--line) + 43px), #aab7ae calc(var(--line) + 88px)); }
+  .wool .fold::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .52;
+    background: radial-gradient(ellipse at 30% 55%, #ecf1e7 0 8%, transparent 30%) 0 0 / 7px 5px,
+      radial-gradient(ellipse at 44% 28%, #66736d 0 9%, transparent 32%) 2px 3px / 5px 7px;
+  }
+  .live:not(.peellib-turning):not(.open) .sheet--under[hidden] { display: block !important; }
+  .live:not(.peellib-turning):not(.open) .sheet--front { clip-path: polygon(0 0, calc(100% - 36px) 0, 100% 36px, 100% 100%, 0 100%); }
+  .live .peellib-imprint { height: 100%; z-index: 1; filter: saturate(.72) blur(.35px); }
+  .handle { position: absolute; z-index: 5; margin: 0; padding: 4px 7px; border: 0; background: transparent; color: #253e3a; font: 700 13px system-ui, sans-serif; cursor: grab; touch-action: none; }
+  .handle:focus-visible { outline: 2px solid #2e645c; outline-offset: -2px; }
+  .handle span { position: relative; }
+  .handle::before { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, #e7dbc7, #fffaf0); }
+  .handle--open { top: 0; right: 0; width: 52px; height: 48px; text-align: right; }
+  .handle--open::before { inset: 0 0 auto auto; width: 36px; height: 36px; clip-path: polygon(0 0, 100% 100%, 22% 64%); }
+  .handle--close { bottom: 0; left: 0; width: 90px; height: 48px; text-align: left; }
+  .handle--close::before { inset: auto auto 0 0; width: 34px; height: 34px; clip-path: polygon(0 0, 100% 100%, 0 100%); }
+  .peellib-turning .handle { opacity: 0; pointer-events: none; }
+  footer { margin-top: 17px; color: #465d55; font-size: 13px; }
+  @media (max-width: 720px) {
+    main { width: calc(100% - 26px); margin-top: 20px; }
+    .grid, .fabrics-only .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+<main>
+  <header>
+    <h1>紙の質感と3つの影</h1>
+    <p id="description">同じ角を同じ量だけめくり、素材と裏面の違いを比べます。</p>
+    <nav class="views" aria-label="比較する素材">
+      <a href="material-comparison.html" data-view="all">素材全体</a>
+      <a href="?view=cloth" data-view="cloth">布3種類</a>
+    </nav>
+    <div class="controls">
+      <label for="fold-amount">比較見本のめくり量</label>
+      <input id="fold-amount" type="range" min="22" max="72" value="43">
+      <output for="fold-amount">43%</output>
+    </div>
+    <fieldset>
+      <legend>影を一つずつ確認</legend>
+      <div class="controls">
+        <label><input type="checkbox" name="castShadow" checked> 01 下の面への落ち影 <small>castShadow</small></label>
+        <label><input type="checkbox" name="selfShadow" checked> 02 折り返し面の陰影 <small>selfShadow</small></label>
+        <label><input type="checkbox" name="contactShadow" checked> 03 先端の近接影 <small>contactShadow</small></label>
+      </div>
+    </fieldset>
+  </header>
+  <section aria-labelledby="live-materials">
+    <h2 id="live-materials">実際にめくって比べる</h2>
+    <p>右上を左下へ引くかクリックし、左下から貼り戻せます。</p>
+    <div id="live-samples" class="grid"></div>
+  </section>
+  <section aria-labelledby="materials">
+    <h2 id="materials">素材を比べる</h2>
+    <div id="material-samples" class="grid"></div>
+  </section>
+  <section aria-labelledby="backfaces">
+    <h2 id="backfaces">裏面に見せる内容を比べる</h2>
+    <fieldset id="back-colors">
+      <legend>4 専用の内容の配色</legend>
+      <div class="controls">
+        <label>地色 <input type="color" name="backColor" value="#eaded0"></label>
+        <label>文字色 <input type="color" name="backTextColor" value="#665351"></label>
+        <label><input type="checkbox" name="backImage"> 背景画像を重ねる</label>
+      </div>
+    </fieldset>
+    <div id="back-samples" class="grid"></div>
+  </section>
+  <footer>めくりの形は peellib の共通描画を使用。素材と光はCSSで表現した試作です。</footer>
+</main>
+<template id="sample">
+  <article>
+    <h3></h3>
+    <div class="stage" aria-hidden="true">
+      <div class="sheet sheet--under"><div class="print"><b class="mark">02</b><i class="art"></i></div></div>
+      <div class="layer castShadow"></div>
+      <div class="sheet sheet--front"><div class="print"><b class="mark">01</b><i class="art"></i></div></div>
+      <div class="layer contactShadow"></div>
+      <div class="layer rim"><div class="fold"><div class="layer selfShadow"></div></div></div>
+    </div>
+    <p></p>
+  </article>
+</template>
+<template id="live-controls">
+  <button class="handle handle--open" type="button"><span aria-hidden="true">↙</span></button>
+  <button class="handle handle--close" type="button" hidden><span aria-hidden="true">↗ 貼り戻す</span></button>
+</template>
+<script src="../src/peellib.js"></script>
+<script>
+  "use strict";
+  const sample = document.querySelector("#sample");
+  const amount = document.querySelector("#fold-amount");
+  const backColors = document.querySelector("#back-colors");
+  const cards = [];
+  const fabricsOnly = new URLSearchParams(location.search).get("view") === "cloth";
+  document.querySelector(`[data-view="${fabricsOnly ? "cloth" : "all"}"]`).setAttribute("aria-current", "page");
+  if (fabricsOnly) {
+    document.title = "peellib｜綿・絹・羊毛をめくる";
+    document.querySelector("main").classList.add("fabrics-only");
+    document.querySelector("h1").textContent = "綿・絹・羊毛をめくる";
+    document.querySelector("#description").textContent = "表と2枚目の絵は共通です。めくった裏面と、縁のたわみ方を比べられます。";
+    document.querySelector("#back-samples").closest("section").hidden = true;
+  }
+  const fabrics = [
+    ["綿ブロード", "細かい平織り。裏面に淡い光が広がり、縁は軽くたわみます。", "cloth", "none", { drape: 22, open: 940, close: 760 }],
+    ["絹の両面サテン", "なめらかな裏面の艶。深くたわむ縁に、帯状の光が走ります。", "silk", "none", { drape: 40, open: 980, close: 820 }],
+    ["羊毛フェルト", "織り目のない、繊維が詰まった裏面。厚い断面が残り、ゆっくり曲がります。", "wool", "none", { drape: 9, open: 1130, close: 900 }],
+  ];
+  const materials = fabricsOnly ? fabrics : [
+    ["薄い紙", "細い断面、淡い陰影、表の印刷が少し透ける。", "thin", "front", { open: 750, close: 620 }],
+    ["厚紙", "厚い断面、折り線に沿う長い陰影。裏面は無地。", "board", "none", { open: 1050, close: 850 }],
+    ["シール", "細い光沢と、折り返しの根元に集中する落ち影。", "sticker", "none", { open: 600, close: 480 }],
+    fabrics[0],
+  ];
+  const examples = [
+    ["#material-samples", materials],
+  ];
+  if (!fabricsOnly) examples.push(["#back-samples", [
+      ["1 無地", "裏面の地色と光だけが見える。", "board", "none"],
+      ["2 1枚目が透ける", "表の「01」が裏側に透ける。", "board", "front"],
+      ["3 2枚目が映る", "下の「02」が少しぼけて映る。", "board", "under"],
+      ["4 専用の内容", "指定したロゴや協賛表示を載せる。", "board", "custom"],
+  ]]);
+  for (const [container, examplesInRow] of examples) {
+    for (const [title, caption, material, mode, { drape = 0 } = {}] of examplesInRow) {
+      const element = sample.content.firstElementChild.cloneNode(true);
+      element.querySelector("h3").textContent = title;
+      element.querySelector("p").textContent = caption;
+      const stage = element.querySelector(".stage");
+      stage.classList.add(material);
+      const front = stage.querySelector(".sheet--front");
+      const fold = stage.querySelector(".fold");
+      let imprint;
+      let custom;
+      if (mode === "front" || mode === "under") {
+        const printed = mode === "front" ? front : stage.querySelector(".sheet--under");
+        imprint = printed.cloneNode(true);
+        imprint.classList.add("imprint", "imprint--" + mode);
+        fold.prepend(imprint);
+      }
+      if (mode === "custom") {
+        stage.classList.add("custom-back");
+        custom = document.createElement("div");
+        custom.className = "custom";
+        const title = document.createElement("strong");
+        title.textContent = "STUDIO";
+        const label = document.createElement("span");
+        label.textContent = "協賛表示の例";
+        custom.append(title, label);
+        fold.prepend(custom);
+      }
+      document.querySelector(container).append(element);
+      cards.push({ stage, front, fold, imprint, custom, drape });
+    }
+  }
+
+  function illuminate(stage, { width, height, nx, ny, midpoint, revealedClip, tipSag }) {
+    const min = Math.min(0, width * nx) + Math.min(0, height * ny);
+    const span = Math.abs(width * nx) + Math.abs(height * ny);
+    const progress = Math.max(0, Math.min(1, (midpoint - min) / span));
+    const tipTravel = 2 * (midpoint - width * nx);
+    stage.style.setProperty("--angle", `${Math.atan2(nx, -ny)}rad`);
+    stage.style.setProperty("--line", progress * 100 + "%");
+    stage.style.setProperty("--contact-x", `${width + tipTravel * nx + 3}px`);
+    stage.style.setProperty("--contact-y", `${tipTravel * ny + tipSag + 5}px`);
+    stage.style.setProperty("--reflection", String(.20 + .27 * Math.sin(Math.PI * progress)));
+    stage.style.setProperty("--reflection-offset", `${(progress - .43) * 36}px`);
+    stage.querySelector(".castShadow").style.clipPath = revealedClip;
+  }
+
+  const liveControls = document.querySelector("#live-controls");
+  const liveSamples = document.querySelector("#live-samples");
+  for (const [index, reference] of [...document.querySelectorAll("#material-samples article")].entries()) {
+    const [, , , mode, timing] = materials[index];
+    const article = reference.cloneNode(true);
+    const name = article.querySelector("h3").textContent;
+    const stage = article.querySelector(".stage");
+    stage.classList.add("live");
+    stage.removeAttribute("aria-hidden");
+    stage.querySelector(".imprint")?.remove();
+    stage.append(liveControls.content.cloneNode(true));
+    const corner = stage.querySelector(".handle--open");
+    const previousCorner = stage.querySelector(".handle--close");
+    corner.setAttribute("aria-label", name + "をめくる");
+    previousCorner.setAttribute("aria-label", name + "を貼り戻す");
+    const shadowLayers = [...stage.querySelectorAll(".castShadow, .contactShadow")];
+    const fold = stage.querySelector(".fold");
+    fold.hidden = true;
+    for (const layer of shadowLayers) layer.hidden = true;
+    liveSamples.append(article);
+    Peellib.attach({
+      stage, pages: [...stage.querySelectorAll(".sheet")].reverse(), corner, previousCorner, fold,
+      wrapAround: false, remainingCorner: 34, showThrough: mode === "front" ? .29 : 0, drape: timing.drape,
+      orime: { corner: "top-right", size: 36, durationMs: timing.open },
+      kaeshi: { corner: "auto", durationMs: timing.close },
+      onFold(frame) {
+        for (const layer of shadowLayers) layer.hidden = !frame;
+        if (frame) illuminate(stage, frame);
+      },
+      onChange(page) {
+        const open = page === 1;
+        const transfer = document.activeElement === (open ? corner : previousCorner);
+        stage.classList.toggle("open", open);
+        corner.hidden = open;
+        previousCorner.hidden = !open;
+        if (transfer) (open ? previousCorner : corner).focus({ preventScroll: true });
+      },
+    });
+  }
+
+  function redraw() {
+    const progress = amount.valueAsNumber / 100;
+    document.querySelector('output[for="fold-amount"]').value = amount.value + "%";
+    const nx = Math.cos(-2.51);
+    const ny = -Math.sin(-2.51);
+    for (const { stage, front, fold, imprint, custom, drape } of cards) {
+      const { width, height } = stage.getBoundingClientRect();
+      const midpoint = width * nx + (-width * nx + height * ny) * progress;
+      const backStyle = custom ? {
+        backColor: backColors.querySelector('[name="backColor"]').value,
+        backTextColor: backColors.querySelector('[name="backTextColor"]').value,
+        backImage: backColors.querySelector('[name="backImage"]').checked ? 'url("orime-illustrated-sheet.png")' : "none",
+      } : {};
+      const { revealedClip, folded, tipSag } = Peellib.paintFold({ front, fold, imprint, width, height, nx, ny, midpoint, drape, ...backStyle });
+      illuminate(stage, { width, height, nx, ny, midpoint, revealedClip, tipSag });
+      if (custom) {
+        const x = folded.reduce((sum, point) => sum + point[0], 0) / folded.length;
+        const y = folded.reduce((sum, point) => sum + point[1], 0) / folded.length;
+        Object.assign(custom.style, { left: `${x - 7}px`, top: `${y}px` });
+      }
+    }
+  }
+  amount.addEventListener("input", redraw);
+  backColors.addEventListener("input", redraw);
+  window.addEventListener("resize", redraw);
+  const board = document.querySelector("main");
+  for (const control of board.querySelectorAll('header input[type="checkbox"]')) {
+    control.addEventListener("change", () => board.classList.toggle("hide-" + control.name, !control.checked));
+  }
+  redraw();
+</script>
+</html>

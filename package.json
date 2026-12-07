@@ -1,0 +1,15 @@
+{
+  "name": "peellib",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser library for peeling and restoring corners of HTML pages",
+  "license": "GPL-3.0-only",
+  "files": [
+    "src/peellib.js",
+    "src/peellib.css",
+    "src/audio/generate.py",
+    "src/audio/paper-lift.wav",
+    "src/audio/paper-laydown.wav",
+    "docs/distribution.md"
+  ]
+}

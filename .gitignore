@@ -1,0 +1,9 @@
+/.secret/
+/.tmp/
+/.playwright-mcp/
+/.env
+/.env.*
+/node_modules/
+/*.tgz
+/docs/audio/elevenlabs-*.mp3
+/src/audio/elevenlabs-*.mp3

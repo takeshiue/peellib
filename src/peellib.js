@@ -1,0 +1,844 @@
+// SPDX-License-Identifier: GPL-3.0-only
+(() => {
+  "use strict";
+
+  const scriptURL = document.currentScript?.src;
+  const cornerArrows = { "top-left": "↘", "top-right": "↙", "bottom-left": "↗", "bottom-right": "↖" };
+  const staticTags = new Set("a abbr article aside b blockquote br caption cite code dd div dl dt em figcaption figure footer h1 h2 h3 h4 h5 h6 header hr i img li main mark ol p picture pre q s section small span strong sub sup table tbody td tfoot th thead time tr u ul".split(" "));
+  const imprintModes = new Set(["none", "front", "next", "custom"]);
+  const owns = (object, property) => Object.prototype.hasOwnProperty.call(object, property);
+
+  function restoreAttribute(element, name, value) {
+    if (value === null) element.removeAttribute(name);
+    else element.setAttribute(name, value);
+  }
+
+  function notify(stage, phase, callback, value) {
+    if (typeof callback !== "function") return;
+    try {
+      return callback(value);
+    } catch {
+      stage.dispatchEvent(new CustomEvent("peellib:error", { detail: { phase } }));
+    }
+  }
+
+  function staticNodes(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (node.nodeType === Node.TEXT_NODE) return node.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+        if (node.namespaceURI !== "http://www.w3.org/1999/xhtml" || !staticTags.has(node.localName)) return NodeFilter.FILTER_REJECT;
+        return node.localName === "img" ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      },
+    });
+    const nodes = root.localName === "img" ? [root] : [];
+    if (!staticTags.has(root.localName)) return nodes;
+    for (let node = walker.nextNode(); node && nodes.length < 360; node = walker.nextNode()) nodes.push(node);
+    return nodes;
+  }
+
+  function imageImpression(image) {
+    if (!image.complete || !image.naturalWidth || !image.naturalHeight) return;
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 960 / Math.max(image.naturalWidth, image.naturalHeight));
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    try {
+      const drawing = canvas.getContext("2d");
+      if (!drawing) return;
+      drawing.drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas;
+    } catch {
+      // A pending or unavailable image can be omitted without changing the page.
+    }
+  }
+
+  function clip(vertices, distance, keep) {
+    return vertices.flatMap((point, index) => {
+      const last = vertices[index === 0 ? vertices.length - 1 : index - 1];
+      const a = distance(last);
+      const b = distance(point);
+      const result = [];
+      if (keep(a) !== keep(b)) {
+        const fraction = a / (a - b);
+        result.push([last[0] + fraction * (point[0] - last[0]), last[1] + fraction * (point[1] - last[1])]);
+      }
+      if (keep(b)) result.push(point);
+      return result;
+    });
+  }
+
+  function polygon(points) {
+    return points.length >= 3
+      ? `polygon(${points.map(([x, y]) => `${x}px ${y}px`).join(", ")})`
+      : "polygon(0 0, 0 0, 0 0)";
+  }
+
+  function paintFold({ front, fold, imprint, width, height, nx, ny, midpoint, drape = 0, backColor, backTextColor, backImage }) {
+    const distance = ([px, py]) => px * nx + py * ny - midpoint;
+    const rect = [[0, 0], [width, 0], [width, height], [0, height]];
+    front.style.clipPath = polygon(clip(rect, distance, d => d >= 0));
+    const revealed = clip(rect, distance, d => d <= 0);
+    const depth = drape > 0 ? Math.max(0, ...revealed.map(point => -distance(point))) : 0;
+    const sag = drape * Math.min(1, depth / 65);
+    // A sampled edge lets loose material sag without moving the crease.
+    const contour = sag ? revealed.flatMap(([x, y], i) => {
+      const [nextX, nextY] = revealed[(i + 1) % revealed.length];
+      return Array.from({ length: 8 }, (_, step) => [x + (nextX - x) * step / 8, y + (nextY - y) * step / 8]);
+    }) : revealed;
+    const reverse = contour.map(point => {
+      const offset = 2 * distance(point);
+      const across = sag ? Math.max(0, Math.min(1, -offset / (2 * depth))) : 0;
+      const drop = sag * (Math.sin(Math.PI * across) + .27 * across);
+      return [point[0] - offset * nx, point[1] - offset * ny + drop];
+    });
+    fold.style.clipPath = polygon(reverse);
+    const angle = Math.atan2(nx, -ny);
+    if (backColor !== undefined || backImage !== undefined) {
+      fold.style.backgroundColor = backColor ?? "#f1edde";
+      fold.style.backgroundImage = `var(--peellib-back-lighting, linear-gradient(${angle}rad, #ffffff24 18%, transparent 67%, #00000026)), ${backImage ?? "none"}`;
+    } else {
+      fold.style.backgroundImage = `var(--peellib-fold-lighting, linear-gradient(${angle}rad, #fffef8 18%, var(--peellib-fold-mid, #f1edde) 67%, var(--peellib-fold-dark, #c4bbaa)))`;
+    }
+    if (backTextColor !== undefined) fold.style.color = backTextColor;
+    if (imprint) {
+      const diagonal = -2 * nx * ny;
+      imprint.style.transform = `matrix(${1 - 2 * nx * nx}, ${diagonal}, ${diagonal}, ${1 - 2 * ny * ny}, ${2 * midpoint * nx}, ${2 * midpoint * ny})`;
+    }
+    fold.hidden = reverse.length < 3;
+    return { revealedClip: polygon(revealed), folded: reverse, tipSag: sag * .27 };
+  }
+
+  function makeImprint(page, opacity) {
+    const imprint = document.createElement("div");
+    imprint.className = "peellib-imprint";
+    imprint.inert = true;
+    imprint.setAttribute("aria-hidden", "true");
+    Object.assign(imprint.style, {
+      position: "absolute", inset: "0 0 auto", width: "100%",
+      background: "transparent", opacity, pointerEvents: "none", transformOrigin: "0 0",
+    });
+    const origin = page.getBoundingClientRect();
+    let images = 0;
+    for (const node of staticNodes(page)) {
+      const isText = node.nodeType === Node.TEXT_NODE;
+      const css = getComputedStyle(isText ? node.parentElement : node);
+      if (css.visibility !== "visible") continue;
+      let box;
+      let projected;
+      if (isText) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        box = range.getBoundingClientRect();
+        if (!box.width || !box.height) continue;
+        projected = document.createElement("span");
+        projected.textContent = node.textContent;
+        Object.assign(projected.style, {
+          fontFamily: css.fontFamily, fontSize: css.fontSize, fontWeight: css.fontWeight,
+          fontStyle: css.fontStyle, lineHeight: css.lineHeight, letterSpacing: css.letterSpacing,
+          color: css.color, whiteSpace: "pre-wrap",
+        });
+      } else {
+        if (images >= 24) continue;
+        box = node.getBoundingClientRect();
+        if (!box.width || !box.height) continue;
+        projected = imageImpression(node);
+        if (!projected) continue;
+        images += 1;
+        Object.assign(projected.style, { objectFit: css.objectFit, objectPosition: css.objectPosition });
+      }
+      Object.assign(projected.style, {
+        position: "absolute", left: `${box.left - origin.left}px`, top: `${box.top - origin.top}px`,
+        width: `${box.width + (isText ? 1 : 0)}px`, height: `${box.height}px`, overflow: "hidden",
+      });
+      imprint.append(projected);
+    }
+    return imprint;
+  }
+
+  function makeBackingContent(content) {
+    if (typeof content !== "string" && content?.nodeType !== Node.ELEMENT_NODE) return;
+    const panel = document.createElement("div");
+    panel.className = "peellib-backing-content";
+    panel.inert = true;
+    panel.setAttribute("aria-hidden", "true");
+    if (typeof content === "string") panel.textContent = content;
+    else {
+      let images = 0;
+      for (const node of staticNodes(content)) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          panel.append(node.textContent);
+        } else if (images < 8) {
+          const image = imageImpression(node);
+          if (image) {
+            panel.append(image);
+            images += 1;
+          }
+        }
+      }
+    }
+    return panel;
+  }
+
+  function cornerNormal(position) {
+    return [position.endsWith("right") ? 1 : -1, position.startsWith("bottom") ? 1 : -1];
+  }
+
+  function angleBetween(from, to) {
+    const delta = to - from;
+    return Math.atan2(Math.sin(delta), Math.cos(delta));
+  }
+
+  function resolveCornerSize(value, width, height) {
+    const shorterSide = Math.min(width, height);
+    const match = typeof value === "string" && /^([+-]?(?:\d+(?:\.\d*)?|\.\d+))(px|%)?$/.exec(value.trim());
+    const amount = match ? Number(match[1]) : value;
+    const pixels = match && match[2] === "%" ? shorterSide * amount / 100 : amount;
+    return Number.isFinite(pixels) ? Math.min(Math.max(0, pixels), shorterSide / 2) : 0;
+  }
+
+  function attach({ stage, pages, corner, previousCorner, fold, onChange, onTurn, onFold, orime, kaeshi, wrapAround, showThrough = 0, remainingCorner = 0, drape = 0, backColor, backTextColor, backImage, backingContent }) {
+    let opacity;
+    let cornerSize;
+    let imprintSource = "front";
+    setShowThrough(showThrough);
+    setRemainingCorner(remainingCorner);
+    setDrape(drape);
+    let index = 0;
+    let turn;
+    let drag;
+    let animation = 0;
+    let suppressClick;
+    const lifetime = new AbortController();
+    const listenerOptions = { signal: lifetime.signal };
+    const originals = new Map();
+    const initialFoldStyle = fold.getAttribute("style");
+    const initialFoldHidden = fold.getAttribute("hidden");
+    const initialAriaDisabled = previousCorner?.getAttribute("aria-disabled");
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const nextIndex = () => index + 1 < pages.length ? index + 1 : wrapAround !== false ? 0 : -1;
+    const previousIndex = () => index > 0 ? index - 1 : wrapAround === true ? pages.length - 1 : -1;
+
+    function setWrapAround(value) {
+      if (lifetime.signal.aborted) return;
+      wrapAround = value;
+      previousCorner?.setAttribute("aria-disabled", String(previousIndex() < 0));
+    }
+
+    function setShowThrough(value) {
+      opacity = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
+    }
+
+    function setRemainingCorner(size) {
+      cornerSize = size;
+    }
+
+    function setDrape(value) {
+      drape = Number.isFinite(value) ? Math.max(0, value) : 0;
+    }
+
+    function setImprintSource(source) {
+      if (imprintModes.has(source)) imprintSource = source;
+    }
+
+    function select(target) {
+      const oldPage = pages[index];
+      const restoreFocus = target !== index && oldPage.contains(document.activeElement);
+      index = target;
+      for (const [pageIndex, page] of pages.entries()) {
+        if (!originals.has(page)) originals.set(page, { hidden: page.getAttribute("hidden"), inert: page.getAttribute("inert") });
+        page.hidden = pageIndex !== index;
+        page.inert = pageIndex !== index;
+      }
+      previousCorner?.setAttribute("aria-disabled", String(previousIndex() < 0));
+      notify(stage, "change", onChange, index);
+      if (restoreFocus) (corner.hidden ? previousCorner : corner)?.focus({ preventScroll: true });
+    }
+
+    function finish(commit, selectPage = true) {
+      cancelAnimationFrame(animation);
+      animation = 0;
+      if (!turn) return;
+      const { target, front, frontClip, back, imprint, dedicated, stopSound } = turn;
+      turn = undefined;
+      front.style.clipPath = frontClip;
+      front.classList.remove("peellib-front");
+      back.classList.remove("peellib-under");
+      fold.hidden = true;
+      imprint?.remove();
+      dedicated?.remove();
+      stage.classList.remove("peellib-turning", "peellib-returning");
+      notify(stage, "sound-stop", stopSound);
+      notify(stage, "fold", onFold, null);
+      if (selectPage && !lifetime.signal.aborted && !turn) select(commit ? target : index);
+    }
+
+    function resetFold() {
+      turn.front.style.clipPath = turn.frontClip;
+      fold.hidden = true;
+      notify(stage, "fold", onFold, null);
+    }
+
+    function follow(x, y) {
+      const { width } = turn;
+      const length = Math.hypot(x, y);
+      turn.x = x;
+      turn.y = y;
+      if (length < 1) {
+        resetFold();
+        return;
+      }
+      const nx = x / length;
+      const ny = y / length;
+      const midpoint = (width + x / 2) * nx + y / 2 * ny;
+      renderFold(nx, ny, midpoint);
+    }
+
+    function pathAngle(progress) {
+      return turn.angle + turn.rotation * progress;
+    }
+
+    function followProgress(progress, direction = pathAngle(progress)) {
+      turn.progress = progress;
+      turn.direction = direction;
+      if (progress === 0 && !turn.preview) {
+        resetFold();
+        return;
+      }
+      const { width, height, preview, remnant } = turn;
+      const nx = Math.cos(direction);
+      const ny = Math.sin(direction);
+      // The rectangle's projected edges keep the fold continuous while its direction changes.
+      const lo = Math.min(0, width * nx) + Math.min(0, height * ny);
+      const hi = Math.max(0, width * nx) + Math.max(0, height * ny);
+      const initialDepth = preview / Math.SQRT2;
+      renderFold(nx, ny, lo + initialDepth + (hi - lo - initialDepth - remnant / Math.SQRT2) * progress);
+    }
+
+    function followPointer(x, y, distance, returning) {
+      if (returning) {
+        const progress = Math.max(0, 1 - distance / Math.min(turn.width * .65, 320));
+        const angle = pathAngle(progress);
+        const steering = angleBetween(angle, Math.atan2(-y, -x)) * Math.min(1, distance / 55);
+        followProgress(progress, angle + steering);
+        return;
+      }
+      const initial = pathAngle(0);
+      const direction = initial + angleBetween(initial, Math.atan2(y, x)) * Math.min(1, distance / 55);
+      const span = Math.abs(turn.width * Math.cos(direction)) + Math.abs(turn.height * Math.sin(direction))
+        - (turn.preview + turn.remnant) / Math.SQRT2;
+      followProgress(Math.min(1, distance / (2 * span)), direction);
+    }
+
+    function renderFold(nx, ny, midpoint) {
+      const { width, height, front, imprint, dedicated } = turn;
+      const frame = paintFold({ front, fold, imprint, width, height, nx, ny, midpoint, drape, backColor, backTextColor, backImage });
+      if (dedicated && frame.folded.length) {
+        const center = frame.folded.reduce(([x, y], [nextX, nextY]) => [x + nextX, y + nextY], [0, 0]);
+        dedicated.style.left = `${center[0] / frame.folded.length}px`;
+        dedicated.style.top = `${center[1] / frame.folded.length}px`;
+      }
+      notify(stage, "fold", onFold, { ...frame, width, height, nx, ny, midpoint });
+    }
+
+    function begin(target, returning) {
+      const { width, height, top } = stage.getBoundingClientRect();
+      if (!width || !height) return false;
+      const front = pages[returning ? target : index];
+      const back = pages[returning ? index : target];
+      const frontClip = front.style.clipPath;
+      stage.classList.add("peellib-turning");
+      stage.classList.toggle("peellib-returning", returning);
+      front.classList.add("peellib-front");
+      back.classList.add("peellib-under");
+      front.hidden = false;
+      back.hidden = false;
+      const span = Math.min(height, Math.max(300, window.innerHeight - Math.max(top, 0)));
+      // The diagonal crosses the left and bottom edges one remnant-length from their corner.
+      const legacyRemnant = resolveCornerSize(cornerSize, width, span);
+      const diagonalTravel = width + span - legacyRemnant;
+      const peeledX = legacyRemnant ? -diagonalTravel : -width * 2.2;
+      const peeledY = legacyRemnant ? diagonalTravel : span * 2.2;
+      turn = { target, front, frontClip, back, width, height: span, returning, peeledX, peeledY, x: 0, y: 0 };
+      const current = turn;
+      if (imprintSource === "custom") {
+        turn.dedicated = makeBackingContent(backingContent);
+        if (turn.dedicated) fold.append(turn.dedicated);
+      } else if (opacity > 0 && imprintSource !== "none") {
+        turn.imprint = makeImprint(imprintSource === "next" ? back : front, opacity);
+        fold.append(turn.imprint);
+      }
+      if (orime && kaeshi) {
+        const [sx, sy] = cornerNormal(orime.corner ?? "top-right");
+        const [tx, ty] = kaeshi.corner && kaeshi.corner !== "auto" ? cornerNormal(kaeshi.corner) : [-sx, -sy];
+        const angle = Math.atan2(-sy, -sx);
+        const preview = resolveCornerSize(orime.size, width, height);
+        const remnant = resolveCornerSize(cornerSize, width, height);
+        Object.assign(turn, { height, angle, rotation: angleBetween(angle, Math.atan2(ty, tx)), preview, remnant, progress: 0, direction: angle });
+        if (returning) followProgress(1);
+      } else if (returning) follow(peeledX, peeledY);
+      return turn === current;
+    }
+
+    function recover(commit) {
+      drag = undefined;
+      finish(commit);
+      stage.dispatchEvent(new CustomEvent("peellib:error", { detail: { phase: "render" } }));
+    }
+
+    function startTurn(target, returning) {
+      try {
+        return begin(target, returning);
+      } catch {
+        recover(false);
+        return false;
+      }
+    }
+
+    function animate(commit, duration) {
+      const current = turn;
+      const { x, y, returning, peeledX, peeledY, progress: from, direction } = turn;
+      turn.commit = commit;
+      const endsPeeled = commit !== returning;
+      const endX = endsPeeled ? peeledX : 0;
+      const endY = endsPeeled ? peeledY : 0;
+      const steering = from === undefined ? 0 : angleBetween(pathAngle(from), direction);
+      const start = performance.now();
+      if (commit) {
+        const stop = notify(stage, "sound", onTurn, { from: index, to: turn.target, returning, durationMs: duration, completesAt: start + duration });
+        if (turn !== current) {
+          notify(stage, "sound-stop", stop);
+          return;
+        }
+        turn.stopSound = stop;
+      }
+      function step(now) {
+        if (turn !== current) return;
+        try {
+          const t = Math.min((now - start) / duration, 1);
+          const progress = (1 - Math.cos(Math.PI * t)) / 2;
+          if (from === undefined) follow(x + (endX - x) * progress, y + (endY - y) * progress);
+          else {
+            const position = from + (Number(endsPeeled) - from) * progress;
+            followProgress(position, pathAngle(position) + steering * (1 - progress));
+          }
+          if (turn !== current) return;
+          if (t < 1) animation = requestAnimationFrame(step);
+          else finish(commit);
+        } catch {
+          if (turn === current) recover(commit);
+        }
+      }
+      if (turn) animation = requestAnimationFrame(step);
+    }
+
+    function goTo(target, { immediate = false, returning = target < index } = {}) {
+      if (lifetime.signal.aborted || !Number.isInteger(target) || target < 0 || target >= pages.length) return;
+      drag = undefined;
+      finish(false);
+      if (target === index) return;
+      const options = returning ? kaeshi : orime;
+      const specified = Number(options?.durationMs ?? 1200);
+      const duration = Number.isFinite(specified) ? specified : 1200;
+      if (immediate || reduceMotion?.matches || duration <= 0 || !startTurn(target, returning)) {
+        if (!lifetime.signal.aborted && !turn) select(target);
+      }
+      else animate(true, duration);
+    }
+
+    function release(event, control, target, returning) {
+      if (drag?.id !== event.pointerId) return;
+      const { distance, x, y } = drag;
+      drag = undefined;
+      if (!turn) {
+        const tap = Math.hypot(event.clientX - x, event.clientY - y) < 7;
+        if (event.type === "pointerup" && event.pointerType === "touch" && tap) {
+          suppressClick = control;
+          goTo(target(), { returning });
+        }
+        return;
+      }
+      const commit = event.type === "pointerup" && distance >= Math.min(105, turn.width * .24);
+      const options = turn.returning ? kaeshi : orime;
+      const duration = commit ? options?.settleMs ?? 620 : options?.cancelMs ?? 270;
+      animate(commit, Number.isFinite(duration) && duration > 0 ? duration : commit ? 620 : 270);
+    }
+
+    function bind(control, target, returning) {
+      control.addEventListener("pointerdown", event => {
+        if (!event.isPrimary || event.button !== 0 || turn || drag || target() < 0 || target() === index) return;
+        suppressClick = undefined;
+        drag = { id: event.pointerId, control, x: event.clientX, y: event.clientY, distance: 0 };
+        notify(stage, "pointer", () => control.setPointerCapture(event.pointerId));
+      }, listenerOptions);
+      control.addEventListener("pointermove", event => {
+        if (drag?.id !== event.pointerId || reduceMotion?.matches) return;
+        const x = event.clientX - drag.x;
+        const y = event.clientY - drag.y;
+        let pointerX;
+        let pointerY;
+        if (orime && kaeshi) {
+          const [sx, sy] = cornerNormal(orime.corner ?? "top-right");
+          const [cx, cy] = returning && kaeshi.corner && kaeshi.corner !== "auto" ? cornerNormal(kaeshi.corner) : [-sx, -sy];
+          const [dx, dy] = returning ? [cx, cy] : [sx, sy];
+          pointerX = Math.max(0, -x * dx) * -dx;
+          pointerY = Math.max(0, -y * dy) * -dy;
+          drag.distance = Math.hypot(pointerX, pointerY);
+        } else if (returning) {
+          const { width, height } = stage.getBoundingClientRect();
+          drag.distance = resolveCornerSize(cornerSize, width, height)
+            ? Math.hypot(Math.max(0, x), Math.min(0, y)) : Math.max(0, x);
+        } else drag.distance = Math.hypot(Math.min(0, x), Math.max(0, y));
+        if (!turn && (drag.distance < 7 || !startTurn(target(), returning))) return;
+        suppressClick = control;
+        try {
+          if (turn.progress !== undefined) {
+            followPointer(pointerX, pointerY, drag.distance, returning);
+          } else if (returning) {
+            const remaining = 1 - Math.min(1, drag.distance / Math.min(turn.width * .65, 320));
+            follow(turn.peeledX * remaining, turn.peeledY * remaining);
+          } else follow(Math.min(0, x), Math.max(0, y));
+        } catch {
+          recover(false);
+        }
+      }, listenerOptions);
+      for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
+        control.addEventListener(event, pointer => release(pointer, control, target, returning), listenerOptions);
+      }
+      control.addEventListener("click", event => {
+        if (event.detail && suppressClick === control) {
+          suppressClick = undefined;
+          return;
+        }
+        if (!turn) goTo(target(), { returning });
+      }, listenerOptions);
+    }
+    bind(corner, nextIndex, false);
+    if (previousCorner) bind(previousCorner, previousIndex, true);
+    window.addEventListener("resize", () => {
+      if (!turn) return;
+      if (drag) {
+        drag = undefined;
+        finish(false);
+      } else finish(turn.commit);
+    }, listenerOptions);
+    select(0);
+    function destroy() {
+      if (lifetime.signal.aborted) return;
+      lifetime.abort();
+      if (drag?.control.hasPointerCapture?.(drag.id)) {
+        notify(stage, "pointer", () => drag.control.releasePointerCapture(drag.id));
+      }
+      drag = undefined;
+      finish(false, false);
+      for (const [page, state] of originals) {
+        restoreAttribute(page, "hidden", state.hidden);
+        restoreAttribute(page, "inert", state.inert);
+      }
+      restoreAttribute(fold, "style", initialFoldStyle);
+      restoreAttribute(fold, "hidden", initialFoldHidden);
+      if (previousCorner) restoreAttribute(previousCorner, "aria-disabled", initialAriaDisabled);
+    }
+    return { goTo, setShowThrough, setRemainingCorner, setWrapAround, setDrape, setImprintSource, destroy };
+  }
+
+  function styleCorner(button, position, size, { label, arrow, textColor = "#52625c", font = "system-ui, sans-serif", fontSize = 13 }) {
+    const [level, side] = position.split("-");
+    button.classList.add("peellib-handle");
+    button.dataset.level = level;
+    button.dataset.side = side;
+    const text = button.querySelector("span");
+    text.textContent = [arrow ? cornerArrows[position] : "", label].filter(Boolean).join(" ");
+    button.style.setProperty("--peellib-size", `${size}px`);
+    button.style.setProperty("--peellib-ink", textColor);
+    button.style.setProperty("--peellib-font", font);
+    button.style.setProperty("--peellib-font-size", `${fontSize}px`);
+    button.style.setProperty("--peellib-letter-count", String(Math.max(1, Array.from(text.textContent).length)));
+  }
+
+  const materials = {
+    thinPaper: { color: "#f8f1e1", edge: .5, edgeColor: "#c4b8a5", drape: 0, through: .18, duration: [360, 300], light: [20, 41], shadow: [[.44, 19], [.36, 18], [.46, 23, 5]] },
+    cardstock: { color: "#e7d8c2", edge: 3, edgeColor: "#8c755a", drape: 0, through: 0, duration: [440, 360], light: [38, 89], shadow: [[.59, 29], [.54, 37], [.62, 37, 8]] },
+    sticker: { color: "#e3e7e0", edge: 1, edgeColor: "#969b91", drape: 0, through: 0, duration: [300, 240], light: [23, 28], shadow: [[.57, 16], [.49, 20], [.55, 31, 6]] },
+    cottonBroadcloth: { color: "#e2ddc3", edge: 1, edgeColor: "#8c8b70", drape: 22, through: 0, duration: [400, 320], light: [39, 83], shadow: [[.48, 27], [.36, 42], [.43, 36, 9]] },
+  };
+
+  function resourceURL(value, base) {
+    if (typeof value !== "string" || !value.trim()) return;
+    try {
+      const url = new URL(value, base);
+      if (["http:", "https:", "file:", "blob:"].includes(url.protocol)) return url.href;
+      if (/^data:(image\/(?:png|jpeg|webp|gif|avif)|audio\/[\w.+-]+)[;,]/i.test(url.href)) return url.href;
+    } catch {
+      // Invalid asset URLs are an optional setting and leave the effect off.
+    }
+  }
+
+  function backingImage(value) {
+    if (typeof value !== "string") return "none";
+    const css = /^url\(\s*(?:"([^"]*)"|'([^']*)'|([^'")]*))\s*\)$/i.exec(value.trim());
+    const source = resourceURL(css ? css[1] ?? css[2] ?? css[3] : value, document.baseURI);
+    return source && value.trim() !== "none" ? `url(${JSON.stringify(source)})` : "none";
+  }
+
+  function makeSounds(sound, directions, audioBase, toggle) {
+    const base = audioBase ? resourceURL(audioBase, document.baseURI) : scriptURL ? new URL("audio/", scriptURL).href : undefined;
+    return directions.map(({ sound: choice }, index) => {
+      if (choice === false || (choice === undefined && !sound && !toggle)) return;
+      const url = typeof choice === "string" ? resourceURL(choice, document.baseURI)
+        : base && new URL(index ? "paper-laydown.wav" : "paper-lift.wav", base.endsWith("/") ? base : base + "/").href;
+      if (!url) return;
+      const audio = new Audio(url);
+      audio.preload = "auto";
+      return audio;
+    });
+  }
+
+  function playTurnSound(audio, durationMs) {
+    const rate = audio?.duration * 1000 / durationMs;
+    if (!(rate >= .25 && rate <= 4)) return;
+    audio.playbackRate = rate;
+    audio.currentTime = 0;
+    audio.play()?.catch(() => {});
+    return () => audio.pause();
+  }
+
+  function foldShadows(fold, preset, options, setVariable) {
+    const keys = [["castShadow", "cast"], ["selfShadow", "self"], ["contactShadow", "contact"]];
+    const layers = keys.map(([name, key], index) => {
+      const layer = document.createElement("div");
+      layer.dataset.peellibShadow = name;
+      layer.setAttribute("aria-hidden", "true");
+      layer.hidden = true;
+      const defaults = preset.shadow[index];
+      const choice = options?.[name];
+      const opacity = Number.isFinite(choice?.opacity) ? Math.min(1, Math.max(0, choice.opacity)) : defaults[0];
+      const width = Number.isFinite(choice?.width) ? Math.max(0, choice.width) : defaults[1];
+      setVariable(`--peellib-${key}-alpha`, choice === false ? "0" : String(opacity));
+      setVariable(`--peellib-${key}-width`, `${width}px`);
+      if (key === "contact") {
+        const height = Number.isFinite(choice?.height) ? Math.max(0, choice.height) : defaults[2];
+        setVariable("--peellib-contact-height", `${height}px`);
+      }
+      return layer;
+    });
+    fold.append(layers[1]);
+    return {
+      layers: [layers[0], layers[2]],
+      draw(frame) {
+        layers.forEach((layer, index) => { layer.hidden = !frame || options?.[keys[index][0]] === false; });
+        if (!frame) return;
+        const { width, height, nx, ny, midpoint, revealedClip, tipSag } = frame;
+        const minimum = Math.min(0, width * nx) + Math.min(0, height * ny);
+        const span = Math.abs(width * nx) + Math.abs(height * ny);
+        const x = nx < 0 ? width : 0;
+        const y = ny < 0 ? height : 0;
+        const travel = 2 * (midpoint - x * nx - y * ny);
+        setVariable("--peellib-angle", `${Math.atan2(nx, -ny)}rad`);
+        setVariable("--peellib-line", `${(midpoint - minimum) / span * 100}%`);
+        setVariable("--peellib-tip-x", `${x + travel * nx}px`);
+        setVariable("--peellib-tip-y", `${y + travel * ny + tipSag}px`);
+        layers[0].style.clipPath = revealedClip;
+      },
+    };
+  }
+
+  function mount(stage, options = {}) {
+    if (!stage?.classList || stage.classList.contains("peellib-mounted") || !window.PointerEvent || !window.AbortController ||
+        !window.CSS?.supports("clip-path", "polygon(0 0, 100% 0, 0 100%)") ||
+        getComputedStyle(stage).getPropertyValue("--peellib-css-ready").trim() !== "1") return;
+    const pages = [...stage.children].filter(page => page.hasAttribute("data-peellib-page"));
+    if (pages.length < 2) return;
+
+    const { navigation: navElement, orime: forward, kaeshi: backward, sound = true, audioBase, backing = {}, shadows = {},
+      material: selected = "thinPaper", showThrough, drape, edge, edgeColor, lighting } = options;
+    const navigation = navElement?.querySelectorAll ? navElement : undefined;
+    let wrapAround = options.wrapAround === true;
+    const material = owns(materials, selected) ? selected : "thinPaper";
+    const preset = materials[material];
+    const orime = { corner: "top-right", size: "10%", durationMs: preset.duration[0], settleMs: 240, cancelMs: 160, arrow: true, label: "めくる", ...forward };
+    const kaeshi = { corner: "auto", size: "10%", durationMs: preset.duration[1], settleMs: 240, cancelMs: 160, arrow: true, label: "貼り戻す", ...backward };
+    if (!owns(cornerArrows, orime.corner)) orime.corner = "top-right";
+    if (!owns(cornerArrows, kaeshi.corner)) kaeshi.corner = "auto";
+    const mode = imprintModes.has(backing?.mode) ? backing.mode : (backing?.opacity ?? showThrough ?? preset.through) > 0 ? "front" : "none";
+    const opacity = backing?.opacity ?? showThrough ?? (mode === "front" || mode === "next" ? preset.through || .18 : 0);
+    const specifiedColor = backing?.color ?? getComputedStyle(stage).getPropertyValue("--back-color").trim();
+    const color = CSS.supports("color", specifiedColor) ? specifiedColor : preset.color;
+    const image = backingImage(backing?.image);
+    const edgeWidth = Number.isFinite(edge) ? Math.max(0, edge) : preset.edge;
+    const edgeInk = typeof edgeColor === "string" && CSS.supports("color", edgeColor) ? edgeColor : preset.edgeColor;
+    const lightStart = Number.isFinite(lighting?.highlight) ? Math.max(0, lighting.highlight) : preset.light[0];
+    const lightEnd = Number.isFinite(lighting?.spread) ? Math.max(lightStart, lighting.spread) : Math.max(lightStart, preset.light[1]);
+    const makeHandle = (name, label) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.peellibDirection = name;
+      button.setAttribute("aria-label", label);
+      const text = document.createElement("span");
+      text.setAttribute("aria-hidden", "true");
+      button.append(text);
+      return button;
+    };
+    const corner = makeHandle("orime", orime.label || "めくる");
+    const previousCorner = makeHandle("kaeshi", kaeshi.label || "貼り戻す");
+    const fold = document.createElement("div");
+    fold.className = "peellib-fold";
+    fold.dataset.peellibMaterial = material;
+    fold.hidden = true;
+    fold.setAttribute("aria-hidden", "true");
+    const chapterLinks = [...(navigation?.querySelectorAll("a[href^='#']") ?? [])];
+    const status = navigation?.querySelector("[data-peellib-status]");
+    const soundToggle = navigation?.querySelector("[data-peellib-sound]");
+    const initialSelection = chapterLinks.map(link => link.getAttribute("aria-current"));
+    const initialStatus = status ? [...status.childNodes] : [];
+    const initialSound = soundToggle?.checked;
+    const lifetime = new AbortController();
+    const listenerOptions = { signal: lifetime.signal };
+    const originalVariables = new Map();
+    const originalStyle = stage.hasAttribute("style");
+    let controller;
+    let observer;
+    let visual;
+    let sounds = [];
+    let busy = false;
+    let active = 0;
+    let followingHistory = false;
+
+    function setVariable(name, value) {
+      if (!originalVariables.has(name)) originalVariables.set(name, [stage.style.getPropertyValue(name), stage.style.getPropertyPriority(name)]);
+      stage.style.setProperty(name, value);
+    }
+    function destroy() {
+      if (lifetime.signal.aborted) return;
+      lifetime.abort();
+      observer?.disconnect();
+      controller?.destroy();
+      for (const audio of sounds) {
+        if (!audio) continue;
+        notify(stage, "sound-stop", () => {
+          audio.pause();
+          audio.removeAttribute("src");
+          audio.load();
+        });
+      }
+      stage.classList.remove("peellib-mounted");
+      for (const node of [fold, corner, previousCorner, ...(visual?.layers ?? [])]) node.remove();
+      for (const [name, [value, priority]] of originalVariables) {
+        if (value) stage.style.setProperty(name, value, priority);
+        else stage.style.removeProperty(name);
+      }
+      if (!originalStyle && !stage.style.length) stage.removeAttribute("style");
+      chapterLinks.forEach((link, index) => restoreAttribute(link, "aria-current", initialSelection[index]));
+      if (status) status.replaceChildren(...initialStatus);
+      if (soundToggle) soundToggle.checked = initialSound;
+    }
+
+    function syncPage(index) {
+      const changed = active !== index;
+      active = index;
+      busy = false;
+      const focused = document.activeElement;
+      corner.hidden = !wrapAround && index === pages.length - 1;
+      previousCorner.hidden = !wrapAround && index === 0;
+      if (focused === corner && corner.hidden) previousCorner.focus({ preventScroll: true });
+      if (focused === previousCorner && previousCorner.hidden) corner.focus({ preventScroll: true });
+      for (const link of chapterLinks) {
+        if (findPage(link.hash) === index) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      }
+      if (status) status.textContent = `${index + 1} / ${pages.length}`;
+      const id = pages[index].id;
+      if (changed && !followingHistory && id && chapterLinks.some(link => findPage(link.hash) === index) && findPage(location.hash) !== index) {
+        notify(stage, "history", () => history.pushState(null, "", "#" + encodeURIComponent(id)));
+      }
+    }
+    const position = kaeshi.corner === "auto"
+      ? orime.corner.replace(/top|bottom|left|right/g, side => ({ top: "bottom", bottom: "top", left: "right", right: "left" })[side])
+      : kaeshi.corner;
+    function resize() {
+      const { width, height } = stage.getBoundingClientRect();
+      styleCorner(corner, orime.corner, resolveCornerSize(orime.size, width, height), orime);
+      styleCorner(previousCorner, position, resolveCornerSize(kaeshi.size, width, height), kaeshi);
+    }
+    const findPage = hash => pages.findIndex(page => page.id && ("#" + page.id === hash || "#" + encodeURIComponent(page.id) === hash));
+    function syncHistory() {
+      const index = location.hash ? findPage(location.hash) : 0;
+      if (index < 0) return;
+      followingHistory = true;
+      controller.goTo(index, { immediate: true });
+      followingHistory = false;
+    }
+    function onKey(event) {
+      if (event.defaultPrevented || event.repeat || busy || stage.classList.contains("peellib-turning") ||
+          !["ArrowLeft", "ArrowRight"].includes(event.key) || !event.target.closest("a, .peellib-handle")) return;
+      const returning = event.key === "ArrowLeft";
+      const index = active + (returning ? -1 : 1);
+      if (!wrapAround && (index < 0 || index >= pages.length)) return;
+      event.preventDefault();
+      controller.goTo((index + pages.length) % pages.length, { returning });
+    }
+    try {
+      visual = foldShadows(fold, preset, shadows, setVariable);
+      setVariable("--back-color", color);
+      setVariable("--back-image", image);
+      setVariable("--peellib-edge", `${edgeWidth}px`);
+      setVariable("--peellib-edge-color", edgeInk);
+      setVariable("--peellib-light", `${lightStart}px`);
+      setVariable("--peellib-shine", `${lightEnd}px`);
+      stage.append(...visual.layers, fold, corner, previousCorner);
+      stage.classList.add("peellib-mounted");
+      if (soundToggle) soundToggle.checked = sound;
+      sounds = notify(stage, "sound-load", () => makeSounds(sound, [orime, kaeshi], audioBase, soundToggle)) ?? [];
+      controller = attach({
+        stage, pages, corner, previousCorner, fold, orime, kaeshi, wrapAround,
+        showThrough: opacity, remainingCorner: kaeshi.size, drape: drape ?? preset.drape,
+        backColor: color, backTextColor: backing?.textColor, backImage: image, backingContent: backing?.content,
+        onFold: visual.draw,
+        onTurn({ returning, durationMs }) {
+          busy = true;
+          const choice = (returning ? kaeshi : orime).sound;
+          if (choice === false || !(soundToggle?.checked ?? (choice !== undefined || sound))) return;
+          return playTurnSound(sounds[Number(returning)], durationMs);
+        },
+        onChange: syncPage,
+      });
+      controller.setImprintSource(mode);
+      stage.addEventListener("peellib:error", event => {
+        if (event.detail?.phase === "render") queueMicrotask(destroy);
+      }, listenerOptions);
+      resize();
+      if (typeof ResizeObserver === "function") {
+        observer = new ResizeObserver(resize);
+        observer.observe(stage);
+      } else window.addEventListener("resize", resize, listenerOptions);
+      navigation?.addEventListener("click", event => {
+        const link = event.target.closest("a[href^='#']");
+        if (!link || !chapterLinks.includes(link) || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        const index = findPage(link.hash);
+        if (index < 0) return;
+        event.preventDefault();
+        controller.goTo(index, { immediate: true });
+      }, listenerOptions);
+      corner.addEventListener("keydown", onKey, listenerOptions);
+      previousCorner.addEventListener("keydown", onKey, listenerOptions);
+      navigation?.addEventListener("keydown", onKey, listenerOptions);
+      if (navigation) window.addEventListener("hashchange", syncHistory, listenerOptions);
+      syncHistory();
+    } catch {
+      destroy();
+      stage.dispatchEvent(new CustomEvent("peellib:error", { detail: { phase: "mount" } }));
+      return;
+    }
+    return {
+      ...controller,
+      setWrapAround(value) {
+        if (lifetime.signal.aborted) return;
+        wrapAround = value === true;
+        controller.setWrapAround(wrapAround);
+        syncPage(active);
+      },
+      destroy,
+    };
+  }
+
+  window.Peellib = { attach, mount, paintFold, resolveCornerSize, styleCorner };
+})();

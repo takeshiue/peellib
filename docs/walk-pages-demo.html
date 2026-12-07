@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>交差点の100年｜peellib 紙面デモ</title>
+  <link rel="stylesheet" href="../src/peellib.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { background: #eaf0ec; color: #17221f; font: 15px/1.65 system-ui, "Yu Gothic UI", sans-serif; }
+    body { max-width: 1220px; margin: auto; padding: 22px clamp(16px, 4vw, 58px) 30px; }
+    a { color: #155741; text-underline-offset: .24em; }
+    h1, h2, h3, p, figure { margin: 0; }
+    .demo-header { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; font-size: 13px; }
+    .chapters { display: flex; flex-wrap: wrap; align-items: center; column-gap: 18px; row-gap: 4px; }
+    .chapters [aria-current="page"] { font-weight: 750; text-decoration-thickness: 2px; }
+    .chapters [data-peellib-status] { white-space: nowrap; margin-left: auto; }
+    .guide { --peellib-paper: #fdfcf8; --back-color: #f0eee2; box-shadow: 0 12px 24px #193d3021; }
+    .chapter { padding: clamp(22px, 4vw, 54px); background: var(--peellib-paper); }
+    .chapter + .chapter { border-top: 1px solid #b6c7bc; }
+    .peellib-mounted .chapter + .chapter { border-top: 0; }
+    .chapter-head { padding-bottom: 18px; border-bottom: 1px solid #b6c7bc; }
+    .chapter-head p { color: #356554; margin-bottom: 6px; font-size: 13px; }
+    .chapter-head :is(h1,h2) { font-size: clamp(28px, 4.6vw, 59px); line-height: 1.14; letter-spacing: -.05em; }
+    .chapter-body { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: clamp(16px, 3vw, 38px); margin-top: 22px; }
+    .terrain { grid-template-columns: minmax(0, .85fr) minmax(0, 1.55fr); }
+    figure img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+    figcaption { color: #44574e; font-size: 12px; margin-top: 7px; }
+    .story h3 { font-size: 20px; line-height: 1.35; }
+    .story p { color: #37463f; margin: 8px 0 15px; }
+    .story figure { max-width: 306px; }
+    .story figure img { aspect-ratio: 2 / 1; }
+    table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 15px; font-size: 13px; }
+    caption { text-align: left; font-weight: 700; color: #155741; margin-bottom: 4px; }
+    th, td { padding: 7px 6px 7px 0; border-bottom: 1px solid #bdcac1; }
+    details { margin-top: 12px; padding: 8px 0; border-block: 1px solid #bdcac1; }
+    summary { cursor: pointer; color: #155741; font-weight: 650; }
+    .demo-note { color: #44574e; margin-top: 14px; font-size: 13px; }
+    @media (max-width: 670px) {
+      .chapter-body, .terrain { grid-template-columns: 1fr; }
+      .story figure { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="demo-header">
+    <a href="pages-preview.html#examples">← peellib のデモへ</a>
+    <nav class="chapters" id="guide-chapters" aria-label="冊子の章">
+      <a href="#corner-today">現在</a>
+      <a href="#corner-history">昔の街</a>
+      <a href="#corner-terrain">地形</a>
+      <span data-peellib-status aria-live="polite"></span>
+    </nav>
+  </header>
+  <main class="guide" id="walk-book">
+    <article class="chapter" id="corner-today" data-peellib-page>
+      <header class="chapter-head">
+        <p>街歩きガイド / 現在</p>
+        <h1>交差点の100年</h1>
+      </header>
+      <div class="chapter-body">
+        <figure>
+          <img src="pages-architecture/01-street.webp" width="1536" height="1024" alt="手前に横断歩道があり、交差点の向こうにギャラリーと二本の路地が見える">
+          <figcaption>正面にギャラリー。その両脇に、奥へ続く二本の路地。</figcaption>
+        </figure>
+        <div class="story">
+          <h3>まず、向かいの角に立つ</h3>
+          <p>広い通りから少し引くと、建物の両側に細い路地が見える。屋根の段差を目でたどってから、左の路地の入り口に目を向けてみよう。</p>
+          <figure>
+            <img src="pages-architecture/02-exterior.webp" width="1536" height="1024" alt="ギャラリーの段状の屋根とガラス張りの入口">
+            <figcaption>近づくと、屋根の段差と細い柱がよく分かる。</figcaption>
+          </figure>
+        </div>
+      </div>
+    </article>
+    <article class="chapter" id="corner-history" data-peellib-page>
+      <header class="chapter-head">
+        <p>街歩きガイド / 昔の街</p>
+        <h2>建て替わっても残る道</h2>
+      </header>
+      <div class="chapter-body">
+        <figure>
+          <img src="pages-mini/walk-history.webp" width="900" height="600" alt="木造の商店が並んでいた頃の交差点の再現">
+          <figcaption>同じ角から眺めた昔の街。写真は架空の再現。</figcaption>
+        </figure>
+        <div class="story">
+          <h3>旧地図と店先を見比べる</h3>
+          <p>建物が入れ替わる前の街区にも、通りから分かれる二本の細い道がある。</p>
+          <figure>
+            <img src="pages-mini/walk-map.webp" width="900" height="600" alt="二本の路地のうち左側の入り口を丸で囲んだ地図">
+            <figcaption>丸印から路地を奥へたどる。</figcaption>
+          </figure>
+          <table>
+            <caption>道から探す手がかり</caption>
+            <thead><tr><th scope="col">場所</th><th scope="col">見るもの</th></tr></thead>
+            <tbody><tr><td>広い通り</td><td>建物の並び</td></tr><tr><td>二本の路地</td><td>街区の幅</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </article>
+    <article class="chapter" id="corner-terrain" data-peellib-page>
+      <header class="chapter-head">
+        <p>街歩きガイド / 地形</p>
+        <h2>通りの下にあった地形</h2>
+      </header>
+      <div class="chapter-body terrain">
+        <div class="story">
+          <h3>ゆるい坂にも目を向ける</h3>
+          <p>建物の写真から離れて地形を見ると、街区が載っている平らな面と、川へ下る斜面を見比べられる。</p>
+          <details>
+            <summary>歩くときの観察メモ</summary>
+            <p>路地の入り口と奥で地面の高さを比べる。坂が始まる位置は、向かい側の路地でも同じだろうか。</p>
+          </details>
+        </div>
+        <figure>
+          <img src="pages-mini/walk-terrain.webp" width="900" height="600" alt="市街地になる前の川と段丘を描いた地形のイメージ図">
+          <figcaption>川沿いの平地と、その奥に一段高い地面が続く。</figcaption>
+        </figure>
+      </div>
+    </article>
+  </main>
+  <p class="demo-note">右上の角で紙面をめくり、左下から貼り戻せます。街並み・写真・地図は架空の見本です。</p>
+  <script src="../src/peellib.js"></script>
+  <script>
+    window.Peellib?.mount(document.querySelector("#walk-book"), {
+      navigation: document.querySelector("#guide-chapters"),
+    });
+  </script>
+</body>
+</html>

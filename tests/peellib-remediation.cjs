@@ -1,0 +1,482 @@
+const assert = require("node:assert/strict");
+const { readFile } = require("node:fs/promises");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+
+const root = path.resolve(__dirname, "..");
+const origin = "http://peellib-remediation.test";
+const mediaOrigin = "http://peellib-cdn.test";
+const pngs = {
+  "/red.png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC",
+  "/blue.png": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC",
+};
+const assetFiles = {
+  "/peellib.js": ["src/peellib.js", "text/javascript"],
+  "/peellib.css": ["src/peellib.css", "text/css"],
+  "/audio/paper-lift.wav": ["src/audio/paper-lift.wav", "audio/wav"],
+  "/audio/paper-laydown.wav": ["src/audio/paper-laydown.wav", "audio/wav"],
+  "/open.wav": ["src/audio/paper-lift.wav", "audio/wav"],
+  "/close.wav": ["src/audio/paper-laydown.wav", "audio/wav"],
+};
+
+const fixture = `<!doctype html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/peellib.css">
+<style>
+  main { width: min(420px, 95%); margin: 24px auto; }
+  article { min-height: 260px; padding: 12px; box-sizing: border-box; }
+  article img { display: block; width: 30px; height: 30px; }
+</style>
+<main>
+  <nav id="nav">
+    <a href="#one">One</a>
+    <a href="#two">Two</a>
+    <a href="#three">Three</a>
+    <span data-peellib-status></span>
+    <label><input type="checkbox" data-peellib-sound> Sound</label>
+  </nav>
+  <div id="book">
+    <article data-peellib-page id="one">
+      <h2>Page One</h2>
+      <p>Static red page</p>
+      <img src="/red.png" alt="Red swatch">
+      <form id="settings">
+        <label><input id="choice" type="radio" name="choice" checked> Selected</label>
+        <label>Note <input id="note" name="note" value="Ordinary form value"></label>
+      </form>
+      <peel-test-widget></peel-test-widget>
+    </article>
+    <article data-peellib-page id="two"><h2>Page Two</h2><p>Static blue page</p><img crossorigin="anonymous" src="${mediaOrigin}/blue.png" alt="Blue swatch"></article>
+    <article data-peellib-page id="three"><h2>Page Three</h2><p>Static third page</p></article>
+  </div>
+  <p id="backing-content">Static dedicated backing</p>
+</main>
+<script src="/peellib.js"></script>
+<script>
+  window.widgetInstances = 0;
+  customElements.define("peel-test-widget", class extends HTMLElement {
+    constructor() { super(); window.widgetInstances++; }
+  });
+  window.stage = document.querySelector("#book");
+  window.nav = document.querySelector("#nav");
+</script>`;
+
+async function makePage(browser, { noCSS = false, noJS = false, noPointer = false, brokenInit = false, inspectAudio = false } = {}) {
+  const page = await browser.newPage({ javaScriptEnabled: !noJS });
+  page.setDefaultTimeout(6000);
+  const errors = [];
+  const requests = [];
+  page.on("pageerror", error => errors.push(error));
+  page.on("request", request => requests.push(new URL(request.url()).pathname));
+  if (noPointer || brokenInit || inspectAudio) {
+    await page.addInitScript(({ noPointer, brokenInit, inspectAudio }) => {
+      if (noPointer) window.PointerEvent = undefined;
+      if (brokenInit) window.matchMedia = () => { throw new Error("Fixture initialization unavailable"); };
+      if (inspectAudio) {
+        window.playedAudio = [];
+        const play = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function (...args) {
+          window.playedAudio.push(new URL(this.src).pathname);
+          return window.rejectSound ? Promise.reject(new Error("Fixture playback unavailable")) : play.apply(this, args);
+        };
+      }
+    }, { noPointer, brokenInit, inspectAudio });
+  }
+  await page.route(origin + "/**", async route => {
+    const pathname = new URL(route.request().url()).pathname;
+    if (pathname === "/") return route.fulfill({ body: fixture, contentType: "text/html; charset=utf-8" });
+    if ((pathname === "/peellib.css" && noCSS) || pathname === "/missing.wav") return route.abort();
+    const asset = assetFiles[pathname];
+    if (asset) {
+      return route.fulfill({ body: await readFile(path.resolve(root, asset[0])), contentType: asset[1] });
+    }
+    if (pathname === "/red.png") {
+      return route.fulfill({ body: Buffer.from(pngs[pathname], "base64"), contentType: "image/png" });
+    }
+    return route.abort();
+  });
+  await page.route(mediaOrigin + "/blue.png", route => route.fulfill({
+    body: Buffer.from(pngs["/blue.png"], "base64"),
+    contentType: "image/png",
+    headers: { "access-control-allow-origin": origin },
+  }));
+  await page.goto(origin);
+  return { page, requests, errors };
+}
+
+const handle = (page, direction) => page.locator(`[data-peellib-direction="${direction}"]`);
+const chapter = (page, number) => page.waitForFunction(index => {
+  const stage = document.querySelector("#book");
+  const pages = [...stage.querySelectorAll(":scope > article")];
+  return !stage.classList.contains("peellib-turning") &&
+    pages.every((item, i) => item.hidden === (i !== index));
+}, number - 1);
+
+async function mount(page, options = {}) {
+  return page.evaluate(settings => {
+    const instance = Peellib.mount(stage, { navigation: nav, ...settings });
+    if (instance) window.reader = instance;
+    return Boolean(instance);
+  }, options);
+}
+
+async function move(page, direction, number) {
+  await handle(page, direction).click();
+  await chapter(page, number);
+}
+
+async function startFold(page) {
+  const box = await handle(page, "orime").boundingBox();
+  assert.ok(box);
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 40, y + 27, { steps: 3 });
+  await page.waitForFunction(() => document.querySelector("#book").classList.contains("peellib-turning"));
+}
+
+async function endFold(page) {
+  await page.mouse.up();
+  await chapter(page, 1);
+}
+
+async function fallback(browser) {
+  for (const settings of [{ noCSS: true }, { noPointer: true }, { brokenInit: true }, { noJS: true }]) {
+    const { page, errors } = await makePage(browser, settings);
+    if (!settings.noJS) assert.equal(await mount(page), false);
+    assert.equal(await page.locator("#book article:visible").count(), 3);
+    await page.getByRole("link", { name: "Two" }).click();
+    assert.equal(new URL(page.url()).hash, "#two");
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  const { page } = await makePage(browser);
+  assert.equal(await mount(page), true);
+  await chapter(page, 1);
+  await page.evaluate(() => {
+    document.querySelector("#one").getBoundingClientRect = () => { throw new Error("Fixture fold measurement unavailable"); };
+  });
+  await handle(page, "orime").click();
+  await page.waitForFunction(() => !document.querySelector("#book").classList.contains("peellib-mounted"));
+  assert.equal(await page.locator("#book article:visible").count(), 3);
+  await page.getByRole("link", { name: "Two" }).click();
+  assert.equal(new URL(page.url()).hash, "#two");
+  await page.close();
+  console.log("PASS REM-01 CSS load, missing stylesheet/feature, plain HTML fallback");
+}
+
+async function audio(browser) {
+  const normal = await makePage(browser, { inspectAudio: true });
+  assert.equal(await mount(normal.page), true);
+  await move(normal.page, "orime", 2);
+  await move(normal.page, "kaeshi", 1);
+  assert.deepEqual(await normal.page.evaluate(() => window.playedAudio.slice(0, 2)), [
+    "/audio/paper-lift.wav", "/audio/paper-laydown.wav",
+  ]);
+  assert.deepEqual(normal.errors, []);
+  await normal.page.close();
+
+  const custom = await makePage(browser, { inspectAudio: true });
+  assert.equal(await mount(custom.page, { orime: { sound: "/open.wav" }, kaeshi: { sound: "/close.wav" } }), true);
+  await move(custom.page, "orime", 2);
+  await move(custom.page, "kaeshi", 1);
+  assert.deepEqual(await custom.page.evaluate(() => window.playedAudio.slice(0, 2)), ["/open.wav", "/close.wav"]);
+  assert.deepEqual(custom.errors, []);
+  await custom.page.close();
+
+  for (const options of [
+    { orime: { sound: "/missing.wav", durationMs: 10 } },
+    { orime: { durationMs: 10 } },
+    { orime: { durationMs: 0 } },
+    { orime: { sound: "/open.wav" }, rejectSound: true },
+    { orime: { sound: false }, kaeshi: { sound: false } },
+  ]) {
+    const { page, errors } = await makePage(browser, { inspectAudio: true });
+    if (options.rejectSound) await page.evaluate(() => { window.rejectSound = true; });
+    assert.equal(await mount(page, options), true);
+    await move(page, "orime", 2);
+    await move(page, "kaeshi", 1);
+    assert.deepEqual(errors, []);
+    if (options.orime.durationMs <= 10 || options.orime.sound === false) {
+      assert.equal(await page.evaluate(() => window.playedAudio.includes("/audio/paper-lift.wav")), false);
+    }
+    await page.close();
+  }
+
+  const reduced = await makePage(browser, { inspectAudio: true });
+  await reduced.page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(await mount(reduced.page), true);
+  await move(reduced.page, "orime", 2);
+  assert.deepEqual(await reduced.page.evaluate(() => window.playedAudio), []);
+  assert.deepEqual(reduced.errors, []);
+  await reduced.page.close();
+  console.log("PASS REM-02 default/custom audio, failed decode/play, short timings, reduced motion");
+}
+
+async function inspectFold(page) {
+  return page.locator(".peellib-fold").evaluate(fold => {
+    const imprint = fold.querySelector(".peellib-imprint");
+    const canvases = imprint instanceof HTMLCanvasElement ? [imprint] : [...(imprint?.querySelectorAll("canvas") ?? [])];
+    const colors = new Set();
+    for (const canvas of canvases) {
+      const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (!pixels[i + 3]) continue;
+        if (pixels[i] > 200 && pixels[i + 1] < 55 && pixels[i + 2] < 55) colors.add("red");
+        if (pixels[i] < 55 && pixels[i + 1] < 55 && pixels[i + 2] > 200) colors.add("blue");
+      }
+    }
+    return {
+      hasImprint: Boolean(imprint),
+      colors: [...colors].sort(),
+      text: fold.textContent,
+      canvasCount: canvases.length,
+      backgroundColor: getComputedStyle(fold).backgroundColor,
+      textColor: getComputedStyle(fold).color,
+      liveElements: fold.querySelectorAll("img, form, input, iframe, video, peel-test-widget").length,
+    };
+  });
+}
+
+async function reflection(browser) {
+  for (const mode of ["none", "front", "next", "custom"]) {
+    const { page, requests, errors } = await makePage(browser);
+    await page.locator("#book img").evaluateAll(images => Promise.all(images.map(image => image.decode())));
+    await page.evaluate(mode => {
+      document.querySelector("#note").value = "Changed form value";
+      window.reader = Peellib.mount(stage, {
+        sound: false,
+        showThrough: 1,
+        backing: { mode, color: "#394a5b", textColor: "#182a3c", content: document.querySelector("#backing-content") },
+      });
+    }, mode);
+    const imageRequests = requests.filter(name => name.endsWith(".png")).length;
+    await startFold(page);
+    const actual = await inspectFold(page);
+    assert.equal(actual.liveElements, 0);
+    assert.equal(actual.backgroundColor, "rgb(57, 74, 91)");
+    assert.equal(actual.textColor, "rgb(24, 42, 60)");
+    if (mode === "front" || mode === "next") {
+      assert.equal(actual.hasImprint, true);
+      assert.deepEqual(actual.colors, [mode === "front" ? "red" : "blue"]);
+      assert.match(actual.text, mode === "front" ? /Static red page/ : /Static blue page/);
+      assert.doesNotMatch(actual.text, /form value/);
+    } else {
+      assert.equal(actual.hasImprint, false);
+      if (mode === "custom") assert.ok(actual.text.includes("Static dedicated backing") || await page.locator(".peellib-fold canvas").count());
+    }
+    assert.equal(await page.locator("#choice").isChecked(), true);
+    assert.equal(await page.locator("#note").inputValue(), "Changed form value");
+    assert.equal(await page.evaluate(() => window.widgetInstances), 1);
+    assert.equal(requests.filter(name => name.endsWith(".png")).length, imageRequests);
+    await endFold(page);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  console.log("PASS REM-03 static backing, no extra image loads or live DOM, form and component state preserved");
+}
+
+async function presets(browser) {
+  const variants = [];
+  for (const material of ["thinPaper", "cardstock", "sticker", "cottonBroadcloth"]) {
+    const { page } = await makePage(browser);
+    assert.equal(await mount(page, { material, sound: false }), true);
+    await startFold(page);
+    const frame = await page.locator("#book").evaluate(stage => {
+      const fold = stage.querySelector(".peellib-fold");
+      const shadows = [...stage.querySelectorAll("[data-peellib-shadow]")].map(layer => ({
+        key: layer.dataset.peellibShadow,
+        gradient: getComputedStyle(layer).backgroundImage,
+      }));
+      return { color: getComputedStyle(fold).backgroundColor, clip: fold.style.clipPath, shadows };
+    });
+    assert.deepEqual(frame.shadows.map(x => x.key).sort(), ["castShadow", "contactShadow", "selfShadow"]);
+    assert.ok(frame.shadows.every(x => x.gradient !== "none"));
+    variants.push(JSON.stringify(frame));
+    await endFold(page);
+    await page.close();
+  }
+  assert.equal(new Set(variants).size, 4);
+
+  const { page } = await makePage(browser);
+  assert.equal(await mount(page, {
+    material: "cardstock",
+    sound: false,
+    shadows: { castShadow: false, selfShadow: { opacity: .5, width: 7 }, contactShadow: false },
+    backing: { color: "#394a5b", mode: "none" },
+  }), true);
+  await startFold(page);
+  const layers = await page.locator("#book [data-peellib-shadow]").evaluateAll(nodes => Object.fromEntries(
+    nodes.map(node => [node.dataset.peellibShadow, [node.hidden || getComputedStyle(node).display === "none", getComputedStyle(node).backgroundImage]]),
+  ));
+  assert.ok(!layers.castShadow || layers.castShadow[0] || layers.castShadow[1] === "none");
+  assert.ok(!layers.contactShadow || layers.contactShadow[0] || layers.contactShadow[1] === "none");
+  assert.match(layers.selfShadow[1], /7px/);
+  assert.equal((await inspectFold(page)).backgroundColor, "rgb(57, 74, 91)");
+  await endFold(page);
+  await page.close();
+  console.log("PASS REM-04 four presets, three shadows, per-shadow overrides and backing modes");
+}
+
+async function lifecycle(browser) {
+  const { page, errors } = await makePage(browser);
+  const stageState = () => page.locator("#book").evaluate(stage => ({
+    pages: [...stage.querySelectorAll(":scope > article")].map(article => ({
+      hidden: article.hidden, inert: article.inert, clipPath: article.style.clipPath,
+    })),
+    mounted: stage.classList.contains("peellib-mounted"),
+    turning: stage.classList.contains("peellib-turning"),
+    generated: stage.querySelectorAll(".peellib-fold, [data-peellib-direction]").length,
+    markedLinks: document.querySelectorAll("#nav a[aria-current]").length,
+    status: document.querySelector("[data-peellib-status]").textContent,
+    sound: document.querySelector("[data-peellib-sound]").checked,
+  }));
+  const original = await stageState();
+  assert.equal(await mount(page, { sound: false, wrapAround: true }), true);
+  assert.equal(await mount(page, { sound: false }), false);
+  await move(page, "kaeshi", 3);
+  await handle(page, "kaeshi").focus();
+  await page.keyboard.press("ArrowLeft");
+  await chapter(page, 2);
+  await page.getByRole("link", { name: "One" }).click();
+  await chapter(page, 1);
+  await page.waitForFunction(() => document.querySelector("#book").classList.contains("peellib-mounted"));
+  await startFold(page);
+  await page.evaluate(() => window.reader.destroy());
+  await page.mouse.up();
+  assert.deepEqual(await stageState(), original);
+  assert.equal(await page.locator("#book article:visible").count(), 3);
+  assert.equal(await mount(page, { sound: false }), true);
+  await move(page, "orime", 2);
+  await page.evaluate(() => window.reader.destroy());
+  assert.equal(await page.locator("#book article:visible").count(), 3);
+  await page.evaluate(() => {
+    const fold = document.createElement("div");
+    const corner = document.createElement("button");
+    const previousCorner = document.createElement("button");
+    stage.append(fold, corner, previousCorner);
+    const pages = [...stage.querySelectorAll(":scope > article")];
+    window.attachChanges = 0;
+    const legacy = Peellib.attach({ stage, pages, corner, previousCorner, fold, onChange: () => { window.attachChanges++; } });
+    legacy.goTo(1, { immediate: true });
+    legacy.destroy();
+    corner.click();
+  });
+  assert.equal(await page.locator("#book article:visible").count(), 3);
+  assert.equal(await page.evaluate(() => window.attachChanges), 2);
+  assert.deepEqual(errors, []);
+  await page.close();
+
+  const history = await makePage(browser);
+  await history.page.evaluate(() => {
+    document.querySelector("#two").id = "二章";
+    document.querySelector('#nav a[href="#two"]').href = "#二章";
+  });
+  assert.equal(await mount(history.page, { sound: false }), true);
+  await history.page.getByRole("link", { name: "Two" }).click();
+  await chapter(history.page, 2);
+  assert.equal(decodeURIComponent(new URL(history.page.url()).hash), "#二章");
+  assert.equal(await history.page.getByRole("link", { name: "Two" }).getAttribute("aria-current"), "page");
+  await history.page.goBack();
+  await chapter(history.page, 1);
+  await history.page.goForward();
+  await chapter(history.page, 2);
+  assert.deepEqual(history.errors, []);
+  await history.page.close();
+
+  const reentrant = await makePage(browser);
+  await reentrant.page.evaluate(() => {
+    const fold = document.createElement("div");
+    const corner = document.createElement("button");
+    stage.append(fold, corner);
+    const pages = [...stage.querySelectorAll(":scope > article")];
+    window.redirectedChanges = [];
+    const legacy = Peellib.attach({
+      stage, pages, corner, fold,
+      orime: { durationMs: 50 },
+      onChange: index => { window.redirectedChanges.push(index); },
+      onTurn({ to }) {
+        if (to === 1) legacy.goTo(2);
+      },
+    });
+    legacy.goTo(1);
+  });
+  await chapter(reentrant.page, 3);
+  assert.deepEqual(await reentrant.page.evaluate(() => window.redirectedChanges), [0, 0, 2]);
+  assert.deepEqual(reentrant.errors, []);
+  await reentrant.page.close();
+  console.log("PASS REM-05 keyboard, circulation, cleanup/remount, Unicode navigation and browser history");
+}
+
+async function demos(browser) {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(6500);
+  for (const [file, forward, backward] of [
+    ["editorial-pages-demo.html", "#feature > [data-peellib-direction=orime]", "#feature > [data-peellib-direction=kaeshi]"],
+    ["portrait-pages-demo.html", ".corner--orime", ".corner--kaeshi"],
+    ["object-shadow-demo.html", ".corner--orime", ".corner--kaeshi"],
+    ["material-comparison.html", "#live-samples .handle--open", "#live-samples .handle--close"],
+  ]) {
+    await page.goto(pathToFileURL(path.resolve(root, "docs", file)).href);
+    await page.locator(forward).first().click();
+    await page.locator(backward).first().waitFor();
+    await page.locator(backward).first().click();
+    await page.locator(forward).first().waitFor();
+  }
+  await page.goto(pathToFileURL(path.resolve(root, "docs/editorial-pages-demo.html")).href + "#commercial");
+  const photoForward = page.locator("#photo-peel > [data-peellib-direction=orime]");
+  const photoBackward = page.locator("#photo-peel > [data-peellib-direction=kaeshi]");
+  const exteriorForward = page.locator("#feature > [data-peellib-direction=orime]");
+  const exteriorBackward = page.locator("#feature > [data-peellib-direction=kaeshi]");
+  const activePhoto = () => page.locator("#photo-peel > [data-peellib-page]:visible img").getAttribute("src");
+  const neighbor = () => page.locator("#commercial .media > figure:nth-child(2) img").getAttribute("src");
+  assert.match(await activePhoto(), /01-commercial/);
+  const adjacentPhoto = await neighbor();
+  await photoForward.click();
+  await photoBackward.waitFor();
+  assert.match(await activePhoto(), /03-home/);
+  assert.equal(await page.locator("#position").textContent(), "1 / 4");
+  assert.equal(await neighbor(), adjacentPhoto);
+  await exteriorForward.click();
+  await page.waitForFunction(() => document.querySelector("#position").textContent === "2 / 4");
+  await exteriorBackward.click();
+  await page.waitForFunction(() => document.querySelector("#position").textContent === "1 / 4");
+  assert.match(await activePhoto(), /03-home/);
+  await photoBackward.click();
+  await photoForward.waitFor();
+  assert.match(await activePhoto(), /01-commercial/);
+  assert.equal(await page.locator("#position").textContent(), "1 / 4");
+  await page.close();
+  const phone = await browser.newPage({ viewport: { width: 390, height: 740 }, hasTouch: true, isMobile: true });
+  phone.setDefaultTimeout(6500);
+  await phone.goto(pathToFileURL(path.resolve(root, "docs/editorial-pages-demo.html")).href);
+  await phone.locator("#feature > [data-peellib-direction=orime]").tap();
+  await phone.waitForFunction(() => document.querySelector("#position").textContent === "2 / 4");
+  await phone.locator("#feature > [data-peellib-direction=kaeshi]").tap();
+  await phone.waitForFunction(() => document.querySelector("#position").textContent === "1 / 4");
+  await phone.locator("figure.spot").scrollIntoViewIfNeeded();
+  assert.ok(await phone.evaluate(() => window.scrollY > 0 && !document.querySelector("#feature").scrollTop));
+  await phone.close();
+  console.log("PASS REM-06 four demos, independent nested photo, mobile-width Chrome emulation and outer scrolling");
+}
+
+(async () => {
+  const browser = await chromium.launch({ channel: "chrome" });
+  try {
+    for (const test of [fallback, audio, reflection, presets, lifecycle, demos]) {
+      try {
+        await test(browser);
+      } catch (error) {
+        console.error(`FAIL ${test.name}`, error);
+        process.exitCode = 1;
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
