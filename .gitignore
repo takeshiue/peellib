@@ -5,5 +5,5 @@
 /.env.*
 /node_modules/
 /*.tgz
-/docs/audio/elevenlabs-*.mp3
+/docs/
 /src/audio/elevenlabs-*.mp3

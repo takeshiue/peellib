@@ -6,11 +6,12 @@
   <title>peellib</title>
   <script>
     const language = navigator.language || "";
-    location.replace(/^ja(?:-|$)/i.test(language) ? "docs/pages-preview.html" : "docs/pages-preview-en.html");
+    const page = /^ja(?:-|$)/i.test(language) ? "site/pages-preview.html" : "site/pages-preview-en.html";
+    location.replace(page + location.hash);
   </script>
 </head>
 <body>
   <h1>peellib</h1>
-  <p><a href="docs/pages-preview.html" lang="ja" hreflang="ja">日本語</a> · <a href="docs/pages-preview-en.html" hreflang="en">English</a></p>
+  <p><a href="site/pages-preview.html" lang="ja" hreflang="ja">日本語</a> · <a href="site/pages-preview-en.html" hreflang="en">English</a></p>
 </body>
 </html>

@@ -413,51 +413,66 @@ async function lifecycle(browser) {
 async function demos(browser) {
   const page = await browser.newPage();
   page.setDefaultTimeout(6500);
-  for (const [file, forward, backward] of [
-    ["editorial-pages-demo.html", "#feature > [data-peellib-direction=orime]", "#feature > [data-peellib-direction=kaeshi]"],
-    ["portrait-pages-demo.html", ".corner--orime", ".corner--kaeshi"],
-    ["object-shadow-demo.html", ".corner--orime", ".corner--kaeshi"],
-    ["material-comparison.html", "#live-samples .handle--open", "#live-samples .handle--close"],
+  for (const [file, stageSelector] of [
+    ["dining-pages-demo.html", "#dining-book"],
+    ["walk-pages-demo.html", "#walk-book"],
+    ["lost-and-found-manga.html", "#comic"],
+    ["pages-preview.html", "#camera-demo"],
   ]) {
-    await page.goto(pathToFileURL(path.resolve(root, "docs", file)).href);
-    await page.locator(forward).first().click();
-    await page.locator(backward).first().waitFor();
-    await page.locator(backward).first().click();
-    await page.locator(forward).first().waitFor();
+    await page.goto(pathToFileURL(path.resolve(root, "site", file)).href);
+    const stage = page.locator(stageSelector);
+    const forward = stage.locator(":scope > [data-peellib-direction=orime]");
+    const backward = stage.locator(":scope > [data-peellib-direction=kaeshi]");
+    await forward.click();
+    await stage.locator(":scope > [data-peellib-page]:nth-child(2):not([hidden])").waitFor();
+    await backward.click();
+    await backward.waitFor({ state: "hidden" });
   }
-  await page.goto(pathToFileURL(path.resolve(root, "docs/editorial-pages-demo.html")).href + "#commercial");
-  const photoForward = page.locator("#photo-peel > [data-peellib-direction=orime]");
-  const photoBackward = page.locator("#photo-peel > [data-peellib-direction=kaeshi]");
-  const exteriorForward = page.locator("#feature > [data-peellib-direction=orime]");
-  const exteriorBackward = page.locator("#feature > [data-peellib-direction=kaeshi]");
-  const activePhoto = () => page.locator("#photo-peel > [data-peellib-page]:visible img").getAttribute("src");
-  const neighbor = () => page.locator("#commercial .media > figure:nth-child(2) img").getAttribute("src");
-  assert.match(await activePhoto(), /01-commercial/);
-  const adjacentPhoto = await neighbor();
-  await photoForward.click();
-  await photoBackward.waitFor();
-  assert.match(await activePhoto(), /03-home/);
-  assert.equal(await page.locator("#position").textContent(), "1 / 4");
-  assert.equal(await neighbor(), adjacentPhoto);
-  await exteriorForward.click();
-  await page.waitForFunction(() => document.querySelector("#position").textContent === "2 / 4");
-  await exteriorBackward.click();
-  await page.waitForFunction(() => document.querySelector("#position").textContent === "1 / 4");
-  assert.match(await activePhoto(), /03-home/);
-  await photoBackward.click();
-  await photoForward.waitFor();
-  assert.match(await activePhoto(), /01-commercial/);
-  assert.equal(await page.locator("#position").textContent(), "1 / 4");
   await page.close();
+
+  const nested = await makePage(browser);
+  await nested.page.evaluate(() => {
+    const cards = document.createElement("div");
+    cards.id = "photo-peel";
+    cards.style.width = "160px";
+    cards.innerHTML = '<div data-peellib-page><img src="/red.png" alt="Red"></div><div data-peellib-page><img src="http://peellib-cdn.test/blue.png" alt="Blue"></div>';
+    document.querySelector("#one").append(cards);
+    Peellib.mount(cards, { sound: false, orime: { size: "24px" }, kaeshi: { size: "24px" } });
+  });
+  assert.equal(await mount(nested.page, { sound: false }), true);
+  const photoForward = nested.page.locator("#photo-peel > [data-peellib-direction=orime]");
+  const photoBackward = nested.page.locator("#photo-peel > [data-peellib-direction=kaeshi]");
+  const exteriorForward = nested.page.locator("#book > [data-peellib-direction=orime]");
+  const exteriorBackward = nested.page.locator("#book > [data-peellib-direction=kaeshi]");
+  const activePhoto = () => nested.page.locator("#photo-peel > [data-peellib-page]:visible img").getAttribute("src");
+  const neighbor = nested.page.locator("#one > img");
+  assert.equal(await activePhoto(), "/red.png");
+  await photoForward.click();
+  await nested.page.locator("#photo-peel > [data-peellib-page]:first-child").waitFor({ state: "hidden" });
+  assert.match(await activePhoto(), /blue\.png$/);
+  await chapter(nested.page, 1);
+  assert.equal(await neighbor.getAttribute("src"), "/red.png");
+  await exteriorForward.click();
+  await chapter(nested.page, 2);
+  await exteriorBackward.click();
+  await chapter(nested.page, 1);
+  assert.match(await activePhoto(), /blue\.png$/);
+  await photoBackward.click();
+  await photoBackward.waitFor({ state: "hidden" });
+  assert.equal(await activePhoto(), "/red.png");
+  await chapter(nested.page, 1);
+  assert.deepEqual(nested.errors, []);
+  await nested.page.close();
+
   const phone = await browser.newPage({ viewport: { width: 390, height: 740 }, hasTouch: true, isMobile: true });
   phone.setDefaultTimeout(6500);
-  await phone.goto(pathToFileURL(path.resolve(root, "docs/editorial-pages-demo.html")).href);
-  await phone.locator("#feature > [data-peellib-direction=orime]").tap();
-  await phone.waitForFunction(() => document.querySelector("#position").textContent === "2 / 4");
-  await phone.locator("#feature > [data-peellib-direction=kaeshi]").tap();
-  await phone.waitForFunction(() => document.querySelector("#position").textContent === "1 / 4");
-  await phone.locator("figure.spot").scrollIntoViewIfNeeded();
-  assert.ok(await phone.evaluate(() => window.scrollY > 0 && !document.querySelector("#feature").scrollTop));
+  await phone.goto(pathToFileURL(path.resolve(root, "site/dining-pages-demo.html")).href);
+  await phone.locator("#dining-book > [data-peellib-direction=orime]").tap();
+  await phone.waitForFunction(() => document.querySelector("[data-peellib-status]").textContent === "2 / 4");
+  await phone.locator("#dining-book > [data-peellib-direction=kaeshi]").tap();
+  await phone.waitForFunction(() => document.querySelector("[data-peellib-status]").textContent === "1 / 4");
+  await phone.locator("#table table").last().scrollIntoViewIfNeeded();
+  assert.ok(await phone.evaluate(() => window.scrollY > 0 && !document.querySelector("#dining-book").scrollTop));
   await phone.close();
   console.log("PASS REM-06 four demos, independent nested photo, mobile-width Chrome emulation and outer scrolling");
 }

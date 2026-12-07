@@ -17,6 +17,7 @@
       <a href="#start">組み込み</a>
       <a href="#options">設定</a>
       <a href="#examples">使いどころ</a>
+      <a href="https://github.com/takeshiue/peellib">GitHub</a>
     </nav>
   </header>
   <main class="frame">
@@ -82,9 +83,16 @@
       </table>
     </section>
     <section class="section" id="examples" aria-labelledby="examples-title">
-      <h2 id="examples-title">3つの使いどころ</h2>
-      <p>それぞれ右上の角からめくれます。左下の角で前の面に戻ります。</p>
+      <h2 id="examples-title">使いどころ</h2>
       <div class="examples">
+        <article>
+          <h3>4コマ漫画</h3>
+          <p>終電後の忘れ物</p>
+          <a class="sample-cover" href="lost-and-found-manga.html" aria-label="4コマ漫画「終電後の忘れ物」を読む">
+            <img src="lost-and-found-manga/cover.webp" width="900" height="600" alt="終電後の木造駅で青い傘を手にした駅員">
+            <span class="mini-caption">読む →</span>
+          </a>
+        </article>
         <article>
           <h3>写真の裏の作品証明書</h3>
           <p>作品写真をめくって、発行者や作品番号を確かめる。</p>
@@ -102,7 +110,15 @@
           </div>
         </article>
         <article>
-          <h3>カメラの構造を紹介</h3>
+          <h3>料理特集</h3>
+          <p>炭火の鴨、柑橘の余韻</p>
+          <a class="sample-cover" href="dining-pages-demo.html" aria-label="料理特集「炭火の鴨、柑橘の余韻」を読む">
+            <img src="dining-pages/cover.webp" width="1200" height="800" alt="テーブルに届いた炭火焼きの鴨と柑橘ソースの一皿">
+            <span class="mini-caption">特集を読む →</span>
+          </a>
+        </article>
+        <article>
+          <h3>カメラの構造紹介</h3>
           <p>外観 → 内部構造 → レンズとセンサー → 部品の素材。</p>
           <div class="mini-demo" id="camera-demo" aria-label="カメラ構造デモ">
             <div data-peellib-page><img src="pages-mini/camera.webp" alt="黒いミラーレスカメラの外観"><span class="mini-caption">1 / 4 · 外観</span></div>
@@ -114,33 +130,9 @@
             </div>
           </div>
         </article>
-        <article>
-          <h3>同じ交差点をたどる街歩き</h3>
-          <p>架空の街を、現在の写真 → 昔の写真 → 旧地図 → 元の地形の順にたどる。</p>
-          <div class="mini-demo" id="walk-demo" aria-label="街歩きガイドのデモ">
-            <section class="walk-page" data-peellib-page>
-              <img src="pages-architecture/01-street.webp" alt="通りの向こうにギャラリーが見える交差点">
-              <div class="walk-note"><h4>1 / 4　現在の街</h4><p>交差点からギャラリーの両脇に延びる路地を探す。</p></div>
-            </section>
-            <section class="walk-page" data-peellib-page>
-              <img src="pages-mini/walk-history.webp" alt="ギャラリーの位置に木造の商店が並んでいた頃の再現写真">
-              <div class="walk-note"><h4>2 / 4　昔の写真</h4><p>同じ場所には、木造の商店が並んでいた。</p></div>
-            </section>
-            <section class="walk-page" data-peellib-page>
-              <img src="pages-mini/walk-map.webp" alt="交差点周辺の昔の街区を描いたイメージ地図">
-              <div class="walk-note"><h4>3 / 4　旧地図</h4><p>二本の路地と、その間の街区を地図でたどる。</p></div>
-            </section>
-            <section class="walk-page" data-peellib-page>
-              <img src="pages-mini/walk-terrain.webp" alt="市街地になる前の地形を描いたイメージ図">
-              <div class="walk-note"><h4>4 / 4　元の地形</h4><p>街になる前の、川沿いの段丘を眺める。</p></div>
-            </section>
-          </div>
-        </article>
       </div>
-      <a class="full-page-link" href="walk-pages-demo.html">街歩きガイドの冊子をめくる →</a>
-      <p><a href="dining-pages-demo.html">料理特集「炭火の鴨、柑橘の余韻」をめくる →</a></p>
-      <p><a href="lost-and-found-manga.html">4コマ漫画「終電後の忘れ物」を読む →</a></p>
-      <p class="other-example">美術館の修復記録にも応用できます。修復後の絵画から、表面の拡大、赤外線画像に写る下描き、修復前へとたどれます。</p>
+      <a class="full-page-link" href="walk-pages-demo.html">同じ交差点をたどる街歩き →</a>
+      <p class="example-feedback">ほかにも「こんな場面で使えそう」というアイデアがあれば、<a href="https://github.com/takeshiue/peellib/issues">GitHubのIssues</a>でぜひ教えてください。</p>
     </section>
   </main>
   <footer class="frame">peellib · GPL-3.0-only</footer>
@@ -155,7 +147,6 @@
         backing: { mode: "custom", color: "#f3eddf", content: "作品証明書 · AT-024" },
       });
       Peellib.mount(document.querySelector("#camera-demo"), { orime, kaeshi });
-      Peellib.mount(document.querySelector("#walk-demo"), { orime, kaeshi });
     }
   </script>
 </body>

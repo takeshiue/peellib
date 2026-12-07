@@ -14,6 +14,7 @@
     <nav aria-label="On this page">
       <a href="pages-preview.html" lang="ja" hreflang="ja">日本語</a>
       <a href="#demo">Demo</a><a href="#start">Quick start</a><a href="#options">Options</a><a href="#examples">Examples</a>
+      <a href="https://github.com/takeshiue/peellib">GitHub</a>
     </nav>
   </header>
   <main class="frame">
@@ -79,9 +80,16 @@
       </table>
     </section>
     <section class="section" id="examples" aria-labelledby="examples-title">
-      <h2 id="examples-title">Three ways to use peellib</h2>
-      <p>Peel each example from the top right. Turn it back from the bottom left.</p>
+      <h2 id="examples-title">Use cases</h2>
       <div class="examples">
+        <article>
+          <h3>Four-panel comic</h3>
+          <p>Left Behind After the Last Train</p>
+          <a class="sample-cover" href="lost-and-found-manga.html" aria-label="Read Left Behind After the Last Train">
+            <img src="lost-and-found-manga/cover.webp" width="900" height="600" alt="A station attendant holding a blue umbrella in a wooden station at night">
+            <span class="mini-caption">Read the comic →</span>
+          </a>
+        </article>
         <article>
           <h3>A certificate behind the photo</h3>
           <p>Turn over a photo of the piece to see its issuer and reference number.</p>
@@ -95,6 +103,14 @@
           </div>
         </article>
         <article>
+          <h3>Dining feature</h3>
+          <p>Charcoal-Roasted Duck and Citrus</p>
+          <a class="sample-cover" href="dining-pages-demo-en.html" aria-label="Read Charcoal-Roasted Duck and Citrus">
+            <img src="dining-pages/cover.webp" width="1200" height="800" alt="A plate of charcoal-roasted duck with citrus sauce at a restaurant table">
+            <span class="mini-caption">Read the feature →</span>
+          </a>
+        </article>
+        <article>
           <h3>Inside a camera</h3>
           <p>Peel through the exterior, internal structure, optics, and materials.</p>
           <div class="mini-demo" id="camera-demo" aria-label="Camera construction demo">
@@ -106,21 +122,9 @@
             </div>
           </div>
         </article>
-        <article>
-          <h3>A walk through one intersection</h3>
-          <p>Follow a fictional neighborhood from today's street back to the original terrain.</p>
-          <div class="mini-demo" id="walk-demo" aria-label="Walking guide demo">
-            <section class="walk-page" data-peellib-page><img src="pages-architecture/01-street.webp" alt="A gallery across the intersection"><div class="walk-note"><h4>1 / 4 · Today</h4><p>Find the lanes on either side of the gallery.</p></div></section>
-            <section class="walk-page" data-peellib-page><img src="pages-mini/walk-history.webp" alt="A reconstruction of the old street with timber shops"><div class="walk-note"><h4>2 / 4 · Archive</h4><p>Timber shops once stood on the same site.</p></div></section>
-            <section class="walk-page" data-peellib-page><img src="pages-mini/walk-map.webp" alt="Illustrative map showing the older street layout"><div class="walk-note"><h4>3 / 4 · Old map</h4><p>Trace the lanes and the block between them.</p></div></section>
-            <section class="walk-page" data-peellib-page><img src="pages-mini/walk-terrain.webp" alt="An illustration of the terrain before urban development"><div class="walk-note"><h4>4 / 4 · Terrain</h4><p>See the river terrace before the streets were built.</p></div></section>
-          </div>
-        </article>
       </div>
-      <a class="full-page-link" href="walk-pages-demo-en.html">Turn the full walking guide →</a>
-      <p><a href="dining-pages-demo-en.html">Read the dining feature, Charcoal-Roasted Duck and Citrus →</a></p>
-      <p><a href="lost-and-found-manga.html">Read the comic, Left Behind After the Last Train →</a></p>
-      <p class="other-example">A museum could show a restored painting, a close-up of its surface, the underdrawing revealed by infrared imaging, and the work before restoration.</p>
+      <a class="full-page-link" href="walk-pages-demo-en.html">A walk through one intersection →</a>
+      <p class="example-feedback">Have another use for peellib in mind? We'd love to hear about it in <a href="https://github.com/takeshiue/peellib/issues">GitHub Issues</a>.</p>
     </section>
   </main>
   <footer class="frame">peellib · GPL-3.0-only</footer>
@@ -136,7 +140,6 @@
         backing: { mode: "custom", color: "#f3eddf", content: "Certificate of authenticity · AT-024" },
       });
       Peellib.mount(document.querySelector("#camera-demo"), corners);
-      Peellib.mount(document.querySelector("#walk-demo"), corners);
     }
   </script>
 </body>

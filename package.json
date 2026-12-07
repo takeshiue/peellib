@@ -9,7 +9,6 @@
     "src/peellib.css",
     "src/audio/generate.py",
     "src/audio/paper-lift.wav",
-    "src/audio/paper-laydown.wav",
-    "docs/distribution.md"
+    "src/audio/paper-laydown.wav"
   ]
 }
