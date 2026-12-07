@@ -18,7 +18,7 @@ The folded back can show a projection of text and images. It does not preserve a
 
 ## Example 1 Minimal setup
 
-Copy the repository's `src/` directory and save this example in an HTML file alongside it. Open the file in a browser and peel the top-right corner. The published browser build loads with `<script>`. An npm package has not been published.
+Run `npm install peellib` to get the package. To try the example below, place `node_modules/peellib/src/` or the repository's `src/` next to your HTML file. Open the file in a browser and peel the top-right corner. The package provides CSS and a classic browser script.
 
 ```html
 <link rel="stylesheet" href="src/peellib.css">
@@ -252,6 +252,7 @@ Mounting requires JavaScript, Pointer Events, `AbortController`, CSS `clip-path:
 
 ## Changelog
 
+- **0.3.1** — Added npm packaging and installation instructions.
 - **0.3.0** — Added turn hooks, completion sounds, current page index, and page count. Added lottery, product, and quiz reveals to the Pages demos. Changed the library license to MIT.
 - **0.2.0** — Added multiple forward and return corners.
 - **0.1.0** — Initial version.

@@ -1,13 +1,16 @@
 {
   "name": "peellib",
-  "version": "0.3.0",
-  "private": true,
+  "version": "0.3.1",
   "description": "Browser library for peeling and restoring corners of HTML pages",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/takeshiue/peellib.git"
+  },
+  "homepage": "https://takeshiue.github.io/peellib/",
   "files": [
     "src/peellib.js",
     "src/peellib.css",
-    "src/audio/generate.py",
     "src/audio/paper-lift.wav",
     "src/audio/paper-laydown.wav"
   ]
