@@ -72,7 +72,7 @@
         <thead><tr><th scope="col">Option</th><th scope="col">What it controls</th></tr></thead>
         <tbody>
           <tr><th scope="row"><code>material</code></th><td>Thin paper, cardstock, sticker, or cotton broadcloth.</td></tr>
-          <tr><th scope="row"><code>orime</code> / <code>kaeshi</code></th><td>Forward and return corners, sizes, arrows, labels, timing, and sound. Sizes accept pixels or a percentage of the shorter side.</td></tr>
+          <tr><th scope="row"><code>orime</code> / <code>kaeshi</code></th><td>Forward and return corners, sizes, arrows, labels, timing, and sound. Each direction can use multiple corners. Sizes accept pixels or a percentage of the shorter side.</td></tr>
           <tr><th scope="row"><code>backing</code></th><td>The back color, image, custom content, and how much the front or next page shows through.</td></tr>
           <tr><th scope="row"><code>shadows</code></th><td>The cast shadow, shading on the folded back, and the shadow near the lifted tip.</td></tr>
           <tr><th scope="row"><code>sound</code> / <code>wrapAround</code></th><td>Sound playback and whether the last page loops back to the first.</td></tr>
@@ -133,7 +133,11 @@
     if (window.Peellib) {
       const orime = { label: "Peel" };
       const kaeshi = { label: "Back" };
-      Peellib.mount(document.querySelector("#architecture"), { orime, kaeshi, navigation: document.querySelector("#sequence") });
+      Peellib.mount(document.querySelector("#architecture"), {
+        orime: { ...orime, size: "30%" },
+        kaeshi: { ...kaeshi, size: "30%" },
+        navigation: document.querySelector("#sequence"),
+      });
       const corners = { orime: { ...orime, size: "16%" }, kaeshi: { ...kaeshi, size: "16%" } };
       Peellib.mount(document.querySelector("#certificate-demo"), {
         ...corners, material: "cardstock",

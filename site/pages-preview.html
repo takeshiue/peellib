@@ -75,7 +75,7 @@
         <thead><tr><th scope="col">設定</th><th scope="col">変えられること</th></tr></thead>
         <tbody>
           <tr><th scope="row"><code>material</code></th><td>薄い紙、厚紙、シール、綿ブロード。</td></tr>
-          <tr><th scope="row"><code>orime</code> / <code>kaeshi</code></th><td>折り目と返しの位置、大きさ、矢印、文字、動作時間、音。大きさはpxまたは短辺に対する%で指定。</td></tr>
+          <tr><th scope="row"><code>orime</code> / <code>kaeshi</code></th><td>折り目と返しの位置、大きさ、矢印、文字、動作時間、音。位置は複数指定でき、大きさはpxまたは短辺に対する%で指定。</td></tr>
           <tr><th scope="row"><code>backing</code></th><td>裏面の地色・画像・専用の内容、表や次ページの透け。</td></tr>
           <tr><th scope="row"><code>shadows</code></th><td>落ち影、折り返した裏面の陰影、先端が近づく面への影。</td></tr>
           <tr><th scope="row"><code>sound</code> / <code>wrapAround</code></th><td>音のオン・オフと、最初と最後をつなぐ循環。</td></tr>
@@ -139,7 +139,11 @@
   <script src="../src/peellib.js"></script>
   <script>
     if (window.Peellib) {
-      Peellib.mount(document.querySelector("#architecture"), { navigation: document.querySelector("#sequence") });
+      Peellib.mount(document.querySelector("#architecture"), {
+        orime: { size: "30%" },
+        kaeshi: { size: "30%" },
+        navigation: document.querySelector("#sequence"),
+      });
       const orime = { size: "16%" };
       const kaeshi = { size: "16%" };
       Peellib.mount(document.querySelector("#certificate-demo"), {

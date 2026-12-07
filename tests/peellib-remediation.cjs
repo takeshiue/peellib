@@ -421,8 +421,8 @@ async function demos(browser) {
   ]) {
     await page.goto(pathToFileURL(path.resolve(root, "site", file)).href);
     const stage = page.locator(stageSelector);
-    const forward = stage.locator(":scope > [data-peellib-direction=orime]");
-    const backward = stage.locator(":scope > [data-peellib-direction=kaeshi]");
+    const forward = stage.locator(":scope > [data-peellib-direction=orime]").first();
+    const backward = stage.locator(":scope > [data-peellib-direction=kaeshi]").first();
     await forward.click();
     await stage.locator(":scope > [data-peellib-page]:nth-child(2):not([hidden])").waitFor();
     await backward.click();
@@ -467,9 +467,9 @@ async function demos(browser) {
   const phone = await browser.newPage({ viewport: { width: 390, height: 740 }, hasTouch: true, isMobile: true });
   phone.setDefaultTimeout(6500);
   await phone.goto(pathToFileURL(path.resolve(root, "site/dining-pages-demo.html")).href);
-  await phone.locator("#dining-book > [data-peellib-direction=orime]").tap();
+  await phone.locator("#dining-book > [data-peellib-direction=orime][data-level=top]").tap();
   await phone.waitForFunction(() => document.querySelector("[data-peellib-status]").textContent === "2 / 4");
-  await phone.locator("#dining-book > [data-peellib-direction=kaeshi]").tap();
+  await phone.locator("#dining-book > [data-peellib-direction=kaeshi][data-level=top]").tap();
   await phone.waitForFunction(() => document.querySelector("[data-peellib-status]").textContent === "1 / 4");
   await phone.locator("#table table").last().scrollIntoViewIfNeeded();
   assert.ok(await phone.evaluate(() => window.scrollY > 0 && !document.querySelector("#dining-book").scrollTop));
@@ -477,10 +477,72 @@ async function demos(browser) {
   console.log("PASS REM-06 four demos, independent nested photo, mobile-width Chrome emulation and outer scrolling");
 }
 
+async function multipleCorners(browser) {
+  const { page, errors } = await makePage(browser);
+  const options = {
+    sound: false,
+    orime: { corners: ["top-right", "bottom-right"] },
+    kaeshi: { corners: ["top-left", "bottom-left"] },
+  };
+  await page.evaluate(() => {
+    window.configurationErrors = [];
+    stage.addEventListener("peellib:error", event => configurationErrors.push(event.detail));
+  });
+  for (const invalid of [
+    { orime: { corners: ["top-right", "top-right"] } },
+    { ...options, kaeshi: { corners: ["top-left", "top-right"] } },
+    { ...options, kaeshi: { corners: [] } },
+  ]) {
+    assert.equal(await mount(page, invalid), false);
+    assert.equal(await page.locator("#book > button").count(), 0);
+    assert.equal(await page.locator("#book > article:visible").count(), 3);
+  }
+  assert.deepEqual(await page.evaluate(() => configurationErrors), [
+    { phase: "configuration", reason: "duplicate-corner", corner: "top-right" },
+    { phase: "configuration", reason: "duplicate-corner", corner: "top-right" },
+    { phase: "configuration", reason: "invalid-corners" },
+  ]);
+
+  assert.equal(await mount(page, options), true);
+  const at = (direction, level) => page.locator(`#book > [data-peellib-direction="${direction}"][data-level="${level}"]`);
+  assert.equal(await page.locator('#book > [data-peellib-direction="kaeshi"]:visible').count(), 0);
+  await at("orime", "top").press("Enter");
+  await chapter(page, 2);
+
+  async function dragCorner(handle, xDirection, yDirection, target) {
+    const box = await handle.boundingBox();
+    const x = box.x + (xDirection > 0 ? 6 : box.width - 6);
+    const y = box.y + (yDirection > 0 ? 6 : box.height - 6);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + xDirection * 145, y + yDirection * 100, { steps: 10 });
+    await page.locator("#book.peellib-turning > .peellib-fold").waitFor();
+    await page.mouse.up();
+    await chapter(page, target);
+  }
+
+  await dragCorner(at("orime", "bottom"), -1, -1, 3);
+  assert.equal(await page.locator('#book > [data-peellib-direction="orime"]:visible').count(), 0);
+  await dragCorner(at("kaeshi", "bottom"), 1, -1, 2);
+  await at("kaeshi", "top").press("Enter");
+  await chapter(page, 1);
+  await page.evaluate(() => reader.setWrapAround(true));
+  await at("kaeshi", "top").press("Enter");
+  await chapter(page, 3);
+  await page.evaluate(() => reader.destroy());
+  assert.equal(await page.locator("#book > button").count(), 0);
+  assert.equal(await mount(page, { sound: false, orime: options.orime }), true);
+  assert.equal(await handle(page, "kaeshi").count(), 2);
+  assert.deepEqual(await handle(page, "kaeshi").evaluateAll(buttons => buttons.map(button => button.dataset.side)), ["left", "left"]);
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log("PASS REM-08 distinct corners, validation, keyboard, dragging, circulation, and cleanup");
+}
+
 (async () => {
   const browser = await chromium.launch({ channel: "chrome" });
   try {
-    for (const test of [fallback, audio, reflection, presets, lifecycle, demos]) {
+    for (const test of [fallback, audio, reflection, presets, lifecycle, demos, multipleCorners]) {
       try {
         await test(browser);
       } catch (error) {

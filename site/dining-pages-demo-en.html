@@ -192,12 +192,13 @@
       </div>
     </article>
   </main>
-  <p class="demo-note"><a href="#top">Back to the top ↑</a> · Peel from the top right and turn back from the bottom left. The restaurant, people, and suppliers are fictional. The images are generated.</p>
+  <p class="demo-note"><a href="#top">Back to the top ↑</a> · Either right corner turns forward. Either left corner turns back. The restaurant, people, and suppliers are fictional. The images are generated.</p>
   <script src="../src/peellib.js"></script>
   <script>
     const chapters = document.querySelector("#dining-chapters");
     const book = window.Peellib?.mount(document.querySelector("#dining-book"), {
-      orime: { label: "Peel" }, kaeshi: { label: "Back" },
+      orime: { corners: ["top-right", "bottom-right"], label: "Peel" },
+      kaeshi: { corners: ["top-left", "bottom-left"], label: "Back" },
       navigation: chapters,
     });
     if (book) {

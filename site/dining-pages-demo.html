@@ -203,11 +203,15 @@
       </div>
     </article>
   </main>
-  <p class="demo-note"><a href="#top">紙面の先頭へ ↑</a>　右上をめくり、左下から貼り戻せます。店・人物・仕入れ先は架空で、掲載画像は生成素材です。</p>
+  <p class="demo-note"><a href="#top">紙面の先頭へ ↑</a>　右の角で次へ、左の角で前へ戻れます。上下どちらの角も使えます。店・人物・仕入れ先は架空で、掲載画像は生成素材です。</p>
   <script src="../src/peellib.js"></script>
   <script>
     const chapters = document.querySelector("#dining-chapters");
-    const book = window.Peellib?.mount(document.querySelector("#dining-book"), { navigation: chapters });
+    const book = window.Peellib?.mount(document.querySelector("#dining-book"), {
+      orime: { corners: ["top-right", "bottom-right"] },
+      kaeshi: { corners: ["top-left", "bottom-left"] },
+      navigation: chapters,
+    });
     if (book) {
       chapters.addEventListener("click", event => {
         if (event.defaultPrevented) window.scrollTo(0, 0);

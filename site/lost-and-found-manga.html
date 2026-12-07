@@ -9,7 +9,8 @@
     * { box-sizing: border-box; }
     :root { color-scheme: dark; background: #141a26; color: #f5efe0; font: 14px/1.5 system-ui, sans-serif; }
     body { margin: 0; padding: 14px 10px 10px; }
-    .reader { max-width: min(430px, max(220px, calc((100svh - 145px) * 2 / 3))); margin-inline: auto; }
+    .reader { max-width: min(430px, max(220px, calc((100svh - 182px) * 2 / 3))); margin-inline: auto; }
+    .home-link { display: inline-block; margin-bottom: 4px; color: #e5c88e; font-size: 12px; text-underline-offset: .2em; }
     .reader-header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
     h1 { margin: 0; font-size: clamp(17px, 5vw, 24px); line-height: 1.25; }
     .subtitle { margin: 2px 0 0; color: #e5c88e; font-size: 13px; }
@@ -26,6 +27,7 @@
 </head>
 <body>
   <main class="reader">
+    <a class="home-link" href="../index.html#examples">← Back to demos</a>
     <header class="reader-header">
       <div>
         <h1 lang="ja">終電後の忘れ物</h1>

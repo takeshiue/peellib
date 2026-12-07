@@ -183,6 +183,19 @@
     return [position.endsWith("right") ? 1 : -1, position.startsWith("bottom") ? 1 : -1];
   }
 
+  function oppositeCorner(position) {
+    const [level, side] = position.split("-");
+    return `${level === "top" ? "bottom" : "top"}-${side === "left" ? "right" : "left"}`;
+  }
+
+  function matchingCorner(position, controls) {
+    const opposite = oppositeCorner(position);
+    const sameLevel = position.startsWith("top") ? "top" : "bottom";
+    return controls.find(control => control.position === opposite)?.position
+      ?? controls.find(control => control.position.startsWith(sameLevel))?.position
+      ?? controls[0]?.position ?? opposite;
+  }
+
   function angleBetween(from, to) {
     const delta = to - from;
     return Math.atan2(Math.sin(delta), Math.cos(delta));
@@ -196,7 +209,11 @@
     return Number.isFinite(pixels) ? Math.min(Math.max(0, pixels), shorterSide / 2) : 0;
   }
 
-  function attach({ stage, pages, corner, previousCorner, fold, onChange, onTurn, onFold, orime, kaeshi, wrapAround, showThrough = 0, remainingCorner = 0, drape = 0, backColor, backTextColor, backImage, backingContent }) {
+  function attach({ stage, pages, corner, previousCorner, forwardControls, returnControls, fold, onChange, onTurn, onFold, orime, kaeshi, wrapAround, showThrough = 0, remainingCorner = 0, drape = 0, backColor, backTextColor, backImage, backingContent }) {
+    const firstPosition = owns(cornerArrows, orime?.corner) ? orime.corner : "top-right";
+    const returnPosition = owns(cornerArrows, kaeshi?.corner) ? kaeshi.corner : oppositeCorner(firstPosition);
+    const forward = forwardControls ?? [{ button: corner, position: firstPosition }];
+    const backward = returnControls ?? (previousCorner ? [{ button: previousCorner, position: returnPosition }] : []);
     let opacity;
     let cornerSize;
     let imprintSource = "front";
@@ -213,7 +230,7 @@
     const originals = new Map();
     const initialFoldStyle = fold.getAttribute("style");
     const initialFoldHidden = fold.getAttribute("hidden");
-    const initialAriaDisabled = previousCorner?.getAttribute("aria-disabled");
+    const initialAriaDisabled = backward.map(({ button }) => button.getAttribute("aria-disabled"));
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     const nextIndex = () => index + 1 < pages.length ? index + 1 : wrapAround !== false ? 0 : -1;
     const previousIndex = () => index > 0 ? index - 1 : wrapAround === true ? pages.length - 1 : -1;
@@ -221,7 +238,7 @@
     function setWrapAround(value) {
       if (lifetime.signal.aborted) return;
       wrapAround = value;
-      previousCorner?.setAttribute("aria-disabled", String(previousIndex() < 0));
+      for (const { button } of backward) button.setAttribute("aria-disabled", String(previousIndex() < 0));
     }
 
     function setShowThrough(value) {
@@ -249,9 +266,12 @@
         page.hidden = pageIndex !== index;
         page.inert = pageIndex !== index;
       }
-      previousCorner?.setAttribute("aria-disabled", String(previousIndex() < 0));
+      for (const { button } of backward) button.setAttribute("aria-disabled", String(previousIndex() < 0));
       notify(stage, "change", onChange, index);
-      if (restoreFocus) (corner.hidden ? previousCorner : corner)?.focus({ preventScroll: true });
+      if (restoreFocus) {
+        const control = forward.find(({ button }) => !button.hidden) ?? backward.find(({ button }) => !button.hidden);
+        control?.button.focus({ preventScroll: true });
+      }
     }
 
     function finish(commit, selectPage = true) {
@@ -340,7 +360,7 @@
       notify(stage, "fold", onFold, { ...frame, width, height, nx, ny, midpoint });
     }
 
-    function begin(target, returning) {
+    function begin(target, returning, position) {
       const { width, height, top } = stage.getBoundingClientRect();
       if (!width || !height) return false;
       const front = pages[returning ? target : index];
@@ -368,8 +388,8 @@
         fold.append(turn.imprint);
       }
       if (orime && kaeshi) {
-        const [sx, sy] = cornerNormal(orime.corner ?? "top-right");
-        const [tx, ty] = kaeshi.corner && kaeshi.corner !== "auto" ? cornerNormal(kaeshi.corner) : [-sx, -sy];
+        const [sx, sy] = cornerNormal(returning ? matchingCorner(position, forward) : position);
+        const [tx, ty] = cornerNormal(returning ? position : backward.length ? matchingCorner(position, backward) : returnPosition);
         const angle = Math.atan2(-sy, -sx);
         const preview = resolveCornerSize(orime.size, width, height);
         const remnant = resolveCornerSize(cornerSize, width, height);
@@ -385,9 +405,9 @@
       stage.dispatchEvent(new CustomEvent("peellib:error", { detail: { phase: "render" } }));
     }
 
-    function startTurn(target, returning) {
+    function startTurn(target, returning, position) {
       try {
-        return begin(target, returning);
+        return begin(target, returning, position);
       } catch {
         recover(false);
         return false;
@@ -431,7 +451,7 @@
       if (turn) animation = requestAnimationFrame(step);
     }
 
-    function goTo(target, { immediate = false, returning = target < index } = {}) {
+    function goTo(target, { immediate = false, returning = target < index } = {}, controlPosition) {
       if (lifetime.signal.aborted || !Number.isInteger(target) || target < 0 || target >= pages.length) return;
       drag = undefined;
       finish(false);
@@ -439,13 +459,14 @@
       const options = returning ? kaeshi : orime;
       const specified = Number(options?.durationMs ?? 1200);
       const duration = Number.isFinite(specified) ? specified : 1200;
-      if (immediate || reduceMotion?.matches || duration <= 0 || !startTurn(target, returning)) {
+      const position = controlPosition ?? (returning ? backward[0]?.position ?? returnPosition : forward[0].position);
+      if (immediate || reduceMotion?.matches || duration <= 0 || !startTurn(target, returning, position)) {
         if (!lifetime.signal.aborted && !turn) select(target);
       }
       else animate(true, duration);
     }
 
-    function release(event, control, target, returning) {
+    function release(event, control, target, returning, position) {
       if (drag?.id !== event.pointerId) return;
       const { distance, x, y } = drag;
       drag = undefined;
@@ -453,7 +474,7 @@
         const tap = Math.hypot(event.clientX - x, event.clientY - y) < 7;
         if (event.type === "pointerup" && event.pointerType === "touch" && tap) {
           suppressClick = control;
-          goTo(target(), { returning });
+          goTo(target(), { returning }, position);
         }
         return;
       }
@@ -463,7 +484,7 @@
       animate(commit, Number.isFinite(duration) && duration > 0 ? duration : commit ? 620 : 270);
     }
 
-    function bind(control, target, returning) {
+    function bind({ button: control, position }, target, returning) {
       control.addEventListener("pointerdown", event => {
         if (!event.isPrimary || event.button !== 0 || turn || drag || target() < 0 || target() === index) return;
         suppressClick = undefined;
@@ -477,9 +498,7 @@
         let pointerX;
         let pointerY;
         if (orime && kaeshi) {
-          const [sx, sy] = cornerNormal(orime.corner ?? "top-right");
-          const [cx, cy] = returning && kaeshi.corner && kaeshi.corner !== "auto" ? cornerNormal(kaeshi.corner) : [-sx, -sy];
-          const [dx, dy] = returning ? [cx, cy] : [sx, sy];
+          const [dx, dy] = cornerNormal(position);
           pointerX = Math.max(0, -x * dx) * -dx;
           pointerY = Math.max(0, -y * dy) * -dy;
           drag.distance = Math.hypot(pointerX, pointerY);
@@ -488,7 +507,7 @@
           drag.distance = resolveCornerSize(cornerSize, width, height)
             ? Math.hypot(Math.max(0, x), Math.min(0, y)) : Math.max(0, x);
         } else drag.distance = Math.hypot(Math.min(0, x), Math.max(0, y));
-        if (!turn && (drag.distance < 7 || !startTurn(target(), returning))) return;
+        if (!turn && (drag.distance < 7 || !startTurn(target(), returning, position))) return;
         suppressClick = control;
         try {
           if (turn.progress !== undefined) {
@@ -502,18 +521,18 @@
         }
       }, listenerOptions);
       for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
-        control.addEventListener(event, pointer => release(pointer, control, target, returning), listenerOptions);
+        control.addEventListener(event, pointer => release(pointer, control, target, returning, position), listenerOptions);
       }
       control.addEventListener("click", event => {
         if (event.detail && suppressClick === control) {
           suppressClick = undefined;
           return;
         }
-        if (!turn) goTo(target(), { returning });
+        if (!turn) goTo(target(), { returning }, position);
       }, listenerOptions);
     }
-    bind(corner, nextIndex, false);
-    if (previousCorner) bind(previousCorner, previousIndex, true);
+    for (const control of forward) bind(control, nextIndex, false);
+    for (const control of backward) bind(control, previousIndex, true);
     window.addEventListener("resize", () => {
       if (!turn) return;
       if (drag) {
@@ -536,7 +555,7 @@
       }
       restoreAttribute(fold, "style", initialFoldStyle);
       restoreAttribute(fold, "hidden", initialFoldHidden);
-      if (previousCorner) restoreAttribute(previousCorner, "aria-disabled", initialAriaDisabled);
+      backward.forEach(({ button }, index) => restoreAttribute(button, "aria-disabled", initialAriaDisabled[index]));
     }
     return { goTo, setShowThrough, setRemainingCorner, setWrapAround, setDrape, setImprintSource, destroy };
   }
@@ -659,6 +678,31 @@
     const kaeshi = { corner: "auto", size: "10%", durationMs: preset.duration[1], settleMs: 240, cancelMs: 160, arrow: true, label: "貼り戻す", ...backward };
     if (!owns(cornerArrows, orime.corner)) orime.corner = "top-right";
     if (!owns(cornerArrows, kaeshi.corner)) kaeshi.corner = "auto";
+    const forwardPositions = orime.corners === undefined ? [orime.corner] : orime.corners;
+    const validPositions = positions => Array.isArray(positions) && positions.length > 0 && positions.length <= 4 &&
+      Array.from(positions).every(position => typeof position === "string" && owns(cornerArrows, position));
+    const configurationError = (reason, corner) => {
+      const detail = { phase: "configuration", reason };
+      if (corner) detail.corner = corner;
+      stage.dispatchEvent(new CustomEvent("peellib:error", { detail }));
+    };
+    if (!validPositions(forwardPositions)) {
+      configurationError("invalid-corners");
+      return;
+    }
+    const returnPositions = kaeshi.corners === undefined
+      ? kaeshi.corner === "auto" ? forwardPositions.map(oppositeCorner) : [kaeshi.corner]
+      : kaeshi.corners;
+    if (!validPositions(returnPositions)) {
+      configurationError("invalid-corners");
+      return;
+    }
+    const positions = [...forwardPositions, ...returnPositions];
+    const duplicate = positions.find((position, index) => positions.indexOf(position) !== index);
+    if (duplicate) {
+      configurationError("duplicate-corner", duplicate);
+      return;
+    }
     const mode = imprintModes.has(backing?.mode) ? backing.mode : (backing?.opacity ?? showThrough ?? preset.through) > 0 ? "front" : "none";
     const opacity = backing?.opacity ?? showThrough ?? (mode === "front" || mode === "next" ? preset.through || .18 : 0);
     const specifiedColor = backing?.color ?? getComputedStyle(stage).getPropertyValue("--back-color").trim();
@@ -678,8 +722,9 @@
       button.append(text);
       return button;
     };
-    const corner = makeHandle("orime", orime.label || "めくる");
-    const previousCorner = makeHandle("kaeshi", kaeshi.label || "貼り戻す");
+    const forwardControls = forwardPositions.map(position => ({ position, button: makeHandle("orime", orime.label || "めくる") }));
+    const returnControls = returnPositions.map(position => ({ position, button: makeHandle("kaeshi", kaeshi.label || "貼り戻す") }));
+    const controls = [...forwardControls, ...returnControls];
     const fold = document.createElement("div");
     fold.className = "peellib-fold";
     fold.dataset.peellibMaterial = material;
@@ -721,7 +766,7 @@
         });
       }
       stage.classList.remove("peellib-mounted");
-      for (const node of [fold, corner, previousCorner, ...(visual?.layers ?? [])]) node.remove();
+      for (const node of [fold, ...controls.map(control => control.button), ...(visual?.layers ?? [])]) node.remove();
       for (const [name, [value, priority]] of originalVariables) {
         if (value) stage.style.setProperty(name, value, priority);
         else stage.style.removeProperty(name);
@@ -737,10 +782,13 @@
       active = index;
       busy = false;
       const focused = document.activeElement;
-      corner.hidden = !wrapAround && index === pages.length - 1;
-      previousCorner.hidden = !wrapAround && index === 0;
-      if (focused === corner && corner.hidden) previousCorner.focus({ preventScroll: true });
-      if (focused === previousCorner && previousCorner.hidden) corner.focus({ preventScroll: true });
+      for (const { button } of forwardControls) button.hidden = !wrapAround && index === pages.length - 1;
+      for (const { button } of returnControls) button.hidden = !wrapAround && index === 0;
+      if (controls.some(({ button }) => button === focused && button.hidden)) {
+        const replacement = controls.find(({ button }) => !button.hidden && button.dataset.level === focused.dataset.level)
+          ?? controls.find(({ button }) => !button.hidden);
+        replacement?.button.focus({ preventScroll: true });
+      }
       for (const link of chapterLinks) {
         if (findPage(link.hash) === index) link.setAttribute("aria-current", "page");
         else link.removeAttribute("aria-current");
@@ -751,13 +799,12 @@
         notify(stage, "history", () => history.pushState(null, "", "#" + encodeURIComponent(id)));
       }
     }
-    const position = kaeshi.corner === "auto"
-      ? orime.corner.replace(/top|bottom|left|right/g, side => ({ top: "bottom", bottom: "top", left: "right", right: "left" })[side])
-      : kaeshi.corner;
     function resize() {
       const { width, height } = stage.getBoundingClientRect();
-      styleCorner(corner, orime.corner, resolveCornerSize(orime.size, width, height), orime);
-      styleCorner(previousCorner, position, resolveCornerSize(kaeshi.size, width, height), kaeshi);
+      const forwardSize = resolveCornerSize(orime.size, width, height);
+      const returnSize = resolveCornerSize(kaeshi.size, width, height);
+      for (const { button, position } of forwardControls) styleCorner(button, position, forwardSize, orime);
+      for (const { button, position } of returnControls) styleCorner(button, position, returnSize, kaeshi);
     }
     const findPage = hash => pages.findIndex(page => page.id && ("#" + page.id === hash || "#" + encodeURIComponent(page.id) === hash));
     function syncHistory() {
@@ -774,7 +821,9 @@
       const index = active + (returning ? -1 : 1);
       if (!wrapAround && (index < 0 || index >= pages.length)) return;
       event.preventDefault();
-      controller.goTo((index + pages.length) % pages.length, { returning });
+      const associatedControls = returning ? returnControls : forwardControls;
+      const position = associatedControls.find(({ button }) => button === event.target)?.position;
+      controller.goTo((index + pages.length) % pages.length, { returning }, position);
     }
     try {
       visual = foldShadows(fold, preset, shadows, setVariable);
@@ -784,12 +833,12 @@
       setVariable("--peellib-edge-color", edgeInk);
       setVariable("--peellib-light", `${lightStart}px`);
       setVariable("--peellib-shine", `${lightEnd}px`);
-      stage.append(...visual.layers, fold, corner, previousCorner);
+      stage.append(...visual.layers, fold, ...controls.map(control => control.button));
       stage.classList.add("peellib-mounted");
       if (soundToggle) soundToggle.checked = sound;
       sounds = notify(stage, "sound-load", () => makeSounds(sound, [orime, kaeshi], audioBase, soundToggle)) ?? [];
       controller = attach({
-        stage, pages, corner, previousCorner, fold, orime, kaeshi, wrapAround,
+        stage, pages, forwardControls, returnControls, fold, orime, kaeshi, wrapAround,
         showThrough: opacity, remainingCorner: kaeshi.size, drape: drape ?? preset.drape,
         backColor: color, backTextColor: backing?.textColor, backImage: image, backingContent: backing?.content,
         onFold: visual.draw,
@@ -818,8 +867,7 @@
         event.preventDefault();
         controller.goTo(index, { immediate: true });
       }, listenerOptions);
-      corner.addEventListener("keydown", onKey, listenerOptions);
-      previousCorner.addEventListener("keydown", onKey, listenerOptions);
+      for (const { button } of controls) button.addEventListener("keydown", onKey, listenerOptions);
       navigation?.addEventListener("keydown", onKey, listenerOptions);
       if (navigation) window.addEventListener("hashchange", syncHistory, listenerOptions);
       syncHistory();
