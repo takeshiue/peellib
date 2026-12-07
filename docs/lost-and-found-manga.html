@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>終電後の忘れ物 | Left Behind After the Last Train</title>
+  <link rel="stylesheet" href="../src/peellib.css">
+  <style>
+    * { box-sizing: border-box; }
+    :root { color-scheme: dark; background: #141a26; color: #f5efe0; font: 14px/1.5 system-ui, sans-serif; }
+    body { margin: 0; padding: 14px 10px 10px; }
+    .reader { max-width: min(430px, max(220px, calc((100svh - 145px) * 2 / 3))); margin-inline: auto; }
+    .reader-header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 5px; }
+    h1 { margin: 0; font-size: clamp(17px, 5vw, 24px); line-height: 1.25; }
+    .subtitle { margin: 2px 0 0; color: #e5c88e; font-size: 13px; }
+    #reading-status { flex-shrink: 0; color: #e5c88e; font-variant-numeric: tabular-nums; }
+    .hint { margin: 0 0 9px; color: #ccd2df; font-size: 12px; }
+    #comic { --peellib-paper: #ece0c2; --back-color: #e4d5b6; box-shadow: 0 12px 26px #080a12aa; }
+    figure { margin: 0; }
+    figure img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: contain; background: #182031; }
+    figcaption { min-height: 32px; display: grid; place-items: center; padding: 5px 10px; color: #211d19; font-weight: 620; font-size: 12px; }
+    figure + figure { margin-block-start: 10px; }
+    .peellib-mounted figure + figure { margin-block-start: 0; }
+    .peellib-mounted .peellib-handle:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+  </style>
+</head>
+<body>
+  <main class="reader">
+    <header class="reader-header">
+      <div>
+        <h1 lang="ja">終電後の忘れ物</h1>
+        <p class="subtitle">Left Behind After the Last Train</p>
+      </div>
+      <div id="reading-status"><span data-peellib-status aria-live="polite"></span></div>
+    </header>
+    <p class="hint">Top right to turn the page. Top left to go back.</p>
+    <div id="comic">
+      <figure data-peellib-page>
+        <img src="lost-and-found-manga/01.webp" width="960" height="1440" draggable="false" alt="The last train leaves. A station attendant finds a blue umbrella on a bench. A crescent is carved into its handle. As she starts to open it, a glimmer of light escapes.">
+        <figcaption>After the last train, a blue umbrella on the bench.</figcaption>
+      </figure>
+      <figure data-peellib-page>
+        <img src="lost-and-found-manga/02.webp" width="960" height="1440" draggable="false" alt="The open umbrella holds a whole night sky. A tiny star falls out. The attendant catches it in her palm. A child stands in the station doorway.">
+        <figcaption>A little star tumbled out of the umbrella.</figcaption>
+      </figure>
+      <figure data-peellib-page>
+        <img src="lost-and-found-manga/03.webp" width="960" height="1440" draggable="false" alt="The child shows a crescent on her palm. The attendant hands her the umbrella. The star rises back under the canopy. The attendant watches the child walk away beneath the blue umbrella.">
+        <figcaption>“The crescent is my mark. Thank you.”</figcaption>
+      </figure>
+    </div>
+  </main>
+  <script src="../src/peellib.js"></script>
+  <script>
+    window.Peellib?.mount(document.querySelector("#comic"), {
+      navigation: document.querySelector("#reading-status"),
+      orime: { corner: "top-right", size: "56px", label: "Next" },
+      kaeshi: { corner: "top-left", size: "56px", label: "Back" },
+    });
+  </script>
+</body>
+</html>
