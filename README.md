@@ -1,5 +1,7 @@
 # peellib
 
+**日本語** · [English](README.en.md)
+
 開発版 0.1.0
 
 peellibは、画像やリンクからページ全体まで、指定範囲を紙のようにめくれるブラウザー向けJavaScriptライブラリです。CSSとJavaScriptを読み込み、 `data-peellib-page` を付けたページの親要素を `Peellib.mount` に渡します。
@@ -8,7 +10,7 @@ peellibは、画像やリンクからページ全体まで、指定範囲を紙�
 
 ライセンスは GNU General Public License v3.0（GPL-3.0-only）です。
 
-4コマ漫画、作品証明書、料理特集、カメラの構造紹介などは、[GitHub Pagesのデモ一覧](https://takeshiue.github.io/peellib/#examples)で試せます。ブラウザーの優先言語に合わせて日本語版または英語版が開きます。
+4コマ漫画、作品証明書、料理特集、カメラの構造紹介などは、[GitHub Pagesのデモ一覧（日本語）](https://takeshiue.github.io/peellib/docs/pages-preview.html#examples)で試せます。
 
 `Peellib.attach({ …, previousCorner })` に左上のボタンを渡すと、クリックまたは右向きのドラッグで前の紙を貼り直すように戻れます。1ページ目では戻る操作が無効になります。
 
