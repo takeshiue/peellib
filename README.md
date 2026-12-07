@@ -2,18 +2,35 @@
 
 **日本語** · [English](README.en.md)
 
-HTMLの角をつかんで、画像や紙面をめくれるJavaScriptライブラリです。
+Peellibは、画像やHTMLの一部を、紙の角をつかんでめくるように切り替えるブラウザー向けJavaScriptライブラリです。[動作デモ](https://takeshiue.github.io/peellib/docs/pages-preview.html)
 
-実際の動作は[GitHub Pages](https://takeshiue.github.io/peellib/docs/pages-preview.html)でご確認ください。
+[最小構成](#サンプル1-最小構成)　[設定のサンプル](#サンプル2-時間と音を指定する)　[API](#apiリファレンス)　[フック](#フック)　[対応ブラウザー](#対応ブラウザー)　[変更履歴](#変更履歴)
 
-## 最小の組み込み例
+## 対応範囲
+
+| できること | 組み込み側で用意するもの |
+| --- | --- |
+| 同じ位置で、画像・文章・表などを含むHTMLの面を切り替える | 表示順のHTMLと、紙面の幅・高さを決めるCSS |
+| 折り目（Orime）で次へ進み、返し（Kaeshi）で前に戻る | 必要に応じて角の位置、時間、音を指定 |
+| めくりの完了やページ変更を受け取る | カウンターの更新など、通知を受けたあとの処理 |
+
+めくりの裏面には文字と画像を投影できます。元のHTMLのレイアウトやフォームの操作は裏面に再現されません。各ページのHTMLにはフォームなどを置けます。ページの読み込み、ルーティング、データ保存は組み込み側で行います。
+
+## サンプル1 最小構成
+
+リポジトリの `src/` をコピーし、以下を `src/` と同じ階層のHTMLに貼り付けます。ブラウザーで開き、右上の角からめくります。公開版はHTMLの `<script>` で読み込みます。npmパッケージは未公開です。
 
 ```html
 <link rel="stylesheet" href="src/peellib.css">
 
+<style>
+  #book { max-width: 420px; }
+  #book > article { min-height: 180px; padding: 24px; box-sizing: border-box; }
+</style>
+
 <div id="book">
-  <article data-peellib-page>1ページ目</article>
-  <article data-peellib-page>2ページ目</article>
+  <article data-peellib-page>表面</article>
+  <article data-peellib-page>次の面</article>
 </div>
 
 <script src="src/peellib.js"></script>
@@ -22,12 +39,221 @@ HTMLの角をつかんで、画像や紙面をめくれるJavaScriptライブラ
 </script>
 ```
 
-オプション、コード例、APIについては[仕様書](SPECIFICATION.md)を参照してください。
+`data-peellib-page` を付けた要素を、同じ親の直下に2つ以上並べます。その順序が読み順になります。標準の効果音を使う場合は `src/audio/` も一緒に置きます。
+
+## サンプル2 時間と音を指定する
+
+サンプル1の最後の `<script>` の中身を置き換えます。HTMLと同じ階層に `audio/` を作り、例にあるファイル名で自分の音源を用意します。
+
+```js
+Peellib.mount(document.querySelector("#book"), {
+  orime: {
+    durationMs: 1560,
+    sound: "./audio/drum-roll.wav",
+    completeSound: "./audio/winner.wav",
+  },
+});
+```
+
+クリックやタップでは1.56秒でめくります。ドラッグを離してから開き切る時間は `settleMs` で設定します。`sound` はめくり中、`completeSound` は開き切ったときに鳴ります。
+
+## サンプル3 ページ番号を表示する
+
+サンプル1の `#book` の下に `<output id="page-number"></output>` を追加し、最後の `<script>` の中身を置き換えます。初期表示は `reader.index`、移動後はフックの `to` を使います。
+
+```js
+const pageNumber = document.querySelector("#page-number");
+const reader = Peellib.mount(document.querySelector("#book"), {
+  onPageChange({ to }) {
+    showPageNumber(to);
+  },
+});
+
+function showPageNumber(index) {
+  pageNumber.textContent = `${index + 1} / ${reader.pageCount}`;
+}
+
+if (reader) showPageNumber(reader.index);
+```
+
+## APIリファレンス
+
+### 初期化とコントローラー
+
+`Peellib.mount(element, options?)` に紙面の親要素を渡します。成功時はコントローラーを返し、条件を満たさなければ `undefined` を返します。同じ親を再設定する場合は、先に `reader.destroy()` を呼びます。
+
+| API | 動作 |
+| --- | --- |
+| `reader.index` | 確定した現在ページの添字。読み取り専用で、最初の面は `0`。めくり途中と取り消し時は元の値を保持する。 |
+| `reader.pageCount` | 初期化時のページ数。読み取り専用。 |
+| `reader.goTo(index, { immediate, returning }?)` | `index` の面へ移動。たとえば `goTo(1)` は2枚目。`immediate: true` で即時表示、`returning: true` で返しの向きを指定。 |
+| `reader.setWrapAround(enabled)` | 最初と最後をつなぐ循環を切り替える。 |
+| `reader.destroy()` | 操作、音声、監視を片付け、元のHTMLに戻す。 |
+
+`Peellib.attach(options)` は、角の要素を自前で用意する既存実装向けの低水準APIです。公開フック・完了音・複数角を設定する例では `mount()` を使います。
+
+### 折り目（Orime）と返し（Kaeshi）
+
+折り目は次へ進む角で、オプション名は `orime` です。返しは前へ戻る角で、オプション名は `kaeshi` です。同じ方向の角は設定を共有します。
+
+| オプション | 値と動作 | 既定値 |
+| --- | --- | --- |
+| `corner` / `corners` | `top-left`、`top-right`、`bottom-left`、`bottom-right`。1か所は `corner`、複数は `corners`。両方指定すると `corners` が優先。 | 折り目は `"top-right"`。返しは `"auto"` で折り目の対角。 |
+| `size` | CSS pxの数値・文字列、または紙面の短辺に対する割合。上限は短辺の半分。 | `"10%"` |
+| `label` / `arrow` | 表示文字と矢印の有無。矢印だけなら `label: ""`、`arrow: true`。 | 折り目は `"めくる"`、返しは `"貼り戻す"`。矢印は `true`。 |
+| `font` / `fontSize` / `textColor` | 書体、CSS pxでの文字サイズ、CSSの文字色。 | `"system-ui, sans-serif"` / `13` / `"#52625c"` |
+| `durationMs` | クリック・タップ・キー操作、通常の `goTo()` によるめくりの時間。 `0` は即時切り替え。 | [素材別の既定値](#素材別の既定値) |
+| `settleMs` / `cancelMs` | ドラッグを離してから確定・取り消しが終わるまでの時間（ms）。 | `240` / `160` |
+| `sound` | めくり中の音。 `true` は標準音、`false` は無音、文字列は音源URL。 | 全体の音設定に従う。 |
+| `completeSound` | 完了音のURL。折り目と返しで個別に指定できる。 | `false` |
+
+同じ角を `orime` と `kaeshi` の両方に設定することはできません。同じ方向で位置が重複した場合も初期化エラーです。`corners` は有効な位置を1〜4件含む配列で指定します。無効な単一の `corner` は既定位置に戻ります。
+
+操作した角の相手側は、対角、同じ高さの角、設定順の先頭の順で選びます。APIで移動する場合は、その方向の先頭の角を使います。
+
+### 紙面全体の設定
+
+| オプション | 動作 |
+| --- | --- |
+| `material` | `thinPaper`（既定）、`cardstock`、`sticker`、`cottonBroadcloth`。 |
+| `wrapAround` | `true` で最初と最後をつなぐ。既定は `false`。 |
+| `navigation` | ページ移動用のリンクなどを含む要素。移動先の各ページに `id` を付け、それに対応する `href="#id"`、ページ数表示の `data-peellib-status`、音の切り替えの `data-peellib-sound` チェックボックスを同期する。既定は未指定。 |
+| `backing` | `mode` は `none`（透けなし）、`front`（表が透ける）、`next`（次の面が透ける）、`custom`（専用の裏面）。`color`、`image`、`textColor`、`content` で調整する。`content` の要素は文字と最大8枚の画像へ変換する。 |
+| `showThrough` / `backing.opacity` | 透けの濃さ（0〜1）。`backing.opacity` が優先。モード未指定時は、透けが正の値なら `front`、0なら `none`。 |
+| `shadows` | `castShadow`、`selfShadow`、`contactShadow` を個別に設定。`false` または `{ opacity, width }`。接触影は `height` も指定できる。既定は3種類とも有効。 |
+| `edge` / `edgeColor` / `drape` / `lighting` | 断面の厚さ（CSS px）、断面色、たわみ、折り線の光。`lighting` は `{ highlight, spread }`。 |
+| `sound` / `audioBase` | 全体の音と標準音源の基準ディレクトリ。初期状態はオン。標準音源はJSと同じ階層の `audio/` を参照する。 |
+
+初期表示はURLのハッシュと一致する `id` があればその面を開きます。目次を渡した場合は履歴操作にも追従し、目次のリンクに対応する面へ移動すると、そのハッシュを履歴に追加します。
+
+#### 素材別の既定値
+
+| 素材 | `durationMs`（折り目 / 返し） | 透け | `edge` / `drape`（CSS px） | 裏面色 / 断面色 | 光 `highlight` / `spread`（CSS px） |
+| --- | --- | --- | --- | --- | --- |
+| `thinPaper`（薄い紙） | 360 / 300 | `front`、0.18 | 0.5 / 0 | `#f8f1e1` / `#c4b8a5` | 20 / 41 |
+| `cardstock`（厚紙） | 440 / 360 | `none`、0 | 3 / 0 | `#e7d8c2` / `#8c755a` | 38 / 89 |
+| `sticker`（シール） | 300 / 240 | `none`、0 | 1 / 0 | `#e3e7e0` / `#969b91` | 23 / 28 |
+| `cottonBroadcloth`（綿ブロード） | 400 / 320 | `none`、0 | 1 / 22 | `#e2ddc3` / `#8c8b70` | 39 / 83 |
+
+| 素材 | `castShadow`（面に落ちる影） | `selfShadow`（裏面の陰影） | `contactShadow`（先端の接触影） |
+| --- | --- | --- | --- |
+| `thinPaper` | 0.44 / 19 | 0.36 / 18 | 0.46 / 23 / 5 |
+| `cardstock` | 0.59 / 29 | 0.54 / 37 | 0.62 / 37 / 8 |
+| `sticker` | 0.57 / 16 | 0.49 / 20 | 0.55 / 31 / 6 |
+| `cottonBroadcloth` | 0.48 / 27 | 0.36 / 42 | 0.43 / 36 / 9 |
+
+影の数値は左から `opacity`、`width`、接触影のみ `height` です。幅と高さはCSS pxです。
+
+### フック
+
+フックは `mount()` の第2引数に関数として渡します。ページ番号を同期するなら `onPageChange`、特定の面へのめくりが完了したときだけ処理するなら `onTurnComplete` を使います。
+
+角の操作と通常の `goTo(index)` は、めくりとして通知されます。目次・ブラウザー履歴・`goTo(index, { immediate: true })` は直接移動です。
+
+| フック | 呼ばれるタイミング |
+| --- | --- |
+| `onTurnStart(info)` | 角や通常の `goTo()` からめくりを開始したとき。ドラッグでは、めくる方向に7 CSS px以上動いて折りを描き始めたとき。 |
+| `onPageChange(info)` | 表示する面が変わり、`reader.index`、フォーカス、角のボタン、目次を更新したあと。 |
+| `onTurnComplete(info)` | めくり先の面が確定したあと。 |
+| `onTurnCancel(info)` | 開始済みのめくりを取り消し、折りとめくり中の音を片付けたあと。 |
+
+#### 操作別の通知順
+
+| 操作 | `animated` | 通知順 |
+| --- | --- | --- |
+| 角の操作または通常の `goTo(index)` でめくりを完了 | `true` | `onTurnStart` → `onPageChange` → `onTurnComplete` |
+| 動きを減らす設定または `durationMs: 0` でめくりを即時完了 | `false` | `onTurnStart` → `onPageChange` → `onTurnComplete` |
+| めくりを取り消し | `true` | `onTurnStart` → `onTurnCancel` |
+| 直接移動で別の面を表示 | `false` | `onPageChange` |
+| 初期表示、範囲外・整数以外の指定、同じ面への移動 | — | 新しい移動の通知なし |
+
+動きを減らす設定（`prefers-reduced-motion`）ではドラッグ中の折りの描画も省きます。開始しためくり1回につき、完了または取り消しのどちらかを1回通知します。
+
+#### フックに渡される値
+
+| フィールド | 型と意味 |
+| --- | --- |
+| `from`, `to` | 0始まりの整数。元の面と移動先。取り消し時の `to` は予定していた移動先。 |
+| `direction` | `"forward"`（前進）または `"back"`（後退）。 |
+| `animated` | 真偽値。折りの描画を伴う操作は `true`、即時切り替えは `false`。 |
+| `reason` | `onTurnCancel` だけに渡す取り消し理由。 |
+
+| 操作 | `direction` の決まり方 |
+| --- | --- |
+| 角の操作 | 折り目（Orime）は `"forward"`、返し（Kaeshi）は `"back"`。循環時も同じ。 |
+| 通常の `goTo()` で `returning` を指定 | `true` は `"back"`、`false` は `"forward"`。 |
+| 直接移動、または `returning` を省略した `goTo()` | `to > from` なら `"forward"`、それ以外は `"back"`。 |
+
+#### 取り消し理由
+
+| `reason` | 条件 |
+| --- | --- |
+| `threshold` | 確定に必要な距離に達する前にドラッグを離した。 |
+| `pointer-cancel` | ポインター操作が中断されたか、ポインターキャプチャーを失った。 |
+| `resize` | ドラッグ中にウィンドウサイズが変わった。 |
+| `superseded` | 別の有効な移動要求が、進行中のめくりを中断した。現在の面を指定する `goTo()` も含む。 |
+| `destroy` | `reader.destroy()` で進行中の操作を破棄した。 |
+| `render-error` | 描画中のエラーにより中断した。 |
+
+確定アニメーション中にウィンドウのサイズが変わった場合は、その場で完了を通知します。
+
+#### フック内からの操作
+
+- `goTo()` は実行中の通知が終わった後に処理します。同じ通知の組で複数回呼ぶと、最後の有効な要求を採用します。
+- `destroy()` も通知後に処理し、保留中の `goTo()` より優先します。
+- フックの戻り値は使いません。同期例外は [エラーイベント](#エラーイベント) で通知し、残りの処理を続けます。
+
+### 音の再生条件
+
+- カスタム音源の相対URLはHTML文書のベースURLから解決します。標準音源を別の場所に配置するなら `audioBase` を指定します。
+- めくり中の音は動きに合わせて再生速度を調整します。完了音は表示が確定したあと、元の速度で1回鳴ります。アニメーションを省いためくりでも完了音は再生対象です。
+- 初期表示・直接移動・取り消しでは完了音は鳴りません。同じ紙面で次のめくりを始める、消音する、または `destroy()` を呼ぶと完了音が止まります。
+- 完了音は `data-peellib-sound` のチェック状態に従い、チェックボックスがない場合は全体の `sound` に従います。完了音が読み込めない場合も、ページ切り替えやフックは続行します。
+
+### エラーイベント
+
+`peellib:error` は紙面の親要素に直接リスナーを登録して受け取ります。初期化時のエラーも受け取るには `mount()` より先に登録します。
+
+| 初期化結果 | 戻り値 | `detail.phase` |
+| --- | --- | --- |
+| 初期化成功、新規マウント | コントローラー | — |
+| 対象がない、マウント済み、対応機能またはCSSがない、ページが2面未満 | `undefined` | イベントなし |
+| `corners` が不正、または位置が重複 | `undefined` | `"configuration"` |
+| マウント中の処理が失敗 | `undefined` | `"mount"` |
+
+| `detail` | 内容 |
+| --- | --- |
+| `phase` | エラー箇所。上記に加え、フックの同期例外は `"hook"`、折りの描画に失敗した場合は `"render"`。 |
+| `reason` | `"configuration"` のときに `"invalid-corners"` または `"duplicate-corner"`。 |
+| `corner` | 位置の重複時に、その位置。 |
+| `hook` | `"hook"` のときに、例外が起きたフック名。 |
+
+フックや描画のエラーには、元の例外オブジェクトを含めません。
+
+## キーボード操作
+
+| フォーカス位置 | 操作 |
+| --- | --- |
+| 折り目・返しの角 | `Tab` で角に移り、`Enter` または `Space` でその角を使う。 |
+| 角または目次のリンク | `←` で戻り、`→` で進む。 |
+| 目次のページリンク | `Enter` で指定ページを直接表示する。 |
+
+循環がオフの場合、先頭と末尾では移動できない角を隠します。フォーカス中の角が隠れたら、操作できる角にフォーカスを移します。
+
+## 対応ブラウザー
+
+初期化には JavaScript、Pointer Events、`AbortController`、CSS の `clip-path: polygon()`、`peellib.css` が必要です。`ResizeObserver` が使えない場合は、ウィンドウのリサイズ時に角を更新します。JavaScriptが無効、または初期化できない場合、元のHTMLをそのまま読めます。
+
+| 検証環境 | 確認範囲 |
+| --- | --- |
+| Windows版 Chrome 158・Edge 158 | キー操作、ドラッグ、次ページの透け、JavaScript無効時の表示。 |
+| Windows版 Firefox 161.0.1 | 3つの発表デモのクリック、完了音、抽選券の返しとドラムロール。 |
+| Android相当の画面幅・タッチ | Windows版Chromeでのエミュレーション。Android実機とSafariは未検証。 |
 
 ## 変更履歴
 
-- **0.3.0** — めくりのフック、完了音、現在位置と総ページ数の取得を追加。Pagesに当選・新商品・クイズの発表デモを追加。ライブラリをMITに変更。
-- **0.2.0** — 折り目と貼り戻しの角を、それぞれ複数指定できるように変更。
+- **0.3.0** — フック、完了音、現在位置と総ページ数を追加。Pagesに当選・新商品・クイズの発表デモを追加。ライブラリをMITに変更。
+- **0.2.0** — 折り目と返しの角を、それぞれ複数指定できるように変更。
 - **0.1.0** — 初版。
 
-ライブラリは0.3.0から [MIT](LICENSE) で配布します。
+ライブラリは同梱の標準音（`src/audio/`）を含め、0.3.0から [MIT](LICENSE) で配布します。

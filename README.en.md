@@ -2,18 +2,35 @@
 
 [日本語](README.md) · **English**
 
-A JavaScript library for turning images and HTML pages by peeling their corners.
+Peellib is a browser JavaScript library that reveals another image or HTML panel by peeling a corner. [Live demos](https://takeshiue.github.io/peellib/docs/pages-preview-en.html)
 
-See it in action on [GitHub Pages](https://takeshiue.github.io/peellib/docs/pages-preview-en.html).
+[Minimal setup](#example-1-minimal-setup) · [Configuration examples](#example-2-set-the-turn-time-and-sounds) · [API reference](#api-reference) · [Hooks](#hooks) · [Browsers](#browsers) · [Changelog](#changelog)
 
-## Minimal setup
+## Scope
+
+| Peellib provides | Your site provides |
+| --- | --- |
+| In-place turns between HTML panels with images, text, and tables | The HTML in reading order and CSS for panel dimensions |
+| A forward corner (Orime) and a return corner (Kaeshi) | Optional corner positions, timing, and sound |
+| Callbacks for turns and page changes | Actions such as updating a page counter |
+
+The folded back can show a projection of text and images. It does not preserve arbitrary HTML layouts or working form controls. The panels themselves can contain forms. Your site handles fetching, routing, and data storage.
+
+## Example 1 Minimal setup
+
+Copy the repository's `src/` directory and save this example in an HTML file alongside it. Open the file in a browser and peel the top-right corner. The published browser build loads with `<script>`. An npm package has not been published.
 
 ```html
 <link rel="stylesheet" href="src/peellib.css">
 
+<style>
+  #book { max-width: 420px; }
+  #book > article { min-height: 180px; padding: 24px; box-sizing: border-box; }
+</style>
+
 <div id="book">
-  <article data-peellib-page>Page one</article>
-  <article data-peellib-page>Page two</article>
+  <article data-peellib-page>Front</article>
+  <article data-peellib-page>Next panel</article>
 </div>
 
 <script src="src/peellib.js"></script>
@@ -22,12 +39,221 @@ See it in action on [GitHub Pages](https://takeshiue.github.io/peellib/docs/page
 </script>
 ```
 
-See the [specification](SPECIFICATION.md#english) for options, examples, and the API.
+Use at least two direct children with `data-peellib-page` under the same parent. Their DOM order determines the reading order. Keep the `src/audio/` directory if you use the default sounds.
+
+## Example 2 Set the turn time and sounds
+
+Replace the contents of the last `<script>` in Example 1. Supply your own sounds under the filenames shown in an `audio/` directory next to the HTML file.
+
+```js
+Peellib.mount(document.querySelector("#book"), {
+  orime: {
+    durationMs: 1560,
+    sound: "./audio/drum-roll.wav",
+    completeSound: "./audio/winner.wav",
+  },
+});
+```
+
+Clicking or tapping turns the page in 1.56 seconds. Use `settleMs` to set the time from releasing a drag to the end of the turn. `sound` plays during the turn, and `completeSound` plays when the turn finishes.
+
+## Example 3 Show the page number
+
+Add `<output id="page-number"></output>` below `#book` in Example 1 and replace the contents of the last `<script>`. Read `reader.index` for the initial display and use the hook's `to` value after a move.
+
+```js
+const pageNumber = document.querySelector("#page-number");
+const reader = Peellib.mount(document.querySelector("#book"), {
+  onPageChange({ to }) {
+    showPageNumber(to);
+  },
+});
+
+function showPageNumber(index) {
+  pageNumber.textContent = `${index + 1} / ${reader.pageCount}`;
+}
+
+if (reader) showPageNumber(reader.index);
+```
+
+## API reference
+
+### Initialization and controller
+
+Call `Peellib.mount(element, options?)` with the panels' parent element. It returns a controller on success or `undefined` if it cannot mount. To mount the same parent with new options, call `reader.destroy()` first.
+
+| API | Behavior |
+| --- | --- |
+| `reader.index` | Read-only, zero-based index of the committed page. Starts at `0` for the first panel and retains its original value until a turn commits. |
+| `reader.pageCount` | Read-only count of pages recognized at initialization. |
+| `reader.goTo(index, { immediate, returning }?)` | Move to `index`. For example, `goTo(1)` goes to the second panel. Set `immediate: true` for a direct switch or `returning: true` to use the return direction. |
+| `reader.setWrapAround(enabled)` | Enable or disable wrapping between the first and last pages. |
+| `reader.destroy()` | Remove controls, sound, and observers, then restore the original markup. |
+
+`Peellib.attach(options)` is the lower-level API for existing integrations with their own corner controls. Use `mount()` for the public hooks, completion sounds, and multiple-corner setup documented here.
+
+### Forward corner (Orime) and return corner (Kaeshi)
+
+A forward corner goes to the next page and uses the `orime` option. A return corner goes to the previous page and uses `kaeshi`. Corners in the same direction share their settings.
+
+| Option | Values and behavior | Default |
+| --- | --- | --- |
+| `corner` / `corners` | `top-left`, `top-right`, `bottom-left`, or `bottom-right`. Use `corner` for one position or `corners` for several. `corners` takes precedence. | `"top-right"` for Orime. `"auto"` for Kaeshi, diagonally opposite each Orime. |
+| `size` | A number or string in CSS px, or a percentage of the shorter side. Capped at half the shorter side. | `"10%"` |
+| `label` / `arrow` | Label text and arrow visibility. Use `label: ""` and `arrow: true` for an arrow-only corner. | `"めくる"` for Orime, `"貼り戻す"` for Kaeshi, and `true` for arrows. |
+| `font` / `fontSize` / `textColor` | Font family, font size in CSS px, and CSS text color. | `"system-ui, sans-serif"` / `13` / `"#52625c"` |
+| `durationMs` | Turn duration for a click, tap, key press, or regular `goTo()`. `0` switches immediately. | [Material defaults](#material-defaults) |
+| `settleMs` / `cancelMs` | Time after drag release to complete or cancel, in ms. | `240` / `160` |
+| `sound` | Audio during a turn. Use `true` for the default sound, `false` for silence, or an audio URL. | Follows the global sound setting. |
+| `completeSound` | Completion audio URL. Can be set separately for Orime and Kaeshi. | `false` |
+
+A corner position can appear only once across `orime` and `kaeshi`. Duplicate positions within one direction also prevent initialization. A `corners` array must contain one to four valid positions. An invalid single `corner` falls back to its default.
+
+The matching corner is the diagonally opposite corner, a corner at the same height, or the first configured corner, in that order. Programmatic navigation uses the first configured corner for its direction.
+
+### Page options
+
+| Option | Behavior |
+| --- | --- |
+| `material` | `thinPaper` (default), `cardstock`, `sticker`, or `cottonBroadcloth`. |
+| `wrapAround` | Set `true` to join the first and last pages. Defaults to `false`. |
+| `navigation` | Optional element containing links (`href="#id"`) that match target page IDs, a page counter (`data-peellib-status`), or a sound checkbox (`data-peellib-sound`). Peellib keeps these controls in sync. |
+| `backing` | Set `mode` to `none` (no show-through), `front` (front of the sheet), `next` (next page), or `custom` (dedicated backing). Set `color`, `image`, `textColor`, or `content`. Custom element content is projected as text and up to eight images. |
+| `showThrough` / `backing.opacity` | Show-through opacity from 0 to 1. `backing.opacity` takes precedence. Without an explicit mode, a positive opacity selects `front` and zero selects `none`. |
+| `shadows` | Set `castShadow`, `selfShadow`, or `contactShadow` to `false` or `{ opacity, width }`. Contact shadow also accepts `height`. All three are enabled by default. |
+| `edge` / `edgeColor` / `drape` / `lighting` | Edge thickness in CSS px, edge color, sag, and fold lighting. `lighting` accepts `{ highlight, spread }`. |
+| `sound` / `audioBase` | Global sound setting and the default audio directory. Sound starts enabled. Default audio is in `audio/` next to the library script. |
+
+If the URL hash matches a page `id` at initialization, Peellib opens that page. With navigation supplied, it follows browser history and adds a hash to history when moving to a page with a matching navigation link.
+
+#### Material defaults
+
+| Material | `durationMs` (Orime / Kaeshi) | Show-through | `edge` / `drape` (CSS px) | Back color / edge color | Light `highlight` / `spread` (CSS px) |
+| --- | --- | --- | --- | --- | --- |
+| `thinPaper` | 360 / 300 | `front`, 0.18 | 0.5 / 0 | `#f8f1e1` / `#c4b8a5` | 20 / 41 |
+| `cardstock` | 440 / 360 | `none`, 0 | 3 / 0 | `#e7d8c2` / `#8c755a` | 38 / 89 |
+| `sticker` | 300 / 240 | `none`, 0 | 1 / 0 | `#e3e7e0` / `#969b91` | 23 / 28 |
+| `cottonBroadcloth` | 400 / 320 | `none`, 0 | 1 / 22 | `#e2ddc3` / `#8c8b70` | 39 / 83 |
+
+| Material | `castShadow` (next-page shadow) | `selfShadow` (fold shading) | `contactShadow` (tip shadow) |
+| --- | --- | --- | --- |
+| `thinPaper` | 0.44 / 19 | 0.36 / 18 | 0.46 / 23 / 5 |
+| `cardstock` | 0.59 / 29 | 0.54 / 37 | 0.62 / 37 / 8 |
+| `sticker` | 0.57 / 16 | 0.49 / 20 | 0.55 / 31 / 6 |
+| `cottonBroadcloth` | 0.48 / 27 | 0.36 / 42 | 0.43 / 36 / 9 |
+
+Shadow values are `opacity`, `width`, and, for contact shadow, `height`. Width and height are in CSS px.
+
+### Hooks
+
+Pass hooks as functions in the second argument to `mount()`. Use `onPageChange` to keep a page counter in sync. Use `onTurnComplete` for work that should run only after a turn completes.
+
+Corner actions and a regular `goTo(index)` follow the turn lifecycle. Navigation links, browser history, and `goTo(index, { immediate: true })` are direct moves.
+
+| Hook | When it runs |
+| --- | --- |
+| `onTurnStart(info)` | A corner action or regular `goTo()` starts a turn. A drag starts once it moves at least 7 CSS px in the peel direction and the fold begins drawing. |
+| `onPageChange(info)` | The visible panel has changed and `reader.index`, focus, corner controls, and navigation have been updated. |
+| `onTurnComplete(info)` | A turn commits its destination panel. |
+| `onTurnCancel(info)` | A started turn is cancelled after its fold and in-motion audio are cleared. |
+
+#### Callback order by operation
+
+| Operation | `animated` | Callbacks |
+| --- | --- | --- |
+| A corner action or regular `goTo(index)` completes a drawn turn | `true` | `onTurnStart` → `onPageChange` → `onTurnComplete` |
+| Reduced motion or `durationMs: 0` completes a turn instantly | `false` | `onTurnStart` → `onPageChange` → `onTurnComplete` |
+| A turn is cancelled | `true` | `onTurnStart` → `onTurnCancel` |
+| A direct move displays a different page | `false` | `onPageChange` |
+| Initial display, out-of-range or non-integer index, or same-page request | — | No new move callback |
+
+With reduced motion (`prefers-reduced-motion`), dragging also skips the fold drawing. Every started turn emits exactly one completion or cancellation hook.
+
+#### Callback payload
+
+| Field | Type and meaning |
+| --- | --- |
+| `from`, `to` | Zero-based integers for the source and destination. For cancellation, `to` is the intended destination. |
+| `direction` | Either `"forward"` or `"back"`. |
+| `animated` | Boolean. `true` for a drawn fold and `false` for an instant switch. |
+| `reason` | Cancellation reason, available only in `onTurnCancel`. |
+
+| Operation | How `direction` is set |
+| --- | --- |
+| Corner action | Orime uses `"forward"` and Kaeshi uses `"back"`, including when wrapping. |
+| Regular `goTo()` with `returning` specified | `true` uses `"back"` and `false` uses `"forward"`. |
+| Direct move, or `goTo()` without `returning` | `"forward"` when `to > from`, `"back"` otherwise. |
+
+#### Cancellation reasons
+
+| `reason` | Condition |
+| --- | --- |
+| `threshold` | The drag was released before reaching the commit distance. |
+| `pointer-cancel` | Pointer input was cancelled or pointer capture was lost. |
+| `resize` | The window was resized during the drag. |
+| `superseded` | Another valid navigation request interrupted the turn. This includes calling `goTo()` with the current page. |
+| `destroy` | `reader.destroy()` stopped the active turn. |
+| `render-error` | Rendering failed and interrupted the turn. |
+
+A window resize during an animation that is about to commit completes the turn immediately.
+
+#### Calling the controller from a hook
+
+- A `goTo()` request runs after the current notification sequence. The last valid request in that sequence wins.
+- A `destroy()` request also waits and takes priority over pending moves.
+- Hook return values are ignored. Synchronous exceptions emit an [error event](#error-event) and remaining processing continues.
+
+### Audio playback
+
+- Custom audio URLs resolve against the HTML document's base URL. Use `audioBase` to change the directory for the default audio.
+- In-motion audio adjusts its playback speed to the turn. Completion audio plays once at its original speed after the destination is visible, including after an instant turn.
+- Initial display, direct navigation, and cancellation skip completion audio. A new turn on the same instance, muting, or destroying the instance stops a playing cue.
+- Completion audio follows the navigation sound checkbox when present and the global `sound` option otherwise. A failed cue does not prevent the page switch or callbacks.
+
+### Error event
+
+Register a listener for `peellib:error` directly on the panels' parent. Register it before `mount()` to receive initialization errors.
+
+| Initialization outcome | Return value | `detail.phase` |
+| --- | --- | --- |
+| A new instance mounts | Controller | — |
+| Target missing, already mounted, required features or CSS missing, or fewer than two panels | `undefined` | No event |
+| Invalid `corners` or duplicate positions | `undefined` | `"configuration"` |
+| Mounting fails while setting up the instance | `undefined` | `"mount"` |
+
+| `detail` | Meaning |
+| --- | --- |
+| `phase` | Where the error occurred. In addition to the values above, a synchronous hook exception reports `"hook"` and a fold rendering failure reports `"render"`. |
+| `reason` | For `"configuration"`, either `"invalid-corners"` or `"duplicate-corner"`. |
+| `corner` | The duplicate position, if applicable. |
+| `hook` | For `"hook"`, the name of the hook that threw. |
+
+Hook and render errors omit the original exception object.
+
+## Keyboard controls
+
+| Focus | Action |
+| --- | --- |
+| Forward or return corner | Use `Tab` to focus the corner and `Enter` or `Space` to activate it. |
+| Corner or navigation link | Use the left arrow to go back and the right arrow to go forward. |
+| Navigation page link | Use `Enter` to display the target page directly. |
+
+With wrapping disabled, unavailable corners are hidden at the beginning and end. When a focused corner becomes hidden, focus moves to an available corner.
+
+## Browsers
+
+Mounting requires JavaScript, Pointer Events, `AbortController`, CSS `clip-path: polygon()`, and `peellib.css`. Without `ResizeObserver`, the corners resize when the window resizes. When JavaScript is disabled or mounting fails, the original HTML remains readable.
+
+| Test environment | Verified behavior |
+| --- | --- |
+| Chrome 158 and Edge 158 on Windows | Keyboard controls, drag, next-page show-through, and the JavaScript-disabled fallback. |
+| Firefox 161.0.1 on Windows | Click turns and completion sounds in all three reveal demos, plus return and drum roll in the lottery demo. |
+| Android-sized viewport and touch | Emulated in Chrome on Windows. Android hardware and Safari have not been tested. |
 
 ## Changelog
 
 - **0.3.0** — Added turn hooks, completion sounds, current page index, and page count. Added lottery, product, and quiz reveals to the Pages demos. Changed the library license to MIT.
-- **0.2.0** — Added support for multiple forward and return corners.
+- **0.2.0** — Added multiple forward and return corners.
 - **0.1.0** — Initial version.
 
-The library is distributed under the [MIT License](LICENSE) starting with version 0.3.0.
+Starting with version 0.3.0, the library and its bundled standard sounds (`src/audio/`) are distributed under the [MIT License](LICENSE).
