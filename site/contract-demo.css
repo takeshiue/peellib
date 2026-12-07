@@ -27,6 +27,7 @@ main {
 }
 .intro h1 { margin: 0; font-size: clamp(2rem, 3.6vw, 3rem); text-wrap: balance; }
 .intro p { max-width: 34em; color: #414f63; }
+.intro .subtitle { margin: 14px 0 18px; color: #18202e; font-size: 1.125rem; font-weight: 650; line-height: 1.55; }
 .intro .hint { border-inline-start: 2px solid #253ad7; padding-inline-start: 12px; }
 .intro .demo-note { font-size: .875rem; }
 
