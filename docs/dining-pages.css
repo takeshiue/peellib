@@ -1,0 +1,36 @@
+* { box-sizing: border-box; }
+:root { background: #eaf0ec; color: #17221f; font: 16px/1.85 system-ui, "Yu Gothic UI", sans-serif; }
+body { max-width: 1220px; margin: auto; padding: 0 clamp(16px, 4vw, 58px) 30px; }
+a { color: #155741; text-underline-offset: .24em; }
+h1, h2, h3, p, figure { margin: 0; }
+.demo-header { position: sticky; z-index: 1; top: 0; display: flex; justify-content: space-between; align-items: center; gap: 6px 16px; flex-wrap: wrap; padding: 14px 0; background: #eaf0ec; font-size: 13px; }
+.chapters { display: flex; flex-wrap: wrap; align-items: center; gap: 4px clamp(9px, 2vw, 18px); }
+.chapters [aria-current="page"] { font-weight: 750; text-decoration-thickness: 2px; }
+.chapters [data-peellib-status] { white-space: nowrap; }
+.guide { --peellib-paper: #fdfcf8; --back-color: #f0eee2; box-shadow: 0 12px 24px #193d3021; }
+.chapter { padding: clamp(22px, 4vw, 54px); background: var(--peellib-paper); scroll-margin-top: 100px; }
+.chapter + .chapter { border-top: 1px solid #b6c7bc; }
+.peellib-mounted .chapter + .chapter { border-top: 0; }
+.chapter-head { padding-bottom: 20px; border-bottom: 1px solid #b6c7bc; }
+.chapter-head .kicker { color: #356554; margin-bottom: 7px; font-size: 13px; font-weight: 650; }
+.chapter-head :is(h1,h2) { font-size: clamp(30px, 4.7vw, 60px); line-height: 1.15; letter-spacing: -.04em; }
+.chapter-head .deck { max-width: 42em; margin-top: 13px; color: #37463f; }
+.chapter-body { display: grid; grid-template-columns: minmax(0, 1.36fr) minmax(0, 1fr); gap: clamp(16px, 3vw, 38px); margin-top: 24px; align-items: start; }
+.chapter-body img, .reading img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+figcaption { color: #44574e; font-size: 13px; margin-top: 7px; }
+.story h3, .reading h3 { font-size: clamp(19px, 2.25vw, 27px); line-height: 1.4; }
+.story p, .reading p { margin: 10px 0 0; color: #273832; }
+.story figure { margin-top: 15px; }
+.reading { max-width: 42em; margin: 36px auto 0; }
+.reading section + section { margin-top: 30px; }
+.reading figure { margin-top: 16px; }
+table { width: 100%; border-collapse: collapse; text-align: left; margin-top: 18px; font-size: 14px; overflow-wrap: anywhere; }
+caption { text-align: left; font-weight: 750; color: #155741; margin-bottom: 4px; }
+th, td { padding: 8px 8px 8px 0; border-bottom: 1px solid #bdcac1; vertical-align: top; }
+thead { background: #eef2eb; }
+thead th:first-child { padding-inline-start: 6px; }
+.demo-note { color: #44574e; margin-top: 15px; font-size: 13px; }
+@media (max-width: 670px) {
+  .chapter-body { grid-template-columns: 1fr; }
+  .reading { margin-top: 29px; }
+}

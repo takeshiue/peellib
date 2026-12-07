@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A JavaScript library that lets you peel back the corner of an HTML page.">
+  <title>peellib — Turn HTML pages like paper</title>
+  <link rel="stylesheet" href="../src/peellib.css">
+  <link rel="stylesheet" href="pages-preview.css">
+</head>
+<body id="top">
+  <header class="top frame">
+    <a class="brand" href="#top">peellib</a>
+    <nav aria-label="On this page">
+      <a href="pages-preview.html" lang="ja" hreflang="ja">日本語</a>
+      <a href="#demo">Demo</a><a href="#start">Quick start</a><a href="#options">Options</a><a href="#examples">Examples</a>
+    </nav>
+  </header>
+  <main class="frame">
+    <section class="hero" aria-labelledby="hero-title">
+      <div>
+        <h1 id="hero-title">Turn HTML pages like paper.</h1>
+        <p class="lead">Give photos, articles, and tables the feel of a printed page. Drag one corner to peel it back, then turn it back from the opposite corner.</p>
+        <a class="cta" href="#demo">Try the demo <span aria-hidden="true">↘</span></a>
+      </div>
+      <figure class="demo" id="demo">
+        <figcaption class="demo-header">
+          <h2>From city street to empty lot</h2>
+          <p>Click or drag the top-right corner. Turn back from the bottom left.</p>
+        </figcaption>
+        <div id="architecture">
+          <div id="street" data-peellib-page><img src="pages-architecture/01-street.webp" width="1536" height="1024" alt="A concrete gallery seen from across a city intersection" draggable="false"></div>
+          <div id="exterior" data-peellib-page><img src="pages-architecture/02-exterior.webp" width="1536" height="1024" alt="A closer view of the gallery's stepped roof and glazed entrance" draggable="false"></div>
+          <div id="structure" data-peellib-page><img src="pages-architecture/03-structure.webp" width="1536" height="1024" alt="The gallery's exposed steel frame under construction" draggable="false"></div>
+          <div id="site" data-peellib-page><img src="pages-architecture/04-site.webp" width="1536" height="1024" alt="The vacant plot at the intersection before construction" draggable="false"></div>
+        </div>
+        <nav class="sequence" id="sequence" aria-label="Four views of the site">
+          <a href="#street">Street</a><a href="#exterior">Exterior</a><a href="#structure">Frame</a><a href="#site">Empty lot</a>
+          <span id="sequence-status" data-peellib-status aria-live="polite"></span>
+        </nav>
+        <p class="credit">Generated images of a fictional gallery</p>
+      </figure>
+    </section>
+    <section class="section setup" id="start" aria-labelledby="start-title">
+      <div>
+        <h2 id="start-title">One line to get started</h2>
+        <p>Load the CSS and JavaScript, mark each panel with <code>data-peellib-page</code>, and pass their parent to <code>Peellib.mount()</code>.</p>
+        <ul class="api">
+          <li><code>mount(element, options)</code> sets up page turns.</li>
+          <li><code>goTo(index)</code> selects a page.</li>
+          <li><code>destroy()</code> removes the interaction.</li>
+        </ul>
+        <p>For the built-in sound effects, keep the <code>audio/</code> directory next to the JavaScript file.</p>
+      </div>
+      <pre class="code"><code><span class="tag">&lt;link</span> rel=<span class="literal">"stylesheet"</span> href=<span class="literal">"peellib.css"</span><span class="tag">&gt;</span>
+
+<span class="tag">&lt;div</span> id=<span class="literal">"book"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;article</span> data-peellib-page<span class="tag">&gt;</span>First page<span class="tag">&lt;/article&gt;</span>
+  <span class="tag">&lt;article</span> data-peellib-page<span class="tag">&gt;</span>Second page<span class="tag">&lt;/article&gt;</span>
+<span class="tag">&lt;/div&gt;</span>
+
+<span class="tag">&lt;script</span> src=<span class="literal">"peellib.js"</span><span class="tag">&gt;&lt;/script&gt;</span>
+<span class="tag">&lt;script&gt;</span>
+  Peellib.mount(document.querySelector(<span class="literal">"#book"</span>));
+<span class="tag">&lt;/script&gt;</span></code></pre>
+    </section>
+    <section class="section" id="options" aria-labelledby="options-title">
+      <h2 id="options-title">What you can customize</h2>
+      <p>Pass an options object as the second argument to <code>mount()</code> to change the defaults.</p>
+      <table class="table">
+        <thead><tr><th scope="col">Option</th><th scope="col">What it controls</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>material</code></th><td>Thin paper, cardstock, sticker, or cotton broadcloth.</td></tr>
+          <tr><th scope="row"><code>orime</code> / <code>kaeshi</code></th><td>Forward and return corners, sizes, arrows, labels, timing, and sound. Sizes accept pixels or a percentage of the shorter side.</td></tr>
+          <tr><th scope="row"><code>backing</code></th><td>The back color, image, custom content, and how much the front or next page shows through.</td></tr>
+          <tr><th scope="row"><code>shadows</code></th><td>The cast shadow, shading on the folded back, and the shadow near the lifted tip.</td></tr>
+          <tr><th scope="row"><code>sound</code> / <code>wrapAround</code></th><td>Sound playback and whether the last page loops back to the first.</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section class="section" id="examples" aria-labelledby="examples-title">
+      <h2 id="examples-title">Three ways to use peellib</h2>
+      <p>Peel each example from the top right. Turn it back from the bottom left.</p>
+      <div class="examples">
+        <article>
+          <h3>A certificate behind the photo</h3>
+          <p>Turn over a photo of the piece to see its issuer and reference number.</p>
+          <div class="mini-demo" id="certificate-demo" aria-label="Certificate of authenticity demo">
+            <div data-peellib-page><img src="pages-mini/ceramic.webp" alt="A ceramic vase with blue brushwork over a white glaze"><span class="mini-caption">1 / 2 · Artwork</span></div>
+            <div class="certificate" data-peellib-page>
+              <strong>Certificate of authenticity</strong>
+              <p>Work · Blue-glazed vase<br>Issuer · Aoniwa Studio<br>Reference · AT-024</p>
+              <p class="example-note">Fictional artwork and issuer</p><span class="mini-caption">2 / 2</span>
+            </div>
+          </div>
+        </article>
+        <article>
+          <h3>Inside a camera</h3>
+          <p>Peel through the exterior, internal structure, optics, and materials.</p>
+          <div class="mini-demo" id="camera-demo" aria-label="Camera construction demo">
+            <div data-peellib-page><img src="pages-mini/camera.webp" alt="The exterior of a black mirrorless camera"><span class="mini-caption">1 / 4 · Exterior</span></div>
+            <div data-peellib-page><img src="pages-mini/camera-interior.webp" alt="The camera chassis and circuit boards exposed"><span class="mini-caption">2 / 4 · Inside</span></div>
+            <div data-peellib-page><img src="pages-mini/camera-optics.webp" alt="An exploded view of lens elements and the image sensor"><span class="mini-caption">3 / 4 · Optics</span></div>
+            <div class="materials" data-peellib-page aria-label="Example materials">
+              <span>Metal alloy</span><span>Optical glass</span><span>Rubber</span><b class="mini-caption">4 / 4 · Materials</b>
+            </div>
+          </div>
+        </article>
+        <article>
+          <h3>A walk through one intersection</h3>
+          <p>Follow a fictional neighborhood from today's street back to the original terrain.</p>
+          <div class="mini-demo" id="walk-demo" aria-label="Walking guide demo">
+            <section class="walk-page" data-peellib-page><img src="pages-architecture/01-street.webp" alt="A gallery across the intersection"><div class="walk-note"><h4>1 / 4 · Today</h4><p>Find the lanes on either side of the gallery.</p></div></section>
+            <section class="walk-page" data-peellib-page><img src="pages-mini/walk-history.webp" alt="A reconstruction of the old street with timber shops"><div class="walk-note"><h4>2 / 4 · Archive</h4><p>Timber shops once stood on the same site.</p></div></section>
+            <section class="walk-page" data-peellib-page><img src="pages-mini/walk-map.webp" alt="Illustrative map showing the older street layout"><div class="walk-note"><h4>3 / 4 · Old map</h4><p>Trace the lanes and the block between them.</p></div></section>
+            <section class="walk-page" data-peellib-page><img src="pages-mini/walk-terrain.webp" alt="An illustration of the terrain before urban development"><div class="walk-note"><h4>4 / 4 · Terrain</h4><p>See the river terrace before the streets were built.</p></div></section>
+          </div>
+        </article>
+      </div>
+      <a class="full-page-link" href="walk-pages-demo-en.html">Turn the full walking guide →</a>
+      <p><a href="dining-pages-demo-en.html">Read the dining feature, Charcoal-Roasted Duck and Citrus →</a></p>
+      <p class="other-example">A museum could show a restored painting, a close-up of its surface, the underdrawing revealed by infrared imaging, and the work before restoration.</p>
+    </section>
+  </main>
+  <footer class="frame">peellib · GPL-3.0-only</footer>
+  <script src="../src/peellib.js"></script>
+  <script>
+    if (window.Peellib) {
+      const orime = { label: "Peel" };
+      const kaeshi = { label: "Back" };
+      Peellib.mount(document.querySelector("#architecture"), { orime, kaeshi, navigation: document.querySelector("#sequence") });
+      const corners = { orime: { ...orime, size: "16%" }, kaeshi: { ...kaeshi, size: "16%" } };
+      Peellib.mount(document.querySelector("#certificate-demo"), {
+        ...corners, material: "cardstock",
+        backing: { mode: "custom", color: "#f3eddf", content: "Certificate of authenticity · AT-024" },
+      });
+      Peellib.mount(document.querySelector("#camera-demo"), corners);
+      Peellib.mount(document.querySelector("#walk-demo"), corners);
+    }
+  </script>
+</body>
+</html>

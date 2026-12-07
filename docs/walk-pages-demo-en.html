@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A Century at One Intersection | peellib</title>
+  <link rel="stylesheet" href="../src/peellib.css">
+  <link rel="stylesheet" href="walk-pages.css">
+</head>
+<body>
+  <header class="demo-header">
+    <a href="pages-preview-en.html#examples">← peellib demos</a>
+    <a href="walk-pages-demo.html" lang="ja" hreflang="ja">日本語</a>
+    <nav class="chapters" id="guide-chapters" aria-label="Guide chapters">
+      <a href="#corner-today">Today</a><a href="#corner-history">History</a><a href="#corner-terrain">Terrain</a>
+      <span data-peellib-status aria-live="polite"></span>
+    </nav>
+  </header>
+  <main class="guide" id="walk-book">
+    <article class="chapter" id="corner-today" data-peellib-page>
+      <header class="chapter-head"><p>Walking guide / Today</p><h1>A Century at One Intersection</h1></header>
+      <div class="chapter-body">
+        <figure><img src="pages-architecture/01-street.webp" width="1536" height="1024" alt="A gallery and two narrow lanes across the intersection"><figcaption>The gallery stands between two lanes leading away from the main road.</figcaption></figure>
+        <div class="story">
+          <h3>Start on the opposite corner</h3>
+          <p>Step back from the main road until you can see a narrow lane on both sides of the building. Follow the steps in the roof with your eye, then look toward the mouth of the lane on the left.</p>
+          <figure><img src="pages-architecture/02-exterior.webp" width="1536" height="1024" alt="Stepped concrete roof and glass entrance"><figcaption>From closer up, the thin columns and the steps in the roof come into view.</figcaption></figure>
+        </div>
+      </div>
+    </article>
+    <article class="chapter" id="corner-history" data-peellib-page>
+      <header class="chapter-head"><p>Walking guide / History</p><h2>The Lanes Outlasted the Shops</h2></header>
+      <div class="chapter-body">
+        <figure><img src="pages-mini/walk-history.webp" width="900" height="600" alt="A reconstruction showing timber shops at the intersection"><figcaption>The same corner in an imagined archival view.</figcaption></figure>
+        <div class="story">
+          <h3>Compare the map with the old storefronts</h3>
+          <p>The earlier block had the same two narrow lanes branching off the main street, even though the buildings have changed.</p>
+          <figure><img src="pages-mini/walk-map.webp" width="900" height="600" alt="Map with the entrance to the left lane circled"><figcaption>Start at the circle and follow the lane uphill.</figcaption></figure>
+          <table><caption>What to look for</caption><thead><tr><th scope="col">Where</th><th scope="col">Clue</th></tr></thead>
+            <tbody><tr><td>Main road</td><td>The line of the storefronts</td></tr><tr><td>Two lanes</td><td>The width of the block</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </article>
+    <article class="chapter" id="corner-terrain" data-peellib-page>
+      <header class="chapter-head"><p>Walking guide / Terrain</p><h2>The Land Beneath the Street</h2></header>
+      <div class="chapter-body terrain">
+        <div class="story">
+          <h3>Watch for the gentle slope</h3>
+          <p>On the terrain model, the block sits on level ground above the lower bank of the river. Look for the slope between the two.</p>
+          <details><summary>Notes for the walk</summary><p>Compare the height at the entrance and the far end of each lane. Does the ground begin to rise at the same point on both sides?</p></details>
+        </div>
+        <figure><img src="pages-mini/walk-terrain.webp" width="900" height="600" alt="Illustration of a river and terrace before the streets were built"><figcaption>Beyond the riverbank, the ground rises to a broad terrace.</figcaption></figure>
+      </div>
+    </article>
+  </main>
+  <p class="demo-note">Peel from the top right and turn back from the bottom left. The neighborhood, images, and maps are fictional.</p>
+  <script src="../src/peellib.js"></script>
+  <script>
+    window.Peellib?.mount(document.querySelector("#walk-book"), {
+      orime: { label: "Peel" }, kaeshi: { label: "Back" },
+      navigation: document.querySelector("#guide-chapters"),
+    });
+  </script>
+</body>
+</html>
