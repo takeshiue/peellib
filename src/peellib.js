@@ -6,11 +6,95 @@
   const cornerArrows = { "top-left": "↘", "top-right": "↙", "bottom-left": "↗", "bottom-right": "↖" };
   const staticTags = new Set("a abbr article aside b blockquote br caption cite code dd div dl dt em figcaption figure footer h1 h2 h3 h4 h5 h6 header hr i img li main mark ol p picture pre q s section small span strong sub sup table tbody td tfoot th thead time tr u ul".split(" "));
   const imprintModes = new Set(["none", "front", "next", "custom"]);
+  const usedControls = new WeakSet();
   const owns = (object, property) => Object.prototype.hasOwnProperty.call(object, property);
 
   function restoreAttribute(element, name, value) {
     if (value === null) element.removeAttribute(name);
     else element.setAttribute(name, value);
+  }
+
+  function bindControls(owner, selection, labels, actions) {
+    if (!selection || typeof selection !== "object") throw new TypeError("controls must be an array or object.");
+    const doc = owner.ownerDocument;
+    const elements = Object.create(null);
+    const generated = [];
+    const entries = Array.isArray(selection) ? selection.map(name => [name]) : Object.entries(selection);
+    for (const [name, target] of entries) {
+      if (!owns(labels, name) || owns(elements, name)) throw new TypeError(`Invalid or repeated control: ${String(name)}`);
+      let element = target;
+      if (Array.isArray(selection)) {
+        element = doc.createElement(name === "pageStatus" ? "output" : "button");
+        element.className = "peellib-control";
+        element.dataset.peellibControl = name;
+        if (name === "pageStatus") element.setAttribute("aria-live", "polite");
+        else {
+          element.type = "button";
+          element.textContent = labels[name];
+        }
+        generated.push(element);
+      } else if (typeof target === "string") {
+        let matches;
+        try { matches = doc.querySelectorAll(target); }
+        catch { throw new TypeError(`Invalid selector for ${name}: ${target}`); }
+        if (matches.length !== 1) throw new TypeError(`Control ${name} must match one element: ${target}`);
+        element = matches[0];
+      }
+      if (!(element instanceof doc.defaultView.HTMLElement) || element.ownerDocument !== doc ||
+          (name !== "pageStatus" && element.localName !== "button") ||
+          usedControls.has(element) || Object.values(elements).includes(element)) {
+        throw new TypeError(`Invalid or already bound element for ${name}.`);
+      }
+      elements[name] = element;
+    }
+    const status = elements.pageStatus;
+    if (status && (status.contains(owner) || status.querySelector(".peellib-mounted, .peellib-pdf") ||
+        Object.values(elements).some(element => element !== status && (status.contains(element) || element.contains(status))))) {
+      throw new TypeError("pageStatus must be a dedicated text element.");
+    }
+    const lifetime = new AbortController();
+    const originals = Object.entries(elements).map(([name, element]) => {
+      usedControls.add(element);
+      if (name !== "pageStatus") {
+        element.addEventListener("click", event => {
+          event.preventDefault();
+          if (!element.disabled) actions[name]();
+        }, { signal: lifetime.signal });
+      }
+      return {
+        element,
+        attributes: ["disabled", "aria-pressed", "aria-keyshortcuts"].map(attribute => [attribute, element.getAttribute(attribute)]),
+        children: name === "pageStatus" ? [...element.childNodes] : undefined,
+      };
+    });
+    return {
+      elements,
+      generated,
+      destroy() {
+        if (lifetime.signal.aborted) return;
+        lifetime.abort();
+        for (const { element, attributes, children } of originals) {
+          usedControls.delete(element);
+          if (generated.includes(element)) element.remove();
+          else {
+            for (const [name, value] of attributes) restoreAttribute(element, name, value);
+            if (children) element.replaceChildren(...children);
+          }
+        }
+      },
+    };
+  }
+
+  function syncControls(elements, index, total, canGoBack, canGoForward) {
+    if (!elements) return;
+    const { previous, next, pageStatus } = elements;
+    const focused = (previous ?? next)?.ownerDocument.activeElement;
+    if (previous) previous.disabled = !canGoBack;
+    if (next) next.disabled = !canGoForward;
+    if (focused === previous && previous?.disabled && next && !next.disabled) next.focus({ preventScroll: true });
+    if (focused === next && next?.disabled && previous && !previous.disabled) previous.focus({ preventScroll: true });
+    const text = total ? `${index + 1} / ${total}` : "";
+    if (pageStatus && pageStatus.textContent !== text) pageStatus.textContent = text;
   }
 
   function notify(stage, phase, callback, value) {
@@ -780,6 +864,29 @@
     let queuedMove;
     let queuedDestroy = false;
     let flushScheduled = false;
+    let externalControls;
+    let externalNavigation;
+
+    if (options.controls !== undefined) {
+      try {
+        externalControls = bindControls(stage, options.controls,
+          { previous: "← 前へ", next: "次へ →", pageStatus: "" },
+          { previous: () => moveBy(-1), next: () => moveBy(1) });
+      } catch (error) {
+        stage.dispatchEvent(new CustomEvent("peellib:error", {
+          detail: { phase: "configuration", reason: "invalid-controls", message: error.message },
+        }));
+        return;
+      }
+    }
+
+    function moveBy(direction) {
+      if (busy || stage.classList.contains("peellib-turning")) return;
+      const target = active + direction;
+      if (!wrapAround && (target < 0 || target >= pages.length)) return;
+      goTo((target + pages.length) % pages.length,
+        { returning: direction < 0, immediate: options.buttonTurn === "immediate" });
+    }
 
     function setVariable(name, value) {
       if (!originalVariables.has(name)) originalVariables.set(name, [stage.style.getPropertyValue(name), stage.style.getPropertyPriority(name)]);
@@ -875,6 +982,8 @@
       }
       lifetime.abort();
       observer?.disconnect();
+      externalControls?.destroy();
+      externalNavigation?.remove();
       for (const audio of [...sounds, ...completionSounds]) {
         if (!audio) continue;
         notify(stage, "sound-stop", () => {
@@ -891,7 +1000,7 @@
       }
       if (!originalStyle && !stage.style.length) stage.removeAttribute("style");
       chapterLinks.forEach((link, index) => restoreAttribute(link, "aria-current", initialSelection[index]));
-      if (status) status.replaceChildren(...initialStatus);
+      if (status && status !== externalControls?.elements.pageStatus) status.replaceChildren(...initialStatus);
       if (soundToggle) soundToggle.checked = initialSound;
       controller?.destroy();
     }
@@ -912,7 +1021,9 @@
         if (findPage(link.hash) === index) link.setAttribute("aria-current", "page");
         else link.removeAttribute("aria-current");
       }
-      if (status) status.textContent = `${index + 1} / ${pages.length}`;
+      if (status && status !== externalControls?.elements.pageStatus) status.textContent = `${index + 1} / ${pages.length}`;
+      syncControls(externalControls?.elements, index, pages.length, wrapAround || index > 0,
+        wrapAround || index < pages.length - 1);
       const id = pages[index].id;
       if (changed && !followingHistory && id && chapterLinks.some(link => findPage(link.hash) === index) && findPage(location.hash) !== index) {
         notify(stage, "history", () => history.pushState(null, "", "#" + encodeURIComponent(id)));
@@ -948,6 +1059,13 @@
       goTo((index + pages.length) % pages.length, { returning }, position);
     }
     try {
+      if (externalControls?.generated.length) {
+        externalNavigation = document.createElement("nav");
+        externalNavigation.className = "peellib-controls";
+        externalNavigation.setAttribute("aria-label", "ページ移動");
+        externalNavigation.append(...externalControls.generated);
+        stage.after(externalNavigation);
+      }
       visual = foldShadows(fold, preset, shadows, setVariable);
       setVariable("--back-color", color);
       setVariable("--back-image", image);
@@ -1026,5 +1144,5 @@
     };
   }
 
-  window.Peellib = { attach, mount, paintFold, resolveCornerSize, styleCorner };
+  window.Peellib = { attach, mount, paintFold, resolveCornerSize, styleCorner, bindControls, syncControls };
 })();

@@ -477,6 +477,99 @@ async function demos(browser) {
   console.log("PASS REM-06 four demos, independent nested photo, mobile-width Chrome emulation and outer scrolling");
 }
 
+async function weeklyManga(browser) {
+  const url = pathToFileURL(path.resolve(root, "site/weekly-manga.html")).href;
+  const desktop = await browser.newPage({ viewport: { width: 1280, height: 920 } });
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const errors = [];
+  for (const page of [desktop, phone]) {
+    page.setDefaultTimeout(6500);
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("requestfailed", request => errors.push(request.url()));
+  }
+  const waitForPosition = (page, label) => page.waitForFunction(expected =>
+    document.querySelector("#page-position").textContent === expected, label);
+  try {
+    await desktop.goto(url);
+    const backing = desktop.locator("#paper-backing");
+    assert.deepEqual(await backing.locator("option").evaluateAll(options => options.map(option => option.value)),
+      ["none", "front", "next", "fiber"]);
+    await backing.selectOption("front");
+    const handle = await desktop.locator("#forward").boundingBox();
+    const x = handle.x + 17;
+    const y = handle.y + 44;
+    await desktop.mouse.move(x, y);
+    await desktop.mouse.down();
+    await desktop.mouse.move(x + 310, y - 30, { steps: 12 });
+    await desktop.locator("#sheet").waitFor();
+    assert.ok(await desktop.locator("#sheet .reverse .imprint").count() > 0);
+    await desktop.mouse.move(x + 3, y, { steps: 12 });
+    await desktop.mouse.up();
+    await desktop.locator("#sheet").waitFor({ state: "hidden" });
+    await waitForPosition(desktop, "表紙");
+    await desktop.locator("#forward").click();
+    await waitForPosition(desktop, "1–2 / 5");
+    await backing.selectOption("fiber");
+    await waitForPosition(desktop, "1–2 / 5");
+    assert.match(await desktop.locator("#right-page [role=img]").getAttribute("aria-label"), /小包/);
+    await desktop.locator("#backward").press("Enter");
+    await waitForPosition(desktop, "表紙");
+
+    await phone.goto(url);
+    await phone.locator("#single-page [data-peellib-direction=orime]").tap();
+    await waitForPosition(phone, "1 / 5");
+    await phone.locator("#single-page [data-peellib-direction=kaeshi]").tap();
+    await waitForPosition(phone, "表紙");
+    assert.deepEqual(errors, []);
+  } finally {
+    await desktop.close();
+    await phone.close();
+  }
+  console.log("PASS weekly manga spread, reversible drag, keyboard and single-page touch");
+}
+
+async function readerControls(browser) {
+  const { page, errors } = await makePage(browser);
+  await page.evaluate(() => {
+    document.querySelector("#book").insertAdjacentHTML("beforebegin",
+      '<button id="previous-external" disabled>Back</button><output id="position-external">Ready</output><button id="next-external">Next</button>');
+    window.reader = Peellib.mount(document.querySelector("#book"), {
+      sound: false,
+      buttonTurn: "immediate",
+      controls: { previous: "#previous-external", pageStatus: "#position-external", next: "#next-external" },
+    });
+  });
+  const previous = page.locator("#previous-external");
+  const next = page.locator("#next-external");
+  const status = page.locator("#position-external");
+  assert.ok(await previous.isDisabled());
+  assert.equal(await status.textContent(), "1 / 3");
+  await next.click();
+  await next.click();
+  assert.equal(await status.textContent(), "3 / 3");
+  assert.ok(await next.isDisabled());
+  assert.ok(await previous.evaluate(element => element === document.activeElement));
+  await page.evaluate(() => reader.setWrapAround(true));
+  await next.click();
+  assert.equal(await status.textContent(), "1 / 3");
+  await page.evaluate(() => reader.destroy());
+  assert.equal(await status.textContent(), "Ready");
+  assert.ok(await previous.isDisabled());
+  assert.ok(await next.isEnabled());
+
+  await page.evaluate(() => Peellib.mount(document.querySelector("#book"), {
+    sound: false, buttonTurn: "immediate", controls: ["pageStatus", "next"],
+  }));
+  const navigation = page.locator("#book + .peellib-controls");
+  assert.deepEqual(await navigation.locator("[data-peellib-control]").evaluateAll(elements =>
+    elements.map(element => element.dataset.peellibControl)), ["pageStatus", "next"]);
+  await navigation.locator("button").click();
+  assert.equal(await navigation.locator("output").textContent(), "2 / 3");
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log("PASS generated and external reader controls, cycling, focus and cleanup");
+}
+
 async function multipleCorners(browser) {
   const { page, errors } = await makePage(browser);
   const options = {
@@ -647,7 +740,7 @@ async function turnHooks(browser) {
 (async () => {
   const browser = await chromium.launch({ channel: process.env.PEELLIB_BROWSER_CHANNEL || "chrome" });
   try {
-    for (const test of [fallback, audio, reflection, presets, lifecycle, demos, multipleCorners, turnHooks]) {
+    for (const test of [fallback, audio, reflection, presets, lifecycle, demos, weeklyManga, readerControls, multipleCorners, turnHooks]) {
       try {
         await test(browser);
       } catch (error) {

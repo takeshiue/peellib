@@ -1,0 +1,23 @@
+.peel-backing-control {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.peel-backing-control select { max-width: 100%; min-height: 38px; font: inherit; }
+
+:root {
+  --paper-fibers:
+    repeating-linear-gradient(13deg, #7e654924 0 .35px, transparent .7px 5px),
+    repeating-linear-gradient(160deg, #fff8e783 0 .4px, transparent 1px 4px),
+    repeating-linear-gradient(73deg, transparent 0 7px, #87614920 7.5px 8px, transparent 9px 12px);
+}
+[data-paper-backing="fiber"] > .peellib-fold::after,
+[data-paper-backing="fiber"] .strip-face.reverse::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--paper-fibers);
+}

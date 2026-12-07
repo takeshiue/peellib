@@ -5,6 +5,7 @@
 - [日本語README](README.md)
 - [APIリファレンス](README.md#apiリファレンス)
 - [フックの通知順と引数](README.md#フック)
+- [操作コントロールの設計案](READER-CONTROLS-DESIGN.md)
 
 ## English
 

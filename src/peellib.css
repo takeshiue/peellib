@@ -1,5 +1,29 @@
 :root { --peellib-css-ready: 1; }
 
+.peellib-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-block: 12px;
+}
+.peellib-controls[hidden] { display: none; }
+.peellib-controls .peellib-control {
+  font: inherit;
+  color: var(--peellib-control-color, inherit);
+}
+.peellib-controls button.peellib-control {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--peellib-control-border, #848c86);
+  border-radius: var(--peellib-control-radius, 5px);
+  background: var(--peellib-control-background, transparent);
+  cursor: pointer;
+}
+.peellib-controls button.peellib-control:disabled { opacity: .48; cursor: default; }
+.peellib-controls button.peellib-control:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
 .peellib-mounted {
   position: relative;
   isolation: isolate;

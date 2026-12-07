@@ -1,6 +1,6 @@
 {
   "name": "peellib",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Browser library for peeling and restoring corners of HTML pages",
   "license": "MIT",
   "repository": {
@@ -11,6 +11,8 @@
   "files": [
     "src/peellib.js",
     "src/peellib.css",
+    "src/peellib-pdf.js",
+    "src/peellib-pdf.css",
     "src/audio/paper-lift.wav",
     "src/audio/paper-laydown.wav"
   ]

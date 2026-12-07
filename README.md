@@ -84,6 +84,39 @@ function showPageNumber(index) {
 if (reader) showPageNumber(reader.index);
 ```
 
+## サンプル4 前へ・次へを表示する
+
+```js
+Peellib.mount(document.querySelector("#book"), {
+  controls: ["previous", "pageStatus", "next"],
+});
+```
+
+配列には表示する項目を並べます。自作ボタンなら `controls: { previous: "#back", next: "#next", pageStatus: "#position" }` のように、既存の `button` とページ表示要素を指定します。指定値はセレクターかDOM要素です。位置、文言、配色、形はHTMLとCSSで設定できます。
+
+## PDFをめくる
+
+```html
+<link rel="stylesheet" href="src/peellib.css">
+<link rel="stylesheet" href="src/peellib-pdf.css">
+<div id="catalog"></div>
+<script src="src/peellib.js"></script>
+<script src="src/peellib-pdf.js"></script>
+<script>
+  PeellibPdf.mount("#catalog", {
+    source: "./catalog.pdf",
+    pdfjsBaseUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/",
+  });
+</script>
+```
+
+- PDF.jsを組み込み先で用意します。動作確認に使った版は **6.5.438** です。自サイトに置く場合は同じ版の `pdfjs-dist` の `build/`、`cmaps/`、`standard_fonts/`、`wasm/`、`iccs/` を元の構成で配置し、例えば `pdfjsBaseUrl: "/assets/pdfjs/"` と指定します。PDF.jsの版選択と更新は組み込み側で行います。 [PDF.js公式のセットアップ](https://mozilla.github.io/pdf.js/getting_started/)
+- 既定の操作は `fitPage`、`fitWidth`、`zoomIn`、`zoomOut`、`previous`、`pageStatus`、`next` です。`controls` に配列か自作要素の対応表を渡せます。空配列では標準コントロールを省けます。数字キー 1〜4 は `numberedShortcuts: true` で有効になります。
+- 紙のめくり音は `sound: true` で有効になります。再生を切り替えるには、`navigation` に `data-peellib-sound` 付きのチェックボックスを含む要素を渡します。
+- `viewer.ready` はPDFの初期化結果を `Promise<boolean>` で返します。選択したファイルを開くには `viewer.load(file)`、解放には `viewer.destroy()` を使います。URLで配信する例はHTTP(S)で開いてください。
+
+[PDFデモのHTML](site/pdf-peel.html) · [見本PDF「Alder Bay」](site/pdf-peel-sample.pdf)。見本はオリジナルの文章と図版を収めた10ページの英語ガイドで、PDF内にMITライセンスを掲載しています。
+
 ## APIリファレンス
 
 ### 初期化とコントローラー
@@ -126,6 +159,8 @@ if (reader) showPageNumber(reader.index);
 | `material` | `thinPaper`（既定）、`cardstock`、`sticker`、`cottonBroadcloth`。 |
 | `wrapAround` | `true` で最初と最後をつなぐ。既定は `false`。 |
 | `navigation` | ページ移動用のリンクなどを含む要素。移動先の各ページに `id` を付け、それに対応する `href="#id"`、ページ数表示の `data-peellib-status`、音の切り替えの `data-peellib-sound` チェックボックスを同期する。既定は未指定。 |
+| `controls` | 表示する標準操作の配列、または既存要素を接続する対応表。HTMLの操作名は `previous`、`next`、`pageStatus`。既定は未指定。 |
+| `buttonTurn` | `"immediate"` で前後ボタンによる移動を即時表示する。既定はめくり演出。 |
 | `backing` | `mode` は `none`（透けなし）、`front`（表が透ける）、`next`（次の面が透ける）、`custom`（専用の裏面）。`color`、`image`、`textColor`、`content` で調整する。`content` の要素は文字と最大8枚の画像へ変換する。 |
 | `showThrough` / `backing.opacity` | 透けの濃さ（0〜1）。`backing.opacity` が優先。モード未指定時は、透けが正の値なら `front`、0なら `none`。 |
 | `shadows` | `castShadow`、`selfShadow`、`contactShadow` を個別に設定。`false` または `{ opacity, width }`。接触影は `height` も指定できる。既定は3種類とも有効。 |
@@ -260,6 +295,7 @@ if (reader) showPageNumber(reader.index);
 
 ## 変更履歴
 
+- **0.4.0** — HTMLの前後ボタンとページ番号の接続、PDF用の追加機能と見本PDFを追加。
 - **0.3.1** — npm向けの配布設定と導入手順を追加。
 - **0.3.0** — フック、完了音、現在位置と総ページ数を追加。Pagesに当選・新商品・クイズの発表デモを追加。ライブラリをMITに変更。
 - **0.2.0** — 折り目と返しの角を、それぞれ複数指定できるように変更。

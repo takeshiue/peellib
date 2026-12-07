@@ -84,6 +84,39 @@ function showPageNumber(index) {
 if (reader) showPageNumber(reader.index);
 ```
 
+## Example 4: Previous, page number, and next
+
+```js
+Peellib.mount(document.querySelector("#book"), {
+  controls: ["previous", "pageStatus", "next"],
+});
+```
+
+Pass an array to choose generated controls or an object such as `{ previous: "#back", next: "#next", pageStatus: "#position" }` to bind your own elements. Use HTML and CSS to control their layout and appearance.
+
+## Turn PDF pages
+
+```html
+<link rel="stylesheet" href="src/peellib.css">
+<link rel="stylesheet" href="src/peellib-pdf.css">
+<div id="catalog"></div>
+<script src="src/peellib.js"></script>
+<script src="src/peellib-pdf.js"></script>
+<script>
+  PeellibPdf.mount("#catalog", {
+    source: "./catalog.pdf",
+    pdfjsBaseUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/",
+  });
+</script>
+```
+
+- Your application provides and updates PDF.js. This add-on was tested with **6.5.438**. Pin the CDN version, or host the matching `build/`, `cmaps/`, `standard_fonts/`, `wasm/`, and `iccs/` directories from `pdfjs-dist`. [PDF.js setup](https://mozilla.github.io/pdf.js/getting_started/)
+- Default controls are `fitPage`, `fitWidth`, `zoomIn`, `zoomOut`, `previous`, `pageStatus`, and `next`. Pass an array to choose controls, an object to bind your own, or an empty array to omit the generated controls. Set `numberedShortcuts: true` for the number keys.
+- Set `sound: true` to play the paper cues. For a sound switch, pass a `navigation` element containing a `data-peellib-sound` checkbox.
+- `viewer.ready` resolves to a boolean for PDF initialization. Use `viewer.load(file)` to open a selected PDF and `viewer.destroy()` to clean up. Serve the URL-based example over HTTP(S).
+
+[PDF demo HTML](site/pdf-peel.html) · [Alder Bay sample PDF](site/pdf-peel-sample.pdf). The ten-page English guide includes original text and illustrations and carries its MIT license inside the PDF.
+
 ## API reference
 
 ### Initialization and controller
@@ -260,6 +293,7 @@ Mounting requires JavaScript, Pointer Events, `AbortController`, CSS `clip-path:
 
 ## Changelog
 
+- **0.4.0** — Added previous/next controls and page status bindings for HTML, plus the PDF add-on and sample.
 - **0.3.1** — Added npm packaging and installation instructions.
 - **0.3.0** — Added turn hooks, completion sounds, current page index, and page count. Added lottery, product, and quiz reveals to the Pages demos. Changed the library license to MIT.
 - **0.2.0** — Added multiple forward and return corners.

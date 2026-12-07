@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>風待ち通信｜週刊漫画誌の試作</title>
+  <link rel="stylesheet" href="../src/peellib.css">
+  <link rel="stylesheet" href="peel-backing.css">
+  <link rel="stylesheet" href="weekly-manga.css">
+  <link rel="preload" as="image" href="weekly-manga-art.png">
+  <script src="../src/peellib.js" defer></script>
+  <script src="weekly-manga.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>風待ち通信</h1>
+      <label class="peel-backing-control">めくった紙の裏
+        <select id="paper-backing">
+          <option value="none">透けなし</option>
+          <option value="front">表面が透ける</option>
+          <option value="next">次のページが透ける</option>
+          <option value="fiber">繊維の裏面</option>
+        </select>
+      </label>
+      <label class="sound"><input type="checkbox" id="sound" data-peellib-sound> 紙の音</label>
+    </header>
+    <p id="directions">左下の角を右へドラッグ。途中で引き戻すと、紙が元に戻ります。</p>
+    <div class="reading-area">
+      <div id="magazine" class="magazine" aria-label="右綴じの見開き" hidden>
+        <div id="right-page" class="paper right"></div>
+        <div id="left-page" class="paper left"></div>
+        <div id="cast-shadow" class="cast-shadow" aria-hidden="true" hidden></div>
+        <div id="sheet" class="sheet" aria-hidden="true" hidden></div>
+        <button class="corner forward" id="forward" type="button" aria-label="左下の角をめくる"></button>
+        <button class="corner backward" id="backward" type="button" aria-label="右下の角をめくって戻る" hidden></button>
+      </div>
+      <div id="single-page" class="single-page" aria-label="漫画のページ"></div>
+    </div>
+    <nav aria-label="ページ移動">
+      <button type="button" id="next">← 次へ</button>
+      <output id="page-position" aria-live="polite">表紙</output>
+      <button type="button" id="previous" disabled>前へ →</button>
+    </nav>
+    <noscript><p>雑誌をめくるには JavaScript を有効にしてください。</p></noscript>
+  </main>
+</body>
+</html>

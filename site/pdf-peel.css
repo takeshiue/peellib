@@ -1,0 +1,61 @@
+.pdf-feature {
+  display: grid;
+  grid-template: "intro reader" auto "options reader" 1fr / minmax(240px, .67fr) minmax(0, 1.33fr);
+  align-items: start;
+  gap: 28px clamp(26px, 5vw, 64px);
+  padding-block: clamp(26px, 4vw, 48px);
+}
+.pdf-intro { grid-area: intro; padding-top: clamp(8px, 3vw, 40px); }
+.pdf-intro h1 { font-size: clamp(34px, 3.9vw, 58px); }
+.pdf-intro .lead { margin-top: 16px; }
+.pdf-reader { grid-area: reader; }
+.pdf-reader .demo-header { margin-bottom: 5px; }
+.pdf-options {
+  grid-area: options;
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  min-width: 0;
+  padding-block: 16px;
+  border-top: 1px solid #dce1eb;
+}
+.pdf-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pdf-actions :is(button, .file-picker) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: 1px solid #cbd4e6;
+  color: #24324a;
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.pdf-actions .file-picker { background: #253ad7; border-color: #253ad7; color: #fff; font-weight: 650; }
+.file-picker input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.file-picker:focus-within, .pdf-actions button:focus-visible {
+  outline: 2px solid #233ce9;
+  outline-offset: 3px;
+}
+.pdf-sound { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.pdf-sound input { accent-color: #253ad7; }
+.pdf-feature .peellib-pdf {
+  --peellib-pdf-height: clamp(210px, calc(100svh - 285px), 850px);
+  --peellib-control-background: #fff;
+  --peellib-control-border: #cbd4e6;
+  --peellib-control-active-color: #253ad7;
+  --peellib-control-active-background: #e9eeff;
+}
+.pdf-reader button.peellib-control { font-size: 13px; }
+.peellib-pdf-zoom-level { font-size: 13px; color: #414f63; }
+footer { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+
+@media (max-width: 840px) {
+  .pdf-feature { grid-template: "intro" "reader" "options" / minmax(0, 1fr); gap: 18px; }
+  .pdf-intro { padding-top: 0; }
+  .pdf-intro h1 br { display: none; }
+  .pdf-feature .peellib-pdf { --peellib-pdf-height: clamp(205px, calc(100svh - 430px), 850px); }
+}

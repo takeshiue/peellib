@@ -1,0 +1,215 @@
+:root {
+  color-scheme: light;
+  color: #ede4d2;
+  background: #222422;
+  font-family: "Yu Gothic UI", "Hiragino Sans", sans-serif;
+  --paper: #e9e1ca;
+  --ink: #25231e;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none; }
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: radial-gradient(ellipse at 50% 28%, #4b4a40, #292a27 68%, #20211f);
+}
+main { max-width: 980px; margin-inline: auto; padding: 20px 20px 24px; }
+header, nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+header { flex-wrap: wrap; border-bottom: 1px solid #aaa08966; padding-bottom: 10px; }
+h1 { font-size: 21px; letter-spacing: .12em; margin: 0; }
+.sound { white-space: nowrap; font-size: 14px; }
+.sound input { accent-color: #c25946; }
+#directions { text-align: center; color: #ddd2bd; font-size: 13px; margin: 15px 0 18px; }
+.reading-area { margin-inline: auto; }
+
+.magazine {
+  position: relative;
+  margin-inline: auto;
+  width: min(100%, 870px, calc((100svh - 180px) * 1.394));
+  aspect-ratio: 1.394;
+  perspective: 3100px;
+  translate: var(--book-offset, 0) 0;
+  container-type: inline-size;
+  user-select: none;
+  --title-size: 6.1cqw;
+}
+
+.paper {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: var(--paper);
+  box-shadow: 0 13px 26px #0007;
+}
+.paper.left { left: 0; }
+.paper.right { right: 0; }
+.paper::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 2px calc(-1 * var(--stack, 3px)) -5px;
+  background: repeating-linear-gradient(180deg, #8c826a 0 1px, #d8cfb7 1px 2px);
+  border: 1px solid #8a7f66;
+}
+.paper.right::before { left: 0; }
+.paper.left::before { right: 0; }
+.paper::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to left, #281d1670, #29211716 4%, transparent 14%);
+}
+.paper.right::after { transform: scaleX(-1); }
+.paper[data-cover]::after { background: linear-gradient(to left, #201a2344, transparent 8%); }
+
+.page-art {
+  position: relative;
+  height: 100%;
+  isolation: isolate;
+  background: var(--paper);
+  overflow: hidden;
+  color: var(--ink);
+}
+.artwork {
+  position: absolute;
+  inset: 2.8% 3.1% 4.2%;
+  overflow: hidden;
+  background: #fff;
+}
+.artwork img {
+  position: absolute;
+  max-width: none;
+  width: 300%;
+  height: 200%;
+  left: var(--art-x);
+  top: var(--art-y);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.artwork img[data-page-crop] { inset: 0; width: 100%; height: 100%; }
+.page-art:not(.cover) .artwork { background: #f4ecd7; }
+.page-art:not(.cover) .artwork img { filter: grayscale(1) contrast(1.07); }
+.page-art.cover .artwork { inset: 0; }
+.cover-title {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 12% 5% 5%;
+  color: #fff9ec;
+  background: linear-gradient(transparent, #141415e8 52%, #191817);
+}
+.cover-title span { display: block; font-size: calc(var(--title-size) * .25); letter-spacing: .21em; }
+.cover-title strong {
+  display: block;
+  font: 900 var(--title-size)/1.08 "Yu Mincho", "Hiragino Mincho ProN", serif;
+  letter-spacing: -.085em;
+  white-space: nowrap;
+}
+.folio {
+  position: absolute;
+  bottom: .8%;
+  inset-inline: 5%;
+  text-align: center;
+  font: 10px/1 Georgia, serif;
+}
+.cast-shadow {
+  position: absolute;
+  z-index: 1;
+  inset-block: 1% 0;
+  width: 55%;
+  background: linear-gradient(90deg, transparent, #2a211b88 49%, #2a211b66 53%, transparent);
+  filter: blur(9px);
+  pointer-events: none;
+}
+.sheet {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.strip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transform-style: preserve-3d;
+}
+.strip-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--paper);
+  backface-visibility: hidden;
+}
+.strip-face.reverse { transform: rotateY(180deg); }
+.strip-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #35291c;
+  opacity: var(--shade, 0);
+}
+.strip-face .page-art { position: absolute; top: 0; }
+.strip-face .imprint { opacity: .3; mix-blend-mode: multiply; }
+[data-paper-backing="fiber"] .strip-face.reverse { background: #e8d9b9; }
+[data-paper-backing="fiber"] .strip-face.reverse > .page-art { visibility: hidden; }
+.corner {
+  position: absolute;
+  z-index: 3;
+  bottom: 0;
+  width: 61px;
+  height: 61px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #42392a;
+  touch-action: none;
+  cursor: grab;
+}
+.corner:active { cursor: grabbing; }
+.corner.forward { left: 0; }
+.corner.backward { right: 0; }
+.corner::before {
+  content: "";
+  position: absolute;
+  inset: auto auto 0 0;
+  width: 37px;
+  height: 33px;
+  clip-path: polygon(0 0, 0 100%, 100% 100%, 58% 67%, 21% 29%);
+  background: linear-gradient(35deg, #675540, #f3ead6 51%, #b3a086);
+}
+.corner.backward::before { inset: auto 0 0 auto; transform: scaleX(-1); }
+.magazine[data-turning] .corner::before { visibility: hidden; }
+.corner:focus-visible { outline: 3px solid #d8755a; outline-offset: -3px; }
+
+.single-page {
+  width: 100%;
+  max-width: 500px;
+  margin-inline: auto;
+  container-type: inline-size;
+  box-shadow: 0 9px 22px #0009, 3px 5px 0 #b4a68b;
+  --title-size: 12.2cqw;
+  --peellib-paper: var(--paper);
+}
+.single-page .page-art { aspect-ratio: .697; }
+.single-page.peellib-mounted .page-art { width: 100%; }
+nav { width: min(100%, 440px); margin: 18px auto 0; }
+nav button {
+  min-height: 42px;
+  min-width: 86px;
+  padding: 5px 12px;
+  color: inherit;
+  background: #363630;
+  border: 1px solid #b7aa8f80;
+  border-radius: 5px;
+  cursor: pointer;
+}
+nav button:disabled { opacity: .45; cursor: default; }
+nav output { text-align: center; font-size: 13px; }
+@media (max-width: 679px) {
+  main { padding: 14px 14px 20px; }
+  #directions { margin: 12px 0; }
+  .single-page { width: min(100%, max(275px, calc((100svh - 180px) * .697))); }
+}
