@@ -4,7 +4,15 @@
 
 Peellib is a browser JavaScript library that reveals another image or HTML panel by peeling a corner. [Live demos](https://takeshiue.github.io/peellib/docs/pages-preview-en.html)
 
-[Minimal setup](#example-1-minimal-setup) · [Configuration examples](#example-2-set-the-turn-time-and-sounds) · [API reference](#api-reference) · [Hooks](#hooks) · [Browsers](#browsers) · [Changelog](#changelog)
+[Installation](#installation) · [Minimal setup](#example-1-minimal-setup) · [Configuration examples](#example-2-set-the-turn-time-and-sounds) · [API reference](#api-reference) · [Hooks](#hooks) · [Browsers](#browsers) · [Changelog](#changelog)
+
+## Installation
+
+Run this command in your project directory. [View the package on npm](https://www.npmjs.com/package/peellib)
+
+```sh
+npm install peellib
+```
 
 ## Scope
 
@@ -18,7 +26,7 @@ The folded back can show a projection of text and images. It does not preserve a
 
 ## Example 1 Minimal setup
 
-Run `npm install peellib` to get the package. To try the example below, place `node_modules/peellib/src/` or the repository's `src/` next to your HTML file. Open the file in a browser and peel the top-right corner. The package provides CSS and a classic browser script.
+To try the example below, place `node_modules/peellib/src/` or the repository's `src/` next to your HTML file. Open the file in a browser and peel the top-right corner. The package provides CSS and a classic browser script.
 
 ```html
 <link rel="stylesheet" href="src/peellib.css">

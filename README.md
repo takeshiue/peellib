@@ -4,7 +4,15 @@
 
 Peellibは、画像やHTMLの一部を、紙の角をつかんでめくるように切り替えるブラウザー向けJavaScriptライブラリです。[動作デモ](https://takeshiue.github.io/peellib/docs/pages-preview.html)
 
-[最小構成](#サンプル1-最小構成)　[設定のサンプル](#サンプル2-時間と音を指定する)　[API](#apiリファレンス)　[フック](#フック)　[対応ブラウザー](#対応ブラウザー)　[変更履歴](#変更履歴)
+[インストール](#インストール)　[最小構成](#サンプル1-最小構成)　[設定のサンプル](#サンプル2-時間と音を指定する)　[API](#apiリファレンス)　[フック](#フック)　[対応ブラウザー](#対応ブラウザー)　[変更履歴](#変更履歴)
+
+## インストール
+
+プロジェクトのディレクトリで次のコマンドを実行します。[npmでパッケージを見る](https://www.npmjs.com/package/peellib)
+
+```sh
+npm install peellib
+```
 
 ## 対応範囲
 
@@ -18,7 +26,7 @@ Peellibは、画像やHTMLの一部を、紙の角をつかんでめくるよう
 
 ## サンプル1 最小構成
 
-`npm install peellib` で取得できます。下のHTMLを試すには、`node_modules/peellib/src/` またはリポジトリの `src/` をHTMLと同じ階層に置きます。ブラウザーで開き、右上の角からめくります。配布形式はブラウザーで読み込むCSSと通常の `<script>` です。
+下のHTMLを試すには、`node_modules/peellib/src/` またはリポジトリの `src/` をHTMLと同じ階層に置きます。ブラウザーで開き、右上の角からめくります。配布形式はブラウザーで読み込むCSSと通常の `<script>` です。
 
 ```html
 <link rel="stylesheet" href="src/peellib.css">
