@@ -1,0 +1,49 @@
+name: Publish demo
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Stage demo files
+        run: |
+          mkdir _site
+          mkdir -p _site/docs _site/src/audio
+          cp index.html LICENSE _site/
+          cp docs/pages-preview{,-en}.html docs/pages-preview.css _site/docs/
+          cp docs/dining-pages-demo{,-en}.html docs/dining-pages.css _site/docs/
+          cp docs/walk-pages-demo{,-en}.html docs/walk-pages.css _site/docs/
+          for directory in pages-architecture pages-mini dining-pages; do
+            mkdir -p "_site/docs/$directory"
+            cp "docs/$directory/"*.webp "_site/docs/$directory/"
+          done
+          cp src/peellib.{js,css} _site/src/
+          cp src/audio/paper-{lift,laydown}.wav _site/src/audio/
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - name: Publish the site
+        id: deployment
+        uses: actions/deploy-pages@v4
