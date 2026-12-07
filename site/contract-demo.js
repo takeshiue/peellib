@@ -6,6 +6,6 @@ window.Peellib?.mount(contract, {
   edgeColor: "#9a8f7d",
   orime: { corners: ["top-right", "bottom-right"], size: "18%", durationMs: 560, settleMs: 320, label: english ? "Peel" : "めくる" },
   kaeshi: { corner: "auto", size: "18%", durationMs: 460, settleMs: 280, label: english ? "Back" : "貼り戻す" },
-  backing: { mode: "next", opacity: .28, color: "#eeebe3" },
+  backing: { mode: "next", opacity: .5, color: "#eeebe3" },
   navigation: document.querySelector("#contract-nav"),
 });
