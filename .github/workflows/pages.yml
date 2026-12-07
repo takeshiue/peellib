@@ -36,7 +36,7 @@ jobs:
           cp site/dining-pages-demo{,-en}.html site/dining-pages.css _site/docs/
           cp site/walk-pages-demo{,-en}.html site/walk-pages.css _site/docs/
           cp site/lost-and-found-manga.html _site/docs/
-          cp site/contract-demo{,-en}.html site/contract-demo.{css,js} site/contract-paper-turn.wav _site/docs/
+          cp site/contract-demo{,-en}.html site/contract-demo.{css,js} site/contract-paper-turn.wav site/windows-animation-effects.webp _site/docs/
           for directory in pages-architecture pages-mini dining-pages lost-and-found-manga; do
             mkdir -p "_site/docs/$directory"
             cp "site/$directory/"*.webp "_site/docs/$directory/"

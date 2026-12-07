@@ -32,6 +32,10 @@ main {
 .intro .demo-note { font-size: .875rem; }
 
 .paperbox { grid-column: 1; grid-row: 1; }
+.motion-help { grid-column: 1 / -1; border-top: 1px solid #dce1eb; padding-top: 22px; }
+.motion-help h2 { margin: 0; font-size: 1.25rem; }
+.motion-help p { margin: 8px 0 14px; color: #414f63; }
+.motion-help img { display: block; width: min(100%, 720px); height: auto; border: 1px solid #dce1eb; }
 #contract {
   --peellib-paper: #fff;
   color: #18202e;

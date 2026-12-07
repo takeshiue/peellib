@@ -25,7 +25,6 @@
       <div>
         <h1 id="hero-title">HTMLを、<br>紙のようにめくる。</h1>
         <p class="lead">peellibは、写真や文章、表を載せたHTMLにめくり操作を加えるJavaScriptライブラリです。角をつかんでめくり、反対側の角から貼り戻せます。</p>
-        <a class="cta" href="#demo">デモを試す <span aria-hidden="true">↘</span></a>
       </div>
       <figure class="demo" id="demo">
         <figcaption class="demo-header">
@@ -42,12 +41,11 @@
           <a href="#street">街並み</a><a href="#exterior">外観</a><a href="#structure">骨組み</a><a href="#site">更地</a>
           <span id="sequence-status" data-peellib-status aria-live="polite"></span>
         </nav>
-        <p class="credit">架空のギャラリーを描いた生成画像</p>
       </figure>
     </section>
     <section class="section setup" id="start" aria-labelledby="start-title">
       <div>
-        <h2 id="start-title">初期化は1行</h2>
+        <h2 id="start-title">コードは1行</h2>
         <p>CSSとJavaScriptを読み込み、一枚ずつのHTMLに <code>data-peellib-page</code> を付けます。親要素を <code>Peellib.mount()</code> に渡すと、めくりと貼り戻しが使えます。</p>
         <ul class="api">
           <li><code>mount(element, options)</code> で初期化</li>
@@ -69,7 +67,7 @@
 <span class="tag">&lt;/script&gt;</span></code></pre>
     </section>
     <section class="section" id="options" aria-labelledby="options-title">
-      <h2 id="options-title">変えられる設定</h2>
+      <h2 id="options-title">主な設定項目</h2>
       <p>標準設定から始め、必要な項目を <code>mount()</code> の第2引数で指定できます。</p>
       <table class="table">
         <thead><tr><th scope="col">設定</th><th scope="col">変えられること</th></tr></thead>
