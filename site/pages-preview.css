@@ -17,6 +17,8 @@ h1 { font-size: clamp(37px, 4.25vw, 68px); font-weight: 790; letter-spacing: -.0
 .demo-header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 10px; }
 .demo-header h2 { font-size: 15px; letter-spacing: -.02em; }
 .demo-header p { font-size: 12px; color: #455269; }
+.demo-instructions { margin-inline-start: auto; text-align: end; font-size: 13px; }
+.demo-instructions a { display: inline-block; margin-top: 3px; }
 #architecture { --back-color: #e3e9f2; background: #e3e9f2; box-shadow: 0 12px 25px #23325726; }
 #architecture img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
 .sequence { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 0; align-items: stretch; margin-top: 14px; border-block-end: 1px solid #dce1eb; }
@@ -24,11 +26,29 @@ h1 { font-size: clamp(37px, 4.25vw, 68px); font-weight: 790; letter-spacing: -.0
 .sequence a[aria-current="page"] { box-shadow: inset 0 -2px #253ad7; color: #253ad7; font-weight: 730; }
 .sequence a:hover { color: #253ad7; }
 #sequence-status { align-self: center; padding-inline: 11px 2px; color: #475672; font: 12px ui-monospace, monospace; white-space: nowrap; }
-.demo-help { margin-top: 8px; font-size: 13px; }
-.motion-guide { padding-block: 36px 44px; }
-.motion-guide h1 { font-size: clamp(28px, 4vw, 42px); letter-spacing: -.035em; }
-.motion-guide p { max-width: 65ch; margin-block: 18px; color: #414f63; }
-.motion-guide img { display: block; width: min(100%, 720px); height: auto; border: 1px solid #dce1eb; }
+.motion-page .frame { max-width: 1040px; }
+.motion-guide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 64px);
+  padding-block: clamp(32px, 6vw, 76px);
+}
+.motion-guide h1 { font-size: clamp(30px, 3.2vw, 40px); letter-spacing: -.035em; text-wrap: pretty; }
+.motion-copy { font-size: 18px; }
+.motion-copy p { margin-top: 18px; color: #414f63; }
+.motion-copy ol { margin: 18px 0 0; padding-inline-start: 1.4em; }
+.motion-copy li + li { margin-top: 6px; }
+.motion-screenshot { position: relative; width: 100%; max-width: 520px; }
+.motion-screenshot img { display: block; width: 100%; height: auto; border: 1px solid #dce1eb; border-radius: 6px; }
+.motion-screenshot::after {
+  position: absolute;
+  inset: 48.2% 1.2% 38.7% 40.7%;
+  border: 1.5px solid #a53e3c;
+  border-radius: 5px;
+  pointer-events: none;
+  content: "";
+}
 .section { border-top: 1px solid #dce1eb; padding: 48px 0 52px; }
 .section h2 { font-size: clamp(26px, 3.5vw, 39px); line-height: 1.22; letter-spacing: -.05em; }
 .section > p { margin-top: 12px; color: #414f63; max-width: 70ch; }
@@ -70,6 +90,7 @@ code { font-family: ui-monospace, Consolas, monospace; }
 }
 footer { padding: 16px 0 27px; border-top: 1px solid #dce1eb; font-size: 13px; color: #414f63; }
 @media (max-width: 840px) {
+  .motion-guide { grid-template-columns: 1fr; }
   .examples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .frame { width: min(100% - 36px, 680px); }
   .hero, .setup { grid-template-columns: 1fr; }
