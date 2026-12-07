@@ -3,41 +3,139 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>裏を確かめる契約書 | peellib</title>
+  <title>重要書類の表現方法として | peellib</title>
   <link rel="stylesheet" href="../src/peellib.css">
   <link rel="stylesheet" href="contract-demo.css">
 </head>
 <body>
-  <header>
+  <header class="site-nav">
     <a href="pages-preview.html#examples">← デモ一覧</a>
     <a href="contract-demo-en.html" lang="en" hreflang="en">English</a>
   </header>
   <main>
-    <h1>裏を確かめる契約書</h1>
-    <p>右の角をめくって署名欄へ。左の角で契約内容を見返せます。</p>
-    <p class="demo-note">体験用の見本です。署名はこの画面だけに表示されます。</p>
-    <nav id="contract-nav" aria-label="契約書の面">
-      <a href="#terms">表面</a>
-      <a href="#signature">裏面</a>
-      <span data-peellib-status aria-live="polite"></span>
-    </nav>
-    <div id="contract" data-fold-label="署名欄">
-      <article id="terms" data-peellib-page>
-        <h2>イラスト制作の取り決め</h2>
-        <dl>
-          <dt>依頼内容</dt><dd>イベント告知用のイラスト1点</dd>
-          <dt>納品形式</dt><dd>PNG画像と編集用データ</dd>
-          <dt>用途</dt><dd>告知ページと会場の案内</dd>
-        </dl>
-        <p>内容を確認したら、角をめくって裏面へ進んでください。</p>
-      </article>
-      <article id="signature" data-peellib-page>
-        <h2>裏面の確認と署名</h2>
-        <p>イラストは、イベントの告知ページと会場の案内に使用します。別の用途に使うときは、制作者に相談します。</p>
-        <button id="sign" type="button" disabled data-signed-label="署名を入れました">サンプル署名を入れる</button>
-        <p id="signature-mark" role="status"></p>
-        <template id="signature-text">サンプル署名　見本 太郎</template>
-      </article>
+    <div class="intro">
+      <h1>重要書類の表現方法として</h1>
+      <p>電子契約の画面に、紙の書面を取り交わすときのような感覚を。署名済みの契約書を一枚の書面として見せ、角をめくると、その裏に署名や手続きの記録が現れます。紙を扱うような動きを通じて、正式な取り交わしであることを視覚的に伝えるデモです。</p>
+      <p class="hint">右上か右下の角をつかんでめくってください。</p>
+      <p class="demo-note">会社名、人名、認証局名、記録はすべて架空です。署名の検証結果も表示例です。</p>
+    </div>
+    <div class="paperbox">
+      <div id="contract" data-fold-label="電子署名付き · KC-2026-0418">
+        <article id="terms" data-peellib-page>
+          <div class="sheet">
+            <h2>業務委託契約書</h2>
+            <div class="meta"><span>契約番号 KC-2026-0418</span><time datetime="2026-12-01">2026年12月1日</time></div>
+            <p>株式会社みなと製作所（以下「甲」）と合同会社あさぎデザイン（以下「乙」）は、次のとおり業務委託契約を締結する。</p>
+            <div class="clauses">
+              <div>
+                <h3>第1条　業務</h3>
+                <p>乙は甲の製品サイトの設計と制作を行う。</p>
+              </div>
+              <div>
+                <h3>第2条　期間</h3>
+                <p>2027年1月6日から2027年3月31日まで。</p>
+              </div>
+              <div>
+                <h3>第3条　報酬</h3>
+                <p>金500,000円（税別）。納品の翌月末に支払う。</p>
+              </div>
+              <div>
+                <h3>第4条　権利</h3>
+                <p>成果物の著作権は、報酬の支払いをもって甲に移る。</p>
+              </div>
+              <div>
+                <h3>第5条　秘密保持</h3>
+                <p>両者は業務で知った情報を第三者に開示しない。</p>
+              </div>
+            </div>
+            <div class="parties">
+              <section>
+                <div>
+                  <h3>甲　株式会社みなと製作所</h3>
+                  <p>代表取締役　港 一郎</p>
+                </div>
+                <span class="seal">電子<br>署名</span>
+              </section>
+              <section>
+                <div>
+                  <h3>乙　合同会社あさぎデザイン</h3>
+                  <p>代表社員　浅葱 真帆</p>
+                </div>
+                <span class="seal">電子<br>署名</span>
+              </section>
+            </div>
+          </div>
+        </article>
+        <article id="verification" data-peellib-page>
+          <div class="sheet">
+            <h2>署名の検証</h2>
+            <div class="meta"><span>契約番号 KC-2026-0418</span><time datetime="2026-12-07">検証日 2026年12月7日</time></div>
+            <p><span class="badge valid">✓ すべての署名が有効です</span></p>
+            <section class="detail-box">
+              <h3>甲の署名</h3>
+              <dl class="details">
+                <dt>署名者</dt><dd>港 一郎（株式会社みなと製作所）</dd>
+                <dt>証明書</dt><dd>Example Trust CA が発行・有効期限内</dd>
+                <dt>署名時刻</dt><dd><time datetime="2026-12-01T10:42:07+09:00">2026-12-01 10:42:07 JST</time></dd>
+              </dl>
+            </section>
+            <section class="detail-box">
+              <h3>乙の署名</h3>
+              <dl class="details">
+                <dt>署名者</dt><dd>浅葱 真帆（合同会社あさぎデザイン）</dd>
+                <dt>証明書</dt><dd>Example Trust CA が発行・有効期限内</dd>
+                <dt>署名時刻</dt><dd><time datetime="2026-12-01T15:18:33+09:00">2026-12-01 15:18:33 JST</time></dd>
+              </dl>
+            </section>
+            <dl class="details">
+              <dt>タイムスタンプ</dt><dd><time datetime="2026-12-01T15:18:35+09:00">2026-12-01 15:18:35 JST</time></dd>
+              <dt>文書ハッシュ</dt><dd><code>SHA-256 7f3a…c91e</code> 署名時と一致</dd>
+            </dl>
+            <p class="sheet-footer">次の面に操作の記録があります</p>
+          </div>
+        </article>
+        <article id="activity" data-peellib-page>
+          <div class="sheet">
+            <h2>操作の記録</h2>
+            <div class="meta"><span>監査証跡</span><span>7件</span></div>
+            <ol class="trail">
+              <li><time datetime="2026-12-01T09:58+09:00">12/01 09:58 JST</time>甲の担当者が契約書をアップロード</li>
+              <li><time datetime="2026-12-01T10:03+09:00">12/01 10:03 JST</time>甲から乙へ署名依頼を送信</li>
+              <li><time datetime="2026-12-01T10:42+09:00">12/01 10:42 JST</time>甲の代表者が署名</li>
+              <li><time datetime="2026-12-01T14:51+09:00">12/01 14:51 JST</time>乙の代表社員が契約書を閲覧</li>
+              <li><time datetime="2026-12-01T15:18+09:00">12/01 15:18 JST</time>乙の代表社員が署名</li>
+              <li><time datetime="2026-12-01T15:18+09:00">12/01 15:18 JST</time>タイムスタンプを付与し、締結完了</li>
+              <li><time datetime="2026-12-07T13:20+09:00">12/07 13:20 JST</time>甲の法務部が署名を検証</li>
+            </ol>
+            <p class="sheet-footer">最後の面は署名後に書き換えた場合の例です</p>
+          </div>
+        </article>
+        <article id="tampering" data-peellib-page>
+          <div class="sheet">
+            <h2>書き換えた場合</h2>
+            <div class="meta"><span>改ざん検知の例</span><time datetime="2026-12-07">検証日 2026年12月7日</time></div>
+            <p><span class="badge invalid">✕ 署名後に文書が変更されています</span></p>
+            <section class="detail-box">
+              <h3>変更された箇所</h3>
+              <p>第3条　報酬　金<del>500,000</del> → <ins>800,000</ins>円（税別）</p>
+            </section>
+            <dl class="details">
+              <dt>署名時のハッシュ</dt><dd><code>7f3a…c91e</code></dd>
+              <dt>現在のハッシュ</dt><dd><code>b20d…4a07</code> 不一致</dd>
+            </dl>
+            <p>報酬を書き換えたため、現在の文書ハッシュが署名時の値と異なります。この例では、甲乙どちらの署名も検証に失敗します。</p>
+            <p class="sheet-footer">左の角で一枚ずつ貼り戻せます。</p>
+          </div>
+        </article>
+      </div>
+      <nav id="contract-nav" aria-label="契約書のページ">
+        <a href="#terms">契約書</a>
+        <a href="#verification">署名の検証</a>
+        <a href="#activity">操作の記録</a>
+        <a href="#tampering">書き換えた場合</a>
+        <label><input type="checkbox" data-peellib-sound checked> 音</label>
+        <span data-peellib-status aria-live="polite"></span>
+      </nav>
     </div>
   </main>
   <script src="../src/peellib.js"></script>

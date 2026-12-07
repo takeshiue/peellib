@@ -3,41 +3,139 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Turn Over to Sign | peellib</title>
+  <title>Presenting Important Documents | peellib</title>
   <link rel="stylesheet" href="../src/peellib.css">
   <link rel="stylesheet" href="contract-demo.css">
 </head>
 <body>
-  <header>
+  <header class="site-nav">
     <a href="pages-preview-en.html#examples">← Back to demos</a>
     <a href="contract-demo.html" lang="ja" hreflang="ja">日本語</a>
   </header>
   <main>
-    <h1>Turn Over to Sign</h1>
-    <p>Turn a right corner to see the signature panel. Use a left corner to review the terms.</p>
-    <p class="demo-note">This is a demo. The sample signature appears only on this screen.</p>
-    <nav id="contract-nav" aria-label="Agreement pages">
-      <a href="#terms">Front</a>
-      <a href="#signature">Back</a>
-      <span data-peellib-status aria-live="polite"></span>
-    </nav>
-    <div id="contract" data-fold-label="Signature panel">
-      <article id="terms" data-peellib-page>
-        <h2>Illustration agreement</h2>
-        <dl>
-          <dt>Scope</dt><dd>One illustration for an event announcement</dd>
-          <dt>Delivery</dt><dd>A PNG image and an editable file</dd>
-          <dt>Use</dt><dd>The event page and signs at the venue</dd>
-        </dl>
-        <p>Review the terms, then turn the corner to see the back.</p>
-      </article>
-      <article id="signature" data-peellib-page>
-        <h2>Review and sign</h2>
-        <p>The illustration is for the event page and signs at the venue. The client will check with the illustrator before using it elsewhere.</p>
-        <button id="sign" type="button" disabled data-signed-label="Sample signed">Add a sample signature</button>
-        <p id="signature-mark" role="status"></p>
-        <template id="signature-text">Sample signature · Alex Example</template>
-      </article>
+    <div class="intro">
+      <h1>Presenting Important Documents</h1>
+      <p>Bring the feel of exchanging a paper agreement to the screen. The demo presents a signed agreement as a sheet of paper. Turn a corner to reveal signature details and a record of the signing process. The familiar motion of handling paper helps convey the formality of the exchange.</p>
+      <p class="hint">Grab the top-right or bottom-right corner to turn the page.</p>
+      <p class="demo-note">Names, certificate authority and records are fictional. Verification results are illustrative.</p>
+    </div>
+    <div class="paperbox">
+      <div id="contract" data-fold-label="Electronically signed · KC-2026-0418">
+        <article id="terms" data-peellib-page>
+          <div class="sheet">
+            <h2>Service Agreement</h2>
+            <div class="meta"><span>Agreement No. KC-2026-0418</span><time datetime="2026-12-01">1 December 2026</time></div>
+            <p>Minato Manufacturing Co. (the Client) and Asagi Design LLC (the Contractor) agree to the following terms.</p>
+            <div class="clauses">
+              <div>
+                <h3>Article 1. Scope</h3>
+                <p>The Contractor shall design and build the Client’s product website.</p>
+              </div>
+              <div>
+                <h3>Article 2. Term</h3>
+                <p>From 6 January to 31 March 2027.</p>
+              </div>
+              <div>
+                <h3>Article 3. Fee</h3>
+                <p>JPY 500,000 before tax, payable by the end of the month following delivery.</p>
+              </div>
+              <div>
+                <h3>Article 4. Copyright</h3>
+                <p>Copyright in the deliverables transfers to the Client upon payment in full.</p>
+              </div>
+              <div>
+                <h3>Article 5. Confidentiality</h3>
+                <p>Each party shall keep the other party’s confidential information private.</p>
+              </div>
+            </div>
+            <div class="parties">
+              <section>
+                <div>
+                  <h3>Client · Minato Manufacturing Co.</h3>
+                  <p>Ichiro Minato, President</p>
+                </div>
+                <span class="seal">E-signed</span>
+              </section>
+              <section>
+                <div>
+                  <h3>Contractor · Asagi Design LLC</h3>
+                  <p>Maho Asagi, Managing Member</p>
+                </div>
+                <span class="seal">E-signed</span>
+              </section>
+            </div>
+          </div>
+        </article>
+        <article id="verification" data-peellib-page>
+          <div class="sheet">
+            <h2>Signature Verification</h2>
+            <div class="meta"><span>Agreement No. KC-2026-0418</span><time datetime="2026-12-07">Verified 7 December 2026</time></div>
+            <p><span class="badge valid">✓ Both signatures are valid</span></p>
+            <section class="detail-box">
+              <h3>Client signature</h3>
+              <dl class="details">
+                <dt>Signer</dt><dd>Ichiro Minato (Minato Manufacturing Co.)</dd>
+                <dt>Certificate</dt><dd>Issued by Example Trust CA · within validity period</dd>
+                <dt>Signed at</dt><dd><time datetime="2026-12-01T10:42:07+09:00">1 Dec 2026, 10:42:07 JST</time></dd>
+              </dl>
+            </section>
+            <section class="detail-box">
+              <h3>Contractor signature</h3>
+              <dl class="details">
+                <dt>Signer</dt><dd>Maho Asagi (Asagi Design LLC)</dd>
+                <dt>Certificate</dt><dd>Issued by Example Trust CA · within validity period</dd>
+                <dt>Signed at</dt><dd><time datetime="2026-12-01T15:18:33+09:00">1 Dec 2026, 15:18:33 JST</time></dd>
+              </dl>
+            </section>
+            <dl class="details">
+              <dt>Timestamp</dt><dd><time datetime="2026-12-01T15:18:35+09:00">1 Dec 2026, 15:18:35 JST</time></dd>
+              <dt>Document hash</dt><dd><code>SHA-256 7f3a…c91e</code> Matches the signed copy</dd>
+            </dl>
+            <p class="sheet-footer">Turn the page to see the activity log</p>
+          </div>
+        </article>
+        <article id="activity" data-peellib-page>
+          <div class="sheet">
+            <h2>Activity Log</h2>
+            <div class="meta"><span>Audit trail</span><span>7 entries</span></div>
+            <ol class="trail">
+              <li><time datetime="2026-12-01T09:58+09:00">12/01 09:58 JST</time>The Client uploaded the agreement</li>
+              <li><time datetime="2026-12-01T10:03+09:00">12/01 10:03 JST</time>The Client sent the Contractor a signature request</li>
+              <li><time datetime="2026-12-01T10:42+09:00">12/01 10:42 JST</time>The Client’s representative signed</li>
+              <li><time datetime="2026-12-01T14:51+09:00">12/01 14:51 JST</time>The Contractor’s representative opened the agreement</li>
+              <li><time datetime="2026-12-01T15:18+09:00">12/01 15:18 JST</time>The Contractor’s representative signed</li>
+              <li><time datetime="2026-12-01T15:18+09:00">12/01 15:18 JST</time>Timestamp applied and signing completed</li>
+              <li><time datetime="2026-12-07T13:20+09:00">12/07 13:20 JST</time>The Client’s legal team verified the signatures</li>
+            </ol>
+            <p class="sheet-footer">The final page shows what happens after an edit</p>
+          </div>
+        </article>
+        <article id="tampering" data-peellib-page>
+          <div class="sheet">
+            <h2>After an Edit</h2>
+            <div class="meta"><span>Tamper detection example</span><time datetime="2026-12-07">Verified 7 December 2026</time></div>
+            <p><span class="badge invalid">✕ The agreement was changed after signing</span></p>
+            <section class="detail-box">
+              <h3>Changed clause</h3>
+              <p>Article 3. Fee · JPY <del>500,000</del> → <ins>800,000</ins> before tax</p>
+            </section>
+            <dl class="details">
+              <dt>Hash at signing</dt><dd><code>7f3a…c91e</code></dd>
+              <dt>Current hash</dt><dd><code>b20d…4a07</code> Mismatch</dd>
+            </dl>
+            <p>Editing the fee changes the document hash. In this example, verification fails for both signatures.</p>
+            <p class="sheet-footer">Use a left corner to turn back one page at a time.</p>
+          </div>
+        </article>
+      </div>
+      <nav id="contract-nav" aria-label="Agreement pages">
+        <a href="#terms">Agreement</a>
+        <a href="#verification">Verification</a>
+        <a href="#activity">Activity log</a>
+        <a href="#tampering">After an edit</a>
+        <label><input type="checkbox" data-peellib-sound checked> Sound</label>
+        <span data-peellib-status aria-live="polite"></span>
+      </nav>
     </div>
   </main>
   <script src="../src/peellib.js"></script>
