@@ -539,10 +539,115 @@ async function multipleCorners(browser) {
   console.log("PASS REM-08 distinct corners, validation, keyboard, dragging, circulation, and cleanup");
 }
 
+async function turnHooks(browser) {
+  const { page, errors, requests } = await makePage(browser, { inspectAudio: true });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.evaluate(() => {
+    window.events = [];
+    window.hookErrors = [];
+    stage.addEventListener("peellib:error", event => hookErrors.push(event.detail));
+    const record = (name, info) => events.push({ name, ...info, index: reader.index });
+    window.reader = Peellib.mount(stage, {
+      navigation: nav,
+      orime: { sound: false, completeSound: "open.wav" },
+      kaeshi: { sound: false, completeSound: "close.wav" },
+      onTurnStart: info => record("start", info),
+      onPageChange(info) {
+        record("change", info);
+        if (window.queueMoves) {
+          window.queueMoves = false;
+          reader.goTo(0, { immediate: true });
+          reader.goTo(2, { immediate: true });
+          reader.goTo(50);
+        }
+        info.direction = "back";
+        if (window.failHook) throw new Error("fixture");
+      },
+      onTurnComplete: info => record("complete", info),
+      onTurnCancel: info => record("cancel", info),
+    });
+  });
+  assert.deepEqual(await page.evaluate(() => [reader.index, reader.pageCount, events.length]), [0, 3, 0]);
+
+  await startFold(page);
+  assert.deepEqual(await page.evaluate(() => [reader.index, events[0].name]), [0, "start"]);
+  await endFold(page);
+  assert.deepEqual(await page.evaluate(() => events.splice(0).map(event => [event.name, event.reason])), [
+    ["start", undefined], ["cancel", "threshold"],
+  ]);
+  assert.deepEqual(await page.evaluate(() => playedAudio), []);
+
+  await page.evaluate(() => { window.failHook = true; });
+  await move(page, "orime", 2);
+  assert.deepEqual(await page.evaluate(() => events.splice(0).map(event => [event.name, event.index, event.direction, event.animated])), [
+    ["start", 0, "forward", true], ["change", 1, "forward", true], ["complete", 1, "forward", true],
+  ]);
+  assert.deepEqual(await page.evaluate(() => [playedAudio, hookErrors]), [
+    ["/open.wav"], [{ phase: "hook", hook: "onPageChange" }],
+  ]);
+  await page.evaluate(() => { window.failHook = false; });
+  await move(page, "kaeshi", 1);
+  assert.deepEqual(await page.evaluate(() => playedAudio), ["/open.wav", "/close.wav"]);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.locator("[data-peellib-sound]").uncheck();
+  await page.evaluate(() => { events.length = 0; window.queueMoves = true; });
+  await handle(page, "orime").press("Enter");
+  await chapter(page, 3);
+  assert.deepEqual(await page.evaluate(() => events.splice(0).map(event => [event.name, event.index, event.animated])), [
+    ["start", 0, false], ["change", 1, false], ["complete", 1, false], ["change", 2, false],
+  ]);
+  assert.deepEqual(await page.evaluate(() => playedAudio), ["/open.wav", "/close.wav"]);
+  await page.evaluate(async () => {
+    reader.goTo(0, { immediate: true });
+    window.queueMoves = true;
+    reader.goTo(1);
+    reader.goTo(0, { immediate: true });
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
+  assert.equal(await page.evaluate(() => reader.index), 0);
+  await page.evaluate(() => {
+    reader.destroy();
+    window.reader = Peellib.mount(stage, {
+      navigation: nav,
+      orime: { completeSound: "ftp://invalid.example/no-request.wav", sound: false },
+      onTurnStart() { reader.destroy(); },
+      onTurnCancel(info) { events.push(info.reason); },
+    });
+  });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.evaluate(() => { reader.goTo(0, { immediate: true }); events.length = 0; });
+  await handle(page, "orime").press("Enter");
+  await page.waitForFunction(() => !stage.classList.contains("peellib-mounted"));
+  assert.deepEqual(await page.evaluate(() => events), ["destroy"]);
+  assert.equal(requests.includes("/no-request.wav"), false);
+
+  await page.evaluate(() => {
+    history.replaceState(null, "", location.pathname);
+    events.length = 0;
+    window.reader = Peellib.mount(stage, {
+      orime: { durationMs: 0, completeSound: "open.wav" },
+      onPageChange() {
+        events.push("change");
+        reader.destroy();
+      },
+      onTurnComplete() { events.push("complete"); },
+    });
+  });
+  await handle(page, "orime").press("Enter");
+  await page.waitForFunction(() => !stage.classList.contains("peellib-mounted"));
+  assert.deepEqual(await page.evaluate(() => [events, playedAudio]), [
+    ["change", "complete"], ["/open.wav", "/close.wav"],
+  ]);
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log("PASS REM-09 turn hooks, current index, cancellation, reentry, completion audio and cleanup");
+}
+
 (async () => {
-  const browser = await chromium.launch({ channel: "chrome" });
+  const browser = await chromium.launch({ channel: process.env.PEELLIB_BROWSER_CHANNEL || "chrome" });
   try {
-    for (const test of [fallback, audio, reflection, presets, lifecycle, demos, multipleCorners]) {
+    for (const test of [fallback, audio, reflection, presets, lifecycle, demos, multipleCorners, turnHooks]) {
       try {
         await test(browser);
       } catch (error) {

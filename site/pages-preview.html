@@ -7,6 +7,7 @@
   <title>peellib — HTMLを紙のようにめくる</title>
   <link rel="stylesheet" href="../src/peellib.css">
   <link rel="stylesheet" href="pages-preview.css">
+  <link rel="stylesheet" href="reveal-demos/reveal.css">
 </head>
 <body id="top">
   <header class="top frame">
@@ -70,16 +71,19 @@
 <span class="tag">&lt;/script&gt;</span></code></pre>
     </section>
     <section class="section" id="options" aria-labelledby="options-title">
-      <h2 id="options-title">主な設定項目</h2>
-      <p>標準設定から始め、必要な項目を <code>mount()</code> の第2引数で指定できます。</p>
+      <h2 id="options-title">主な設定とフック</h2>
+      <p><code>mount()</code> の第2引数で、紙の見え方、音、めくる時間を指定できます。フックを使えば、ページが変わったときなどに独自の処理を実行できます。</p>
       <table class="table">
-        <thead><tr><th scope="col">設定</th><th scope="col">変えられること</th></tr></thead>
+        <thead><tr><th scope="col">項目</th><th scope="col">動作</th></tr></thead>
         <tbody>
           <tr><th scope="row"><code>material</code></th><td>薄い紙、厚紙、シール、綿ブロード。</td></tr>
-          <tr><th scope="row"><code>orime</code> / <code>kaeshi</code></th><td>折り目と返しの位置、大きさ、矢印、文字、動作時間、音。位置は複数指定でき、大きさはpxまたは短辺に対する%で指定。</td></tr>
+          <tr><th scope="row"><code>orime</code> / <code>kaeshi</code></th><td>折り目と返しの位置、大きさ、矢印、文字、動作時間。位置は複数指定でき、大きさはpxまたは短辺の割合で設定できます。めくり中の音と完了音も指定できます。</td></tr>
           <tr><th scope="row"><code>backing</code></th><td>裏面の地色・画像・専用の内容、表や次ページの透け。</td></tr>
           <tr><th scope="row"><code>shadows</code></th><td>落ち影、折り返した裏面の陰影、先端が近づく面への影。</td></tr>
           <tr><th scope="row"><code>sound</code> / <code>wrapAround</code></th><td>音のオン・オフと、最初と最後をつなぐ循環。</td></tr>
+          <tr><th scope="row"><code>onTurnStart</code><br><code>onTurnComplete</code><br><code>onTurnCancel</code></th><td>めくりの開始・完了・取り消しに合わせて処理を実行するフック。</td></tr>
+          <tr><th scope="row"><code>onPageChange</code></th><td>表示ページが変わったときに呼ばれるフック。外部のページ番号やナビゲーションを更新できます。</td></tr>
+          <tr><th scope="row"><code>peellib:error</code></th><td>設定や描画などの異常を親要素に通知するDOMイベント。</td></tr>
         </tbody>
       </table>
     </section>
@@ -147,11 +151,76 @@
             </div>
           </div>
         </article>
+        <article>
+          <h3 id="lottery-title">めくって当選発表</h3>
+          <p>くじ券をめくって、当選の瞬間を演出する。</p>
+          <div class="reveal-book lottery" id="ticket-demo" aria-labelledby="lottery-title"
+            data-back-color="#efe0af" data-complete-sound="reveal-demos/winner.wav" data-result="当選しました。おめでとうございます。">
+            <div class="face" data-peellib-page>
+              <div class="ticket face-art">
+                <span class="ticket-en" lang="en">LUCKY DRAW</span>
+                <strong>抽選券</strong>
+                <span>角をめくって結果を見る</span>
+              </div>
+            </div>
+            <div class="face" data-peellib-page>
+              <div class="winner face-art">
+                <span class="winner-confetti" aria-hidden="true">✦ ✧ ✦</span>
+                <strong class="winner-title">当選！</strong>
+                <span class="winner-note">おめでとうございます</span>
+              </div>
+            </div>
+          </div>
+          <span class="reveal-announcement" role="status"></span>
+        </article>
+        <article>
+          <h3 id="product-title">新商品のシルエット公開</h3>
+          <p>シルエットをめくると、新商品の姿が現れる。</p>
+          <div class="reveal-book product" aria-labelledby="product-title"
+            data-complete-sound="reveal-demos/product.wav" data-result="新商品はポータブルスピーカーです。">
+            <div class="face" data-peellib-page>
+              <div class="product-art product-teaser face-art">
+                <img src="reveal-demos/speaker.webp" alt="取っ手の付いた新商品のシルエット" draggable="false">
+                <span>新商品、まもなく公開</span>
+              </div>
+            </div>
+            <div class="face" data-peellib-page>
+              <div class="product-art product-launch face-art">
+                <img src="reveal-demos/speaker.webp" alt="オレンジ色の布地と取っ手の付いたポータブルスピーカー" draggable="false">
+                <span>ポータブルスピーカー</span>
+              </div>
+            </div>
+          </div>
+          <span class="reveal-announcement" role="status"></span>
+        </article>
+        <article>
+          <h3 id="quiz-title">クイズの正解発表</h3>
+          <p>答えを思い浮かべてから、めくって確かめる。</p>
+          <div class="reveal-book quiz" aria-labelledby="quiz-title"
+            data-complete-sound="reveal-demos/answer.wav" data-result="正解はイチジクです。">
+            <div class="face" data-peellib-page>
+              <div class="quiz-art quiz-question face-art">
+                <img src="reveal-demos/figs.webp" alt="赤いつぶが集まった果物の断面" draggable="false">
+                <strong>この断面、何の果物？</strong>
+              </div>
+            </div>
+            <div class="face" data-peellib-page>
+              <div class="quiz-art face-art">
+                <img src="reveal-demos/figs.webp" alt="紫色の皮のイチジクと、赤い果肉が見える断面" draggable="false">
+                <strong>正解はイチジク</strong>
+              </div>
+            </div>
+          </div>
+          <span class="reveal-announcement" role="status"></span>
+        </article>
       </div>
+      <label id="reveal-sound-control" hidden>
+        <input type="checkbox" data-peellib-sound checked> 発表デモの効果音
+      </label>
       <p class="example-feedback">ほかにも「こんな場面で使えそう」というアイデアがあれば、<a href="https://github.com/takeshiue/peellib/issues">GitHubのIssues</a>でぜひ教えてください。</p>
     </section>
   </main>
-  <footer class="frame">peellib · GPL-3.0-only</footer>
+  <footer class="frame">peellib · <a href="../LICENSE">MIT</a></footer>
   <script src="../src/peellib.js"></script>
   <script>
     if (window.Peellib) {
@@ -167,6 +236,32 @@
         backing: { mode: "custom", color: "#f3eddf", content: "作品証明書 · AT-024" },
       });
       Peellib.mount(document.querySelector("#camera-demo"), { orime, kaeshi });
+
+      const revealSound = document.querySelector("#reveal-sound-control");
+      const standardTurn = { size: "24%", durationMs: 500, settleMs: 280, sound: false };
+      const lotteryTurn = {
+        ...standardTurn,
+        durationMs: 1560,
+        settleMs: 1020,
+        sound: "reveal-demos/drum-roll.wav",
+      };
+
+      for (const book of document.querySelectorAll(".reveal-book")) {
+        const { backColor = "#e5e9f2", completeSound, result } = book.dataset;
+        const turn = book.id === "ticket-demo" ? lotteryTurn : standardTurn;
+        const announcement = book.parentElement.querySelector(".reveal-announcement");
+        const reader = Peellib.mount(book, {
+          material: "cardstock",
+          backing: { color: backColor },
+          navigation: revealSound,
+          orime: { ...turn, label: "めくる", completeSound },
+          kaeshi: { corner: "top-left", size: "24%", label: "戻す", sound: false },
+          onTurnComplete({ to }) {
+            announcement.textContent = to === 1 ? result : "";
+          },
+        });
+        if (reader) revealSound.hidden = false;
+      }
     }
   </script>
 </body>

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 (() => {
   "use strict";
 
@@ -209,7 +209,7 @@
     return Number.isFinite(pixels) ? Math.min(Math.max(0, pixels), shorterSide / 2) : 0;
   }
 
-  function attach({ stage, pages, corner, previousCorner, forwardControls, returnControls, fold, onChange, onTurn, onFold, orime, kaeshi, wrapAround, showThrough = 0, remainingCorner = 0, drape = 0, backColor, backTextColor, backImage, backingContent }) {
+  function attach({ stage, pages, corner, previousCorner, forwardControls, returnControls, fold, onChange, onTurn, onFold, onLifecycle, requestTurn, orime, kaeshi, wrapAround, showThrough = 0, remainingCorner = 0, drape = 0, backColor, backTextColor, backImage, backingContent }) {
     const firstPosition = owns(cornerArrows, orime?.corner) ? orime.corner : "top-right";
     const returnPosition = owns(cornerArrows, kaeshi?.corner) ? kaeshi.corner : oppositeCorner(firstPosition);
     const forward = forwardControls ?? [{ button: corner, position: firstPosition }];
@@ -274,11 +274,15 @@
       }
     }
 
-    function finish(commit, selectPage = true) {
+    function transition(target, returning, animated) {
+      return { from: index, to: target, direction: returning ? "back" : "forward", animated };
+    }
+
+    function finish(commit, reason, selectPage = true) {
       cancelAnimationFrame(animation);
       animation = 0;
       if (!turn) return;
-      const { target, front, frontClip, back, imprint, dedicated, stopSound } = turn;
+      const { target, front, frontClip, back, imprint, dedicated, stopSound, info } = turn;
       turn = undefined;
       front.style.clipPath = frontClip;
       front.classList.remove("peellib-front");
@@ -290,6 +294,11 @@
       notify(stage, "sound-stop", stopSound);
       notify(stage, "fold", onFold, null);
       if (selectPage && !lifetime.signal.aborted && !turn) select(commit ? target : index);
+      if (info) {
+        if (commit) onLifecycle?.("complete", info);
+        else if (selectPage) onLifecycle?.("cancel", { ...info, reason });
+      }
+      return info;
     }
 
     function resetFold() {
@@ -401,23 +410,27 @@
 
     function recover(commit) {
       drag = undefined;
-      finish(commit);
+      finish(commit && !onLifecycle, "render-error");
       stage.dispatchEvent(new CustomEvent("peellib:error", { detail: { phase: "render" } }));
     }
 
     function startTurn(target, returning, position) {
       try {
-        return begin(target, returning, position);
+        if (!begin(target, returning, position)) return false;
+        turn.info = transition(target, returning, true);
+        onLifecycle?.("start", turn.info);
+        return true;
       } catch {
         recover(false);
         return false;
       }
     }
 
-    function animate(commit, duration) {
+    function animate(commit, duration, reason) {
       const current = turn;
       const { x, y, returning, peeledX, peeledY, progress: from, direction } = turn;
       turn.commit = commit;
+      turn.cancelReason = reason;
       const endsPeeled = commit !== returning;
       const endX = endsPeeled ? peeledX : 0;
       const endY = endsPeeled ? peeledY : 0;
@@ -443,7 +456,7 @@
           }
           if (turn !== current) return;
           if (t < 1) animation = requestAnimationFrame(step);
-          else finish(commit);
+          else finish(commit, reason);
         } catch {
           if (turn === current) recover(commit);
         }
@@ -454,16 +467,24 @@
     function goTo(target, { immediate = false, returning = target < index } = {}, controlPosition) {
       if (lifetime.signal.aborted || !Number.isInteger(target) || target < 0 || target >= pages.length) return;
       drag = undefined;
-      finish(false);
+      finish(false, "superseded");
       if (target === index) return;
       const options = returning ? kaeshi : orime;
       const specified = Number(options?.durationMs ?? 1200);
       const duration = Number.isFinite(specified) ? specified : 1200;
       const position = controlPosition ?? (returning ? backward[0]?.position ?? returnPosition : forward[0].position);
-      if (immediate || reduceMotion?.matches || duration <= 0 || !startTurn(target, returning, position)) {
-        if (!lifetime.signal.aborted && !turn) select(target);
+      if (immediate || reduceMotion?.matches || duration <= 0) {
+        const info = transition(target, immediate ? target < index : returning, false);
+        if (!immediate) onLifecycle?.("start", info);
+        select(target);
+        onLifecycle?.(immediate ? "change" : "complete", info);
+      } else if (startTurn(target, returning, position)) {
+        animate(true, duration);
+      } else if (!lifetime.signal.aborted && !turn) {
+        const info = transition(target, returning, false);
+        select(target);
+        onLifecycle?.("change", info);
       }
-      else animate(true, duration);
     }
 
     function release(event, control, target, returning, position) {
@@ -474,14 +495,15 @@
         const tap = Math.hypot(event.clientX - x, event.clientY - y) < 7;
         if (event.type === "pointerup" && event.pointerType === "touch" && tap) {
           suppressClick = control;
-          goTo(target(), { returning }, position);
+          (requestTurn ?? goTo)(target(), { returning }, position);
         }
         return;
       }
       const commit = event.type === "pointerup" && distance >= Math.min(105, turn.width * .24);
       const options = turn.returning ? kaeshi : orime;
       const duration = commit ? options?.settleMs ?? 620 : options?.cancelMs ?? 270;
-      animate(commit, Number.isFinite(duration) && duration > 0 ? duration : commit ? 620 : 270);
+      const reason = event.type === "pointerup" ? "threshold" : "pointer-cancel";
+      animate(commit, Number.isFinite(duration) && duration > 0 ? duration : commit ? 620 : 270, reason);
     }
 
     function bind({ button: control, position }, target, returning) {
@@ -528,7 +550,7 @@
           suppressClick = undefined;
           return;
         }
-        if (!turn) goTo(target(), { returning }, position);
+        if (!turn) (requestTurn ?? goTo)(target(), { returning }, position);
       }, listenerOptions);
     }
     for (const control of forward) bind(control, nextIndex, false);
@@ -537,8 +559,8 @@
       if (!turn) return;
       if (drag) {
         drag = undefined;
-        finish(false);
-      } else finish(turn.commit);
+        finish(false, "resize");
+      } else finish(turn.commit, turn.cancelReason);
     }, listenerOptions);
     select(0);
     function destroy() {
@@ -548,7 +570,7 @@
         notify(stage, "pointer", () => drag.control.releasePointerCapture(drag.id));
       }
       drag = undefined;
-      finish(false, false);
+      const info = finish(false, "destroy", false);
       for (const [page, state] of originals) {
         restoreAttribute(page, "hidden", state.hidden);
         restoreAttribute(page, "inert", state.inert);
@@ -556,6 +578,7 @@
       restoreAttribute(fold, "style", initialFoldStyle);
       restoreAttribute(fold, "hidden", initialFoldHidden);
       backward.forEach(({ button }, index) => restoreAttribute(button, "aria-disabled", initialAriaDisabled[index]));
+      if (info) onLifecycle?.("cancel", { ...info, reason: "destroy" });
     }
     return { goTo, setShowThrough, setRemainingCorner, setWrapAround, setDrape, setImprintSource, destroy };
   }
@@ -605,11 +628,15 @@
       if (choice === false || (choice === undefined && !sound && !toggle)) return;
       const url = typeof choice === "string" ? resourceURL(choice, document.baseURI)
         : base && new URL(index ? "paper-laydown.wav" : "paper-lift.wav", base.endsWith("/") ? base : base + "/").href;
-      if (!url) return;
-      const audio = new Audio(url);
-      audio.preload = "auto";
-      return audio;
+      return createAudio(url);
     });
+  }
+
+  function createAudio(url) {
+    if (!url) return;
+    const audio = new Audio(url);
+    audio.preload = "auto";
+    return audio;
   }
 
   function playTurnSound(audio, durationMs) {
@@ -744,20 +771,111 @@
     let observer;
     let visual;
     let sounds = [];
+    let completionSounds = [];
     let busy = false;
     let active = 0;
     let followingHistory = false;
+    let initializing = true;
+    let notifying = false;
+    let queuedMove;
+    let queuedDestroy = false;
+    let flushScheduled = false;
 
     function setVariable(name, value) {
       if (!originalVariables.has(name)) originalVariables.set(name, [stage.style.getPropertyValue(name), stage.style.getPropertyPriority(name)]);
       stage.style.setProperty(name, value);
     }
+
+    function flushAfterHooks() {
+      if (flushScheduled) return;
+      flushScheduled = true;
+      setTimeout(() => {
+        flushScheduled = false;
+        const move = queuedMove;
+        const shouldDestroy = queuedDestroy;
+        queuedMove = undefined;
+        queuedDestroy = false;
+        if (shouldDestroy) destroy();
+        else if (move && !lifetime.signal.aborted) {
+          followingHistory = move.followingHistory;
+          try {
+            controller.goTo(...move.args);
+          } finally {
+            followingHistory = false;
+          }
+        }
+      }, 0);
+    }
+
+    function goTo(...args) {
+      const [index] = args;
+      if (lifetime.signal.aborted || queuedDestroy || !Number.isInteger(index) || index < 0 || index >= pages.length) return;
+      if (!notifying) {
+        queuedMove = undefined;
+        controller.goTo(...args);
+        return;
+      }
+      queuedMove = { args, followingHistory };
+      flushAfterHooks();
+    }
+
+    function invokeHook(name, info) {
+      try {
+        const callback = options[name];
+        if (typeof callback === "function") callback({ ...info });
+      } catch {
+        stage.dispatchEvent(new CustomEvent("peellib:error", { detail: { phase: "hook", hook: name } }));
+      }
+    }
+
+    function stopCompletionSounds() {
+      for (const audio of completionSounds) audio?.pause();
+    }
+
+    function playCompletionSound(direction) {
+      if (queuedDestroy || !(soundToggle?.checked ?? sound)) return;
+      const audio = completionSounds[Number(direction === "back")];
+      if (!audio) return;
+      try {
+        audio.currentTime = 0;
+        audio.play()?.catch(() => {});
+      } catch {
+        // An unavailable cue leaves the completed turn in place.
+      }
+    }
+
+    function publishLifecycle(phase, info) {
+      if (initializing) return;
+      const wasNotifying = notifying;
+      notifying = true;
+      try {
+        if (phase === "start") {
+          stopCompletionSounds();
+          invokeHook("onTurnStart", info);
+        } else if (phase === "cancel") {
+          invokeHook("onTurnCancel", info);
+        } else {
+          invokeHook("onPageChange", info);
+          if (phase === "complete") {
+            invokeHook("onTurnComplete", info);
+            playCompletionSound(info.direction);
+          }
+        }
+      } finally {
+        notifying = wasNotifying;
+      }
+    }
+
     function destroy() {
       if (lifetime.signal.aborted) return;
+      if (notifying) {
+        queuedDestroy = true;
+        flushAfterHooks();
+        return;
+      }
       lifetime.abort();
       observer?.disconnect();
-      controller?.destroy();
-      for (const audio of sounds) {
+      for (const audio of [...sounds, ...completionSounds]) {
         if (!audio) continue;
         notify(stage, "sound-stop", () => {
           audio.pause();
@@ -775,6 +893,7 @@
       chapterLinks.forEach((link, index) => restoreAttribute(link, "aria-current", initialSelection[index]));
       if (status) status.replaceChildren(...initialStatus);
       if (soundToggle) soundToggle.checked = initialSound;
+      controller?.destroy();
     }
 
     function syncPage(index) {
@@ -811,8 +930,11 @@
       const index = location.hash ? findPage(location.hash) : 0;
       if (index < 0) return;
       followingHistory = true;
-      controller.goTo(index, { immediate: true });
-      followingHistory = false;
+      try {
+        goTo(index, { immediate: true });
+      } finally {
+        followingHistory = false;
+      }
     }
     function onKey(event) {
       if (event.defaultPrevented || event.repeat || busy || stage.classList.contains("peellib-turning") ||
@@ -823,7 +945,7 @@
       event.preventDefault();
       const associatedControls = returning ? returnControls : forwardControls;
       const position = associatedControls.find(({ button }) => button === event.target)?.position;
-      controller.goTo((index + pages.length) % pages.length, { returning }, position);
+      goTo((index + pages.length) % pages.length, { returning }, position);
     }
     try {
       visual = foldShadows(fold, preset, shadows, setVariable);
@@ -837,11 +959,23 @@
       stage.classList.add("peellib-mounted");
       if (soundToggle) soundToggle.checked = sound;
       sounds = notify(stage, "sound-load", () => makeSounds(sound, [orime, kaeshi], audioBase, soundToggle)) ?? [];
+      completionSounds = [orime, kaeshi].map(({ completeSound }) => {
+        try {
+          return createAudio(resourceURL(completeSound, document.baseURI));
+        } catch {
+          return undefined;
+        }
+      });
+      soundToggle?.addEventListener("change", () => {
+        if (!soundToggle.checked) stopCompletionSounds();
+      }, listenerOptions);
       controller = attach({
         stage, pages, forwardControls, returnControls, fold, orime, kaeshi, wrapAround,
         showThrough: opacity, remainingCorner: kaeshi.size, drape: drape ?? preset.drape,
         backColor: color, backTextColor: backing?.textColor, backImage: image, backingContent: backing?.content,
         onFold: visual.draw,
+        onLifecycle: publishLifecycle,
+        requestTurn: goTo,
         onTurn({ returning, durationMs }) {
           busy = true;
           const choice = (returning ? kaeshi : orime).sound;
@@ -865,12 +999,13 @@
         const index = findPage(link.hash);
         if (index < 0) return;
         event.preventDefault();
-        controller.goTo(index, { immediate: true });
+        goTo(index, { immediate: true });
       }, listenerOptions);
       for (const { button } of controls) button.addEventListener("keydown", onKey, listenerOptions);
       navigation?.addEventListener("keydown", onKey, listenerOptions);
       if (navigation) window.addEventListener("hashchange", syncHistory, listenerOptions);
       syncHistory();
+      initializing = false;
     } catch {
       destroy();
       stage.dispatchEvent(new CustomEvent("peellib:error", { detail: { phase: "mount" } }));
@@ -878,6 +1013,9 @@
     }
     return {
       ...controller,
+      goTo,
+      get index() { return active; },
+      get pageCount() { return pages.length; },
       setWrapAround(value) {
         if (lifetime.signal.aborted) return;
         wrapAround = value === true;

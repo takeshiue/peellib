@@ -7,6 +7,7 @@
   <title>peellib — Turn HTML pages like paper</title>
   <link rel="stylesheet" href="../src/peellib.css">
   <link rel="stylesheet" href="pages-preview.css">
+  <link rel="stylesheet" href="reveal-demos/reveal.css">
 </head>
 <body id="top">
   <header class="top frame">
@@ -67,16 +68,19 @@
 <span class="tag">&lt;/script&gt;</span></code></pre>
     </section>
     <section class="section" id="options" aria-labelledby="options-title">
-      <h2 id="options-title">Key options</h2>
-      <p>Pass an options object as the second argument to <code>mount()</code> to change the defaults.</p>
+      <h2 id="options-title">Options and hooks</h2>
+      <p>Pass options and hooks as the second argument to <code>mount()</code>. Configure the paper, sound, and turn timing, or run your own code when a page changes.</p>
       <table class="table">
-        <thead><tr><th scope="col">Option</th><th scope="col">What it controls</th></tr></thead>
+        <thead><tr><th scope="col">API</th><th scope="col">Behavior</th></tr></thead>
         <tbody>
           <tr><th scope="row"><code>material</code></th><td>Thin paper, cardstock, sticker, or cotton broadcloth.</td></tr>
-          <tr><th scope="row"><code>orime</code> / <code>kaeshi</code></th><td>Forward and return corners, sizes, arrows, labels, timing, and sound. Each direction can use multiple corners. Sizes accept pixels or a percentage of the shorter side.</td></tr>
+          <tr><th scope="row"><code>orime</code> / <code>kaeshi</code></th><td>Forward and return corners, sizes, arrows, labels, and timing. Each direction supports multiple corners. Sizes accept pixels or a percentage of the shorter side. Set turn and completion sounds separately.</td></tr>
           <tr><th scope="row"><code>backing</code></th><td>The back color, image, custom content, and how much the front or next page shows through.</td></tr>
           <tr><th scope="row"><code>shadows</code></th><td>The cast shadow, shading on the folded back, and the shadow near the lifted tip.</td></tr>
           <tr><th scope="row"><code>sound</code> / <code>wrapAround</code></th><td>Sound playback and whether the last page loops back to the first.</td></tr>
+          <tr><th scope="row"><code>onTurnStart</code><br><code>onTurnComplete</code><br><code>onTurnCancel</code></th><td>Hooks for the start, completion, and cancellation of a turn.</td></tr>
+          <tr><th scope="row"><code>onPageChange</code></th><td>A hook that runs when the visible page changes. Use it to update a counter or navigation.</td></tr>
+          <tr><th scope="row"><code>peellib:error</code></th><td>A DOM event on the page container that reports errors such as invalid settings or rendering failures.</td></tr>
         </tbody>
       </table>
     </section>
@@ -139,11 +143,76 @@
             </div>
           </div>
         </article>
+        <article>
+          <h3 id="lottery-title">Reveal a winning ticket</h3>
+          <p>Peel the ticket to reveal the result.</p>
+          <div class="reveal-book lottery" id="ticket-demo" aria-labelledby="lottery-title"
+            data-back-color="#efe0af" data-complete-sound="reveal-demos/winner.wav" data-result="You won. Congratulations!">
+            <div class="face" data-peellib-page>
+              <div class="ticket face-art">
+                <span class="ticket-en" lang="en">LUCKY DRAW</span>
+                <strong>Prize ticket</strong>
+                <span>Peel to reveal the result</span>
+              </div>
+            </div>
+            <div class="face" data-peellib-page>
+              <div class="winner face-art">
+                <span class="winner-confetti" aria-hidden="true">✦ ✧ ✦</span>
+                <strong class="winner-title">You won!</strong>
+                <span class="winner-note">Congratulations</span>
+              </div>
+            </div>
+          </div>
+          <span class="reveal-announcement" role="status"></span>
+        </article>
+        <article>
+          <h3 id="product-title">Reveal a new product</h3>
+          <p>Peel back the silhouette to see the product.</p>
+          <div class="reveal-book product" aria-labelledby="product-title"
+            data-complete-sound="reveal-demos/product.wav" data-result="The new product is a portable speaker.">
+            <div class="face" data-peellib-page>
+              <div class="product-art product-teaser face-art">
+                <img src="reveal-demos/speaker.webp" alt="A new product silhouette with a carry handle" draggable="false">
+                <span>Coming soon</span>
+              </div>
+            </div>
+            <div class="face" data-peellib-page>
+              <div class="product-art product-launch face-art">
+                <img src="reveal-demos/speaker.webp" alt="An orange portable speaker with a carry handle" draggable="false">
+                <span>Portable speaker</span>
+              </div>
+            </div>
+          </div>
+          <span class="reveal-announcement" role="status"></span>
+        </article>
+        <article>
+          <h3 id="quiz-title">Reveal the quiz answer</h3>
+          <p>Think of an answer, then turn the card to check.</p>
+          <div class="reveal-book quiz" aria-labelledby="quiz-title"
+            data-complete-sound="reveal-demos/answer.wav" data-result="The answer is a fig.">
+            <div class="face" data-peellib-page>
+              <div class="quiz-art quiz-question face-art">
+                <img src="reveal-demos/figs.webp" alt="A close-up of red fruit pulp filled with tiny seeds" draggable="false">
+                <strong>What fruit is this?</strong>
+              </div>
+            </div>
+            <div class="face" data-peellib-page>
+              <div class="quiz-art face-art">
+                <img src="reveal-demos/figs.webp" alt="Purple figs with a red cross-section" draggable="false">
+                <strong>It’s a fig</strong>
+              </div>
+            </div>
+          </div>
+          <span class="reveal-announcement" role="status"></span>
+        </article>
       </div>
+      <label id="reveal-sound-control" hidden>
+        <input type="checkbox" data-peellib-sound checked> Reveal demo sound effects
+      </label>
       <p class="example-feedback">Have another use for peellib in mind? We'd love to hear about it in <a href="https://github.com/takeshiue/peellib/issues">GitHub Issues</a>.</p>
     </section>
   </main>
-  <footer class="frame">peellib · GPL-3.0-only</footer>
+  <footer class="frame">peellib · <a href="../LICENSE">MIT</a></footer>
   <script src="../src/peellib.js"></script>
   <script>
     if (window.Peellib) {
@@ -160,6 +229,32 @@
         backing: { mode: "custom", color: "#f3eddf", content: "Certificate of authenticity · AT-024" },
       });
       Peellib.mount(document.querySelector("#camera-demo"), corners);
+
+      const revealSound = document.querySelector("#reveal-sound-control");
+      const standardTurn = { size: "24%", durationMs: 500, settleMs: 280, sound: false };
+      const lotteryTurn = {
+        ...standardTurn,
+        durationMs: 1560,
+        settleMs: 1020,
+        sound: "reveal-demos/drum-roll.wav",
+      };
+
+      for (const book of document.querySelectorAll(".reveal-book")) {
+        const { backColor = "#e5e9f2", completeSound, result } = book.dataset;
+        const turn = book.id === "ticket-demo" ? lotteryTurn : standardTurn;
+        const announcement = book.parentElement.querySelector(".reveal-announcement");
+        const reader = Peellib.mount(book, {
+          material: "cardstock",
+          backing: { color: backColor },
+          navigation: revealSound,
+          orime: { ...turn, label: "Peel", completeSound },
+          kaeshi: { corner: "top-left", size: "24%", label: "Back", sound: false },
+          onTurnComplete({ to }) {
+            announcement.textContent = to === 1 ? result : "";
+          },
+        });
+        if (reader) revealSound.hidden = false;
+      }
     }
   </script>
 </body>

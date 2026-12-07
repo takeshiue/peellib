@@ -42,6 +42,8 @@ jobs:
             mkdir -p "_site/docs/$directory"
             cp "site/$directory/"*.webp "_site/docs/$directory/"
           done
+          mkdir -p _site/docs/reveal-demos
+          cp site/reveal-demos/{reveal.css,speaker.webp,figs.webp,drum-roll.wav,winner.wav,product.wav,answer.wav} _site/docs/reveal-demos/
           cp src/peellib.{js,css} _site/src/
           cp src/audio/paper-{lift,laydown}.wav _site/src/audio/
       - name: Upload the site
