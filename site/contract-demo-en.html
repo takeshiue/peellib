@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Turn Over to Sign | peellib</title>
+  <link rel="stylesheet" href="../src/peellib.css">
+  <link rel="stylesheet" href="contract-demo.css">
+</head>
+<body>
+  <header>
+    <a href="pages-preview-en.html#examples">← Back to demos</a>
+    <a href="contract-demo.html" lang="ja" hreflang="ja">日本語</a>
+  </header>
+  <main>
+    <h1>Turn Over to Sign</h1>
+    <p>Turn a right corner to see the signature panel. Use a left corner to review the terms.</p>
+    <p class="demo-note">This is a demo. The sample signature appears only on this screen.</p>
+    <nav id="contract-nav" aria-label="Agreement pages">
+      <a href="#terms">Front</a>
+      <a href="#signature">Back</a>
+      <span data-peellib-status aria-live="polite"></span>
+    </nav>
+    <div id="contract" data-fold-label="Signature panel">
+      <article id="terms" data-peellib-page>
+        <h2>Illustration agreement</h2>
+        <dl>
+          <dt>Scope</dt><dd>One illustration for an event announcement</dd>
+          <dt>Delivery</dt><dd>A PNG image and an editable file</dd>
+          <dt>Use</dt><dd>The event page and signs at the venue</dd>
+        </dl>
+        <p>Review the terms, then turn the corner to see the back.</p>
+      </article>
+      <article id="signature" data-peellib-page>
+        <h2>Review and sign</h2>
+        <p>The illustration is for the event page and signs at the venue. The client will check with the illustrator before using it elsewhere.</p>
+        <button id="sign" type="button" disabled data-signed-label="Sample signed">Add a sample signature</button>
+        <p id="signature-mark" role="status"></p>
+        <template id="signature-text">Sample signature · Alex Example</template>
+      </article>
+    </div>
+  </main>
+  <script src="../src/peellib.js"></script>
+  <script src="contract-demo.js"></script>
+</body>
+</html>

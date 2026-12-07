@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>裏を確かめる契約書 | peellib</title>
+  <link rel="stylesheet" href="../src/peellib.css">
+  <link rel="stylesheet" href="contract-demo.css">
+</head>
+<body>
+  <header>
+    <a href="pages-preview.html#examples">← デモ一覧</a>
+    <a href="contract-demo-en.html" lang="en" hreflang="en">English</a>
+  </header>
+  <main>
+    <h1>裏を確かめる契約書</h1>
+    <p>右の角をめくって署名欄へ。左の角で契約内容を見返せます。</p>
+    <p class="demo-note">体験用の見本です。署名はこの画面だけに表示されます。</p>
+    <nav id="contract-nav" aria-label="契約書の面">
+      <a href="#terms">表面</a>
+      <a href="#signature">裏面</a>
+      <span data-peellib-status aria-live="polite"></span>
+    </nav>
+    <div id="contract" data-fold-label="署名欄">
+      <article id="terms" data-peellib-page>
+        <h2>イラスト制作の取り決め</h2>
+        <dl>
+          <dt>依頼内容</dt><dd>イベント告知用のイラスト1点</dd>
+          <dt>納品形式</dt><dd>PNG画像と編集用データ</dd>
+          <dt>用途</dt><dd>告知ページと会場の案内</dd>
+        </dl>
+        <p>内容を確認したら、角をめくって裏面へ進んでください。</p>
+      </article>
+      <article id="signature" data-peellib-page>
+        <h2>裏面の確認と署名</h2>
+        <p>イラストは、イベントの告知ページと会場の案内に使用します。別の用途に使うときは、制作者に相談します。</p>
+        <button id="sign" type="button" disabled data-signed-label="署名を入れました">サンプル署名を入れる</button>
+        <p id="signature-mark" role="status"></p>
+        <template id="signature-text">サンプル署名　見本 太郎</template>
+      </article>
+    </div>
+  </main>
+  <script src="../src/peellib.js"></script>
+  <script src="contract-demo.js"></script>
+</body>
+</html>
