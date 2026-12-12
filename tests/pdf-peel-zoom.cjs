@@ -1,10 +1,12 @@
 const assert = require("node:assert/strict");
+const { existsSync } = require("node:fs");
 const { readFile } = require("node:fs/promises");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 
 const url = process.argv[2] || pathToFileURL(path.resolve(__dirname, "../site/pdf-peel.html")).href;
+const cdn = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/";
 
 async function verify(browser, mobile) {
   const page = await browser.newPage({
@@ -187,7 +189,7 @@ async function verifyBindings(browser) {
       return { ready, state, shortcut, reloaded, emptyPages, invalid, errorText, missing, invalidStatus, restored };
     }, {
       sample: pdfBytes.toString("base64"),
-      engine: process.env.PEELLIB_TEST_PDFJS_BASE_URL || "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/",
+      engine: process.env.PEELLIB_TEST_PDFJS_BASE_URL || (url.startsWith("file:") ? cdn : "./pdfjs/"),
     });
     assert.deepEqual(result.ready, [true, true, true]);
     assert.deepEqual(result.state, [1, 0, "2 / 10", 0, 2, 0]);
@@ -205,9 +207,204 @@ async function verifyBindings(browser) {
   }
 }
 
+async function verifyAssetsAndRecovery(browser) {
+  const page = await browser.newPage({ reducedMotion: "no-preference" });
+  page.setDefaultTimeout(15000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const requested = new Set();
+  let reject;
+  try {
+    await page.route(cdn + "**", route => {
+      const name = route.request().url().slice(cdn.length);
+      requested.add(name);
+      const headers = { "access-control-allow-origin": "*" };
+      if (name === reject?.name) {
+        return route.fulfill({ headers: { ...headers, location: cdn + "unexpected" }, status: reject.status, body: "different asset" });
+      }
+      const file = path.resolve(__dirname, "../site/pdfjs", name);
+      if (!existsSync(file)) return route.continue();
+      return route.fulfill({ path: file, headers });
+    });
+    await page.setContent('<main id="viewer"></main><input type="file">');
+    for (const name of ["peellib", "peellib-pdf"]) {
+      await page.addStyleTag({ path: path.resolve(__dirname, "../src", name + ".css") });
+      await page.addScriptTag({ path: path.resolve(__dirname, "../src", name + ".js") });
+    }
+    await page.locator("input").setInputFiles(path.resolve(__dirname, "pdf-cmap-font.pdf"));
+    await page.evaluate(base => {
+      const root = document.querySelector("#viewer");
+      window.failures = [];
+      root.addEventListener("peellib:error", event => failures.push(event.detail));
+      window.reader = PeellibPdf.mount(root, { pdfjsBaseUrl: base, buttonTurn: "immediate" });
+    }, cdn);
+    const load = () => page.evaluate(() => reader.load(document.querySelector("input").files[0]));
+    const stage = page.locator(".peellib-pdf-stage");
+    const image = stage.locator("article:not([hidden]) img").first();
+    const button = name => page.locator(`[data-peellib-control="${name}"]`);
+    const position = () => page.evaluate(() => [reader.index, reader.pageCount,
+      document.querySelector('[data-peellib-control="pageStatus"]').value]);
+    await load();
+    await image.waitFor();
+    const cmap = "cmaps/UniJIS-UCS2-H.bcmap";
+    const font = "standard_fonts/FoxitSymbol.pfb";
+    assert.ok(requested.has(cmap) && requested.has(font));
+    await button("next").click();
+    await stage.evaluate(el => {
+      el.getBoundingClientRect = () => { throw new Error("Fixture fold measurement unavailable"); };
+      try { el.querySelector('[data-peellib-direction="orime"]').click(); }
+      finally { delete el.getBoundingClientRect; }
+    });
+    assert.ok(!await stage.evaluate(el => el.classList.contains("peellib-mounted")));
+    assert.deepEqual(await position(), [1, 3, "2 / 3"]);
+    assert.equal(await stage.locator("article:visible").count(), 1);
+    await button("next").click();
+    assert.deepEqual(await position(), [2, 3, "3 / 3"]);
+    assert.ok(await button("next").isDisabled());
+    await button("fitWidth").click();
+    await button("previous").click();
+    await page.locator(".peellib-pdf-zoom-page canvas").waitFor();
+    await button("fitPage").click();
+    assert.deepEqual(await position(), [1, 3, "2 / 3"]);
+    for (const [name, status] of [[cmap, 200], [font, 200], [cmap, 302], [cmap, 404]]) {
+      reject = { name, status };
+      await load();
+      await page.waitForFunction(() => reader.pageCount === 0);
+      assert.ok(await stage.isHidden());
+      assert.ok(await button("next").isDisabled());
+      assert.match(await page.locator(".peellib-pdf-message").textContent(), /補助データ/);
+    }
+    assert.ok(!requested.has("unexpected"));
+    reject = undefined;
+    await load();
+    await image.waitFor();
+    assert.ok(await stage.evaluate(el => el.classList.contains("peellib-mounted")));
+    assert.deepEqual(await position(), [0, 3, "1 / 3"]);
+    assert.equal(await page.evaluate(() => failures.length), 4);
+    await page.evaluate(() => reader.destroy());
+    assert.deepEqual(errors, []);
+    console.log("PASS PDF-04/05 CMap and font integrity, turn recovery, zoom and reload");
+  } finally {
+    await page.close();
+  }
+}
+
+async function verifySecurity(browser) {
+  const page = await browser.newPage();
+  const origin = "https://peellib.test";
+  const requests = [];
+  const engine = `
+    export const GlobalWorkerOptions = {};
+    export function getDocument() {
+      window.opens++;
+      const pdf = {
+        numPages: window.total,
+        getPage() {
+          window.reads++;
+          return { getViewport: () => ({ width: 2, height: 3 }), render: () => ({ promise: Promise.resolve(), cancel() {} }) };
+        }
+      };
+      return { promise: Promise.resolve(pdf), async destroy() {} };
+    }`;
+  try {
+    await page.route("**/*", route => {
+      const address = route.request().url();
+      if (address === origin + "/") return route.fulfill({ contentType: "text/html", body: '<div id="viewer"></div>' });
+      requests.push(address);
+      if (address === origin + "/lib/build/pdf.min.mjs") return route.fulfill({ contentType: "text/javascript", body: engine });
+      if (address.startsWith(cdn)) return route.fulfill({
+        contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, body: engine,
+      });
+      return route.abort();
+    });
+    await page.goto(origin);
+    for (const name of ["peellib", "peellib-pdf"]) {
+      await page.addStyleTag({ path: path.resolve(__dirname, "../src", name + ".css") });
+      await page.addScriptTag({ path: path.resolve(__dirname, "../src", name + ".js") });
+    }
+    const result = await page.evaluate(async cdn => {
+      const root = document.querySelector("#viewer");
+      const mount = pdfjsBaseUrl => PeellibPdf.mount(root, { pdfjsBaseUrl });
+      const errors = [];
+      root.addEventListener("peellib:error", e => errors.push(e.detail.message));
+      const file = new File(["sample"], "sample.pdf");
+      const rejected = [];
+      for (const url of ["https://other.test/", cdn + "other/", "/lib/?private-marker"]) {
+        try { mount(url); } catch (error) { rejected.push(error.name); }
+      }
+      const integrity = [];
+      const moduleRequests = [];
+      const originalFetch = window.fetch;
+      window.fetch = (url, init) => {
+        integrity.push(init.integrity);
+        const request = originalFetch(url, init);
+        moduleRequests.push(request.then(() => "accepted", () => "rejected"));
+        return request;
+      };
+      const failures = [];
+      for (const base of [cdn, "/private-marker/"]) {
+        const reader = mount(base);
+        failures.push([await reader.load(file), root.querySelector("[role=status]").textContent, errors.at(-1)]);
+        reader.destroy();
+      }
+      const reader = mount("/lib/");
+      window.opens = window.reads = 0;
+      window.total = 500;
+      const limit = 50 * 1024 * 1024;
+      const sizedFile = size => new class extends File { get size() { return size; } }(["sample"], "sample.pdf");
+      const limits = [await reader.load(sizedFile(limit + 1)), window.opens];
+      limits.push(await reader.load(sizedFile(limit)), reader.pageCount);
+      window.total = 501;
+      const reads = window.reads;
+      limits.push(await reader.load(file), reader.pageCount, window.reads - reads);
+      window.total = 1;
+      window.fetch = async () => new Response("test", { headers: { "Content-Length": String(limit + 1) } });
+      limits.push(await reader.load("/declared.pdf"));
+      const chunk = new Uint8Array(1024 * 1024);
+      window.fetch = async () => new Response(new ReadableStream({
+        start(controller) {
+          for (let i = 0; i < 51; i++) controller.enqueue(chunk);
+          controller.close();
+        },
+      }));
+      limits.push(await reader.load("/stream.pdf"), window.opens);
+      window.fetch = async () => { throw new TypeError("private-marker"); };
+      failures.push([await reader.load("/private-marker.pdf"), root.querySelector("[role=status]").textContent, errors.at(-1)]);
+      let cancelled = false;
+      window.fetch = (_, { signal }) => new Promise((_, reject) => {
+        signal.addEventListener("abort", () => { cancelled = true; reject(signal.reason); });
+      });
+      const pending = reader.load("/pending.pdf");
+      const loaded = await reader.load(file);
+      const recovered = [await pending, cancelled, loaded, reader.pageCount];
+      reader.destroy();
+      return { rejected, integrity, modules: await Promise.all(moduleRequests), failures, errors, limits, recovered };
+    }, cdn);
+    assert.deepEqual(result.rejected, ["TypeError", "TypeError", "TypeError"]);
+    assert.equal(requests.filter(address => address.startsWith(cdn)).length, 2);
+    assert.equal(new Set(result.integrity).size, 2);
+    for (const hash of result.integrity) assert.match(hash, /^sha384-/);
+    assert.deepEqual(result.modules, ["rejected", "rejected"]);
+    for (const [ok, message, event] of result.failures) {
+      assert.equal(ok, false);
+      assert.equal(message, event);
+      assert.doesNotMatch(message, /private-marker|https?:/);
+    }
+    assert.deepEqual(result.limits, [false, 0, true, 500, false, 0, 0, false, false, 2]);
+    assert.equal(result.errors.filter(text => text.includes("50 MiB")).length, 3);
+    assert.equal(result.errors.filter(text => text.includes("500ページ")).length, 1);
+    assert.deepEqual(result.recovered, [false, true, true, 1]);
+    console.log("PASS PDF-01/02/03 module integrity, input limits, cancellation and safe errors");
+  } finally {
+    await page.close();
+  }
+}
+
 (async () => {
   const browser = await chromium.launch({ channel: process.env.PEELLIB_BROWSER_CHANNEL || "chrome" });
   try {
+    await verifySecurity(browser);
+    await verifyAssetsAndRecovery(browser);
     for (const mobile of [false, true]) await verify(browser, mobile);
     await verifyPaper(browser);
     await verifyBindings(browser);

@@ -16,6 +16,7 @@
   background: #f5f4ef;
   box-shadow: 0 10px 24px #161b1940;
 }
+.peellib-pdf-stage:not(.peellib-mounted) > .peellib-pdf-page[hidden] { display: none; }
 .peellib-pdf-page {
   display: grid;
   place-items: center;

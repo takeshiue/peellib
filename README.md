@@ -105,12 +105,16 @@ Peellib.mount(document.querySelector("#book"), {
 <script>
   PeellibPdf.mount("#catalog", {
     source: "./catalog.pdf",
-    pdfjsBaseUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/",
+    pdfjsBaseUrl: "/assets/pdfjs/",
   });
 </script>
 ```
 
-- PDF.jsを組み込み先で用意します。動作確認に使った版は **6.5.438** です。自サイトに置く場合は同じ版の `pdfjs-dist` の `build/`、`cmaps/`、`standard_fonts/`、`wasm/`、`iccs/` を元の構成で配置し、例えば `pdfjsBaseUrl: "/assets/pdfjs/"` と指定します。PDF.jsの版選択と更新は組み込み側で行います。 [PDF.js公式のセットアップ](https://mozilla.github.io/pdf.js/getting_started/)
+- PDF.jsは同一オリジンに配置します。動作確認に使った版は **6.5.438** です。`pdfjs-dist` の `build/`、`cmaps/`、`standard_fonts/`、`wasm/`、`iccs/` とライセンスを元の構成で配置します。閲覧者が書き込めず外部にリダイレクトしない固定のフォルダーを指定してください。PDF.jsの版選択と更新は組み込み側で行います。[PDF.js公式のセットアップ](https://mozilla.github.io/pdf.js/getting_started/)
+- 外部配信は `https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/` のみ受け付けます。本体・ワーカーに加え、必要な文字対応表（CMap）と標準フォントも使用前にSHA-384を検証します。CDNではWasmと外部ICCプロファイルを使わないため、一部の画像や色の再現に制限があります。CSPでBlobからのスクリプト読み込みを制限する場合も同一オリジンに配置してください。
+- 補助データはページの描画時にも取得します。初期化成功後でも検証できなければ表示を停止し、画面と `peellib:error` で通知します。復旧後は `viewer.load(source)` で開き直せます。
+- 紙をめくる効果の描画に失敗した場合は、現在の面を保ち、前後ボタンで直接切り替える方式に移ります。拡大も引き続き使えます。
+- PDFは **50 MiB（52,428,800バイト）以下、500ページ以下** です。URLの場合も容量を確認しながら全体を取得してから開きます。別のサイトからPDFを取得する場合はCORSの許可が必要です。読み込みに失敗すると `ready` や `load()` は `false` を返し、画面と `peellib:error` には定型文が表示・通知されます。
 - 既定の操作は `fitPage`、`fitWidth`、`zoomIn`、`zoomOut`、`previous`、`pageStatus`、`next` です。`controls` に配列か自作要素の対応表を渡せます。空配列では標準コントロールを省けます。数字キー 1〜4 は `numberedShortcuts: true` で有効になります。
 - 紙のめくり音は `sound: true` で有効になります。再生を切り替えるには、`navigation` に `data-peellib-sound` 付きのチェックボックスを含む要素を渡します。
 - `viewer.ready` はPDFの初期化結果を `Promise<boolean>` で返します。選択したファイルを開くには `viewer.load(file)`、解放には `viewer.destroy()` を使います。URLで配信する例はHTTP(S)で開いてください。
@@ -126,12 +130,39 @@ Peellib.mount(document.querySelector("#book"), {
 | API | 動作 |
 | --- | --- |
 | `reader.index` | 確定した現在ページの添字。読み取り専用で、最初の面は `0`。めくり途中と取り消し時は元の値を保持する。 |
-| `reader.pageCount` | 初期化時のページ数。読み取り専用。 |
+| `reader.pageCount` | 初期化時または最後の `refresh()` で数えたページ数。読み取り専用。 |
+| `reader.refresh()` | 親要素の直下にある `data-peellib-page` を読み直し、表示位置と操作ボタンを更新する。 |
 | `reader.goTo(index, { immediate, returning }?)` | `index` の面へ移動。たとえば `goTo(1)` は2枚目。`immediate: true` で即時表示、`returning: true` で返しの向きを指定。 |
 | `reader.setWrapAround(enabled)` | 最初と最後をつなぐ循環を切り替える。 |
-| `reader.destroy()` | 操作、音声、監視を片付け、元のHTMLに戻す。 |
+| `reader.destroy()` | 操作、音声、監視を片付け、各ページの属性を元に戻す。追加・削除したページはそのまま残す。 |
 
 `Peellib.attach(options)` は、角の要素を自前で用意する既存実装向けの低水準APIです。公開フック・完了音・複数角を設定する例では `mount()` を使います。
+
+`attach()` では、渡した `pages` 配列を直接変更したら `refresh()`、別の配列に切り替えるときは `refresh(newPages)` を呼びます。以降の `refresh()` は最後に渡した配列を読み直します。更新時に要素以外の値や重複した要素を渡すと、表示を変えずに `TypeError` が発生します。
+
+### ページの追加・削除・並べ替え
+
+サンプル1の最後の `<script>` を次の内容に置き換えます。DOMの変更をまとめてから `refresh()` を1回呼びます。2枚目が表示されたまま、右上の角から3枚目へ進めます。
+
+```js
+const book = document.querySelector("#book");
+const reader = Peellib.mount(book, { sound: false });
+if (reader) {
+  reader.goTo(1, { immediate: true });
+  const page = document.createElement("article");
+  page.dataset.peellibPage = "";
+  page.textContent = "3枚目";
+  book.append(page);
+  reader.refresh(); // index = 1, pageCount = 3
+}
+```
+
+- 表示中の要素が残っていれば、順番が変わっても同じ要素を表示します。削除された場合は、変更前の順で次に残っている面、なければ直前に残っている面を表示します。全ページを入れ替えた場合は元の添字を新しい範囲に収めます。
+- 初回の `mount()` には2枚以上必要です。更新後に1枚ならその面を表示し、0枚なら `index` は `-1`、ページ表示は空欄です。どちらも循環設定にかかわらず角を隠し、前後ボタンを無効にします。ページを追加して再び `refresh()` を呼ぶと操作を再開できます。
+- 角や影などの操作用要素も親の直下にあるため、追加・削除はページ要素だけを対象にしてください。対象から外れた面の `hidden` と `inert` は元に戻ります。
+- フォーカスのある面を削除したときや、0枚・1枚になって操作中の角や前後ボタンが使えなくなったときは、親要素にフォーカスを戻します。
+- 目次を使う場合、更新で表示する面が変わると、履歴を増やさずにURLのハッシュを更新します。移動先に目次リンクがなければ元の面のハッシュを外します。無関係なハッシュは保持します。
+- 更新自体では `onPageChange` は呼ばれません。独自のカウンターは更新後の `reader.index` と `reader.pageCount` で再表示してください。標準のページ表示は自動で更新されます。
 
 ### 折り目（Orime）と返し（Kaeshi）
 
@@ -235,6 +266,7 @@ Peellib.mount(document.querySelector("#book"), {
 | `pointer-cancel` | ポインター操作が中断されたか、ポインターキャプチャーを失った。 |
 | `resize` | ドラッグ中にウィンドウサイズが変わった。 |
 | `superseded` | 別の有効な移動要求が、進行中のめくりを中断した。現在の面を指定する `goTo()` も含む。 |
+| `refresh` | `reader.refresh()` で進行中のめくりを取り消し、紙面を更新した。 |
 | `destroy` | `reader.destroy()` で進行中の操作を破棄した。 |
 | `render-error` | 描画中のエラーにより中断した。 |
 
@@ -243,7 +275,7 @@ Peellib.mount(document.querySelector("#book"), {
 #### フック内からの操作
 
 - `goTo()` は実行中の通知が終わった後に処理します。同じ通知の組で複数回呼ぶと、最後の有効な要求を採用します。
-- `destroy()` も通知後に処理し、保留中の `goTo()` より優先します。
+- `refresh()` と `destroy()` も通知後に処理します。優先順は `destroy()`、`refresh()`、`goTo()` で、優先度の低い要求は破棄します。
 - フックの戻り値は使いません。同期例外は [エラーイベント](#エラーイベント) で通知し、残りの処理を続けます。
 
 ### 音の再生条件
@@ -295,6 +327,10 @@ Peellib.mount(document.querySelector("#book"), {
 
 ## 変更履歴
 
+- **0.5.3** — CDNのCMapと標準フォントの検証を追加。めくりの描画失敗後もPDFの前後移動と拡大を維持。
+- **0.5.2** — PDF.jsの配信元と完全性の検証、PDFの容量・ページ数の上限、エラー表示の保護を追加。
+- **0.5.1** — 更新時のフォーカスとURL履歴、`attach()` に渡した配列を直接変更したときの表示位置を修正。
+- **0.5.0** — HTMLのページを追加・削除・並べ替えしたあとに表示位置を維持する `reader.refresh()` を追加。
 - **0.4.0** — HTMLの前後ボタンとページ番号の接続、PDF用の追加機能と見本PDFを追加。
 - **0.3.1** — npm向けの配布設定と導入手順を追加。
 - **0.3.0** — フック、完了音、現在位置と総ページ数を追加。Pagesに当選・新商品・クイズの発表デモを追加。ライブラリをMITに変更。

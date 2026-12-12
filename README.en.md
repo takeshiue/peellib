@@ -105,12 +105,16 @@ Pass an array to choose generated controls or an object such as `{ previous: "#b
 <script>
   PeellibPdf.mount("#catalog", {
     source: "./catalog.pdf",
-    pdfjsBaseUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/",
+    pdfjsBaseUrl: "/assets/pdfjs/",
   });
 </script>
 ```
 
-- Your application provides and updates PDF.js. This add-on was tested with **6.5.438**. Pin the CDN version, or host the matching `build/`, `cmaps/`, `standard_fonts/`, `wasm/`, and `iccs/` directories from `pdfjs-dist`. [PDF.js setup](https://mozilla.github.io/pdf.js/getting_started/)
+- Host PDF.js on the same origin. This add-on was tested with **6.5.438**. Keep the matching `build/`, `cmaps/`, `standard_fonts/`, `wasm/`, and `iccs/` directories and licenses from `pdfjs-dist` together at a fixed path that visitors cannot write to and that has no external redirects. Your application provides and updates PDF.js. [PDF.js setup](https://mozilla.github.io/pdf.js/getting_started/)
+- The only supported external location is `https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/`. The main module, worker, character maps (CMaps), and standard fonts must pass SHA-384 verification before use. CDN mode disables Wasm and external ICC profiles, which may limit image and color support. Use same-origin hosting if your CSP restricts scripts loaded from Blob URLs.
+- Some resources load during page rendering. If verification fails after initialization, the viewer stops displaying the document and reports the error on screen and through `peellib:error`. Call `viewer.load(source)` to reopen it once the resources are available again.
+- If the page-turn effect fails, the viewer keeps the current page and switches to direct navigation. Previous, next, and zoom controls remain available.
+- PDFs must be **at most 50 MiB (52,428,800 bytes) and 500 pages**. URL sources are downloaded in full with a size check before opening. Cross-origin PDF sources require CORS permission. On failure, `ready` and `load()` resolve to `false` and the viewer and `peellib:error` use fixed messages.
 - Default controls are `fitPage`, `fitWidth`, `zoomIn`, `zoomOut`, `previous`, `pageStatus`, and `next`. Pass an array to choose controls, an object to bind your own, or an empty array to omit the generated controls. Set `numberedShortcuts: true` for the number keys.
 - Set `sound: true` to play the paper cues. For a sound switch, pass a `navigation` element containing a `data-peellib-sound` checkbox.
 - `viewer.ready` resolves to a boolean for PDF initialization. Use `viewer.load(file)` to open a selected PDF and `viewer.destroy()` to clean up. Serve the URL-based example over HTTP(S).
@@ -126,12 +130,39 @@ Call `Peellib.mount(element, options?)` with the panels' parent element. It retu
 | API | Behavior |
 | --- | --- |
 | `reader.index` | Read-only, zero-based index of the committed page. Starts at `0` for the first panel and retains its original value until a turn commits. |
-| `reader.pageCount` | Read-only count of pages recognized at initialization. |
+| `reader.pageCount` | Read-only page count from initialization or the latest `refresh()`. |
+| `reader.refresh()` | Re-read direct children marked with `data-peellib-page` and update the position and controls. |
 | `reader.goTo(index, { immediate, returning }?)` | Move to `index`. For example, `goTo(1)` goes to the second panel. Set `immediate: true` for a direct switch or `returning: true` to use the return direction. |
 | `reader.setWrapAround(enabled)` | Enable or disable wrapping between the first and last pages. |
-| `reader.destroy()` | Remove controls, sound, and observers, then restore the original markup. |
+| `reader.destroy()` | Remove controls, sound, and observers and restore page attributes. Pages you added or removed stay that way. |
 
 `Peellib.attach(options)` is the lower-level API for existing integrations with their own corner controls. Use `mount()` for the public hooks, completion sounds, and multiple-corner setup documented here.
+
+With `attach()`, call `refresh()` after editing the supplied `pages` array in place, or `refresh(newPages)` to switch to another array. Subsequent calls to `refresh()` read the most recently supplied array. Duplicate elements or non-element entries throw a `TypeError` before the display changes.
+
+### Adding, removing, and reordering pages
+
+Replace the contents of the last `<script>` in Example 1 with this code. Call `refresh()` once after a batch of DOM changes. The second page stays visible and the top-right corner now turns to the third page.
+
+```js
+const book = document.querySelector("#book");
+const reader = Peellib.mount(book, { sound: false });
+if (reader) {
+  reader.goTo(1, { immediate: true });
+  const page = document.createElement("article");
+  page.dataset.peellibPage = "";
+  page.textContent = "Third page";
+  book.append(page);
+  reader.refresh(); // index = 1, pageCount = 3
+}
+```
+
+- The same element stays visible even if its index changes. If removed, the next surviving page in the old order takes its place, falling back to the nearest previous page. If all elements are replaced, the old index is clamped to the new range.
+- Initial `mount()` requires at least two pages. After a refresh, a single page stays visible. With no pages, `index` is `-1` and the status is blank. In both cases corners are hidden and previous/next buttons are disabled even when wrapping is enabled. Add pages and call `refresh()` again to resume.
+- Edit only the page elements. The parent also contains controls and shadow layers. Pages that leave the set regain their original `hidden` and `inert` attributes.
+- Focus returns to the parent if the focused page is removed or if the focused corner or navigation button becomes unavailable with zero or one page left.
+- With navigation enabled, a refresh that changes the displayed page updates the URL hash without adding a history entry. If the destination has no navigation link, the old page hash is cleared. Unrelated hashes are preserved.
+- Refreshing does not fire `onPageChange`. Update custom counters using `reader.index` and `reader.pageCount` after the call. Built-in status displays update automatically.
 
 ### Forward corner (Orime) and return corner (Kaeshi)
 
@@ -233,6 +264,7 @@ With reduced motion (`prefers-reduced-motion`), dragging also skips the fold dra
 | `pointer-cancel` | Pointer input was cancelled or pointer capture was lost. |
 | `resize` | The window was resized during the drag. |
 | `superseded` | Another valid navigation request interrupted the turn. This includes calling `goTo()` with the current page. |
+| `refresh` | `reader.refresh()` cancelled the active turn and updated the pages. |
 | `destroy` | `reader.destroy()` stopped the active turn. |
 | `render-error` | Rendering failed and interrupted the turn. |
 
@@ -241,7 +273,7 @@ A window resize during an animation that is about to commit completes the turn i
 #### Calling the controller from a hook
 
 - A `goTo()` request runs after the current notification sequence. The last valid request in that sequence wins.
-- A `destroy()` request also waits and takes priority over pending moves.
+- Calls to `refresh()` and `destroy()` also wait. Priority is `destroy()`, then `refresh()`, then `goTo()`. Lower-priority requests are discarded.
 - Hook return values are ignored. Synchronous exceptions emit an [error event](#error-event) and remaining processing continues.
 
 ### Audio playback
@@ -293,6 +325,10 @@ Mounting requires JavaScript, Pointer Events, `AbortController`, CSS `clip-path:
 
 ## Changelog
 
+- **0.5.3** — Verified CDN character maps and standard fonts and kept PDF navigation and zoom working after a page-turn rendering error.
+- **0.5.2** — Restricted PDF.js origins, checked CDN module integrity, limited PDF sizes and page counts, and removed internal details from load errors.
+- **0.5.1** — Fixed focus and URL history during refresh and preserved the current page when editing the `attach()` array in place.
+- **0.5.0** — Added `reader.refresh()` to preserve the current position after adding, removing, or reordering HTML pages.
 - **0.4.0** — Added previous/next controls and page status bindings for HTML, plus the PDF add-on and sample.
 - **0.3.1** — Added npm packaging and installation instructions.
 - **0.3.0** — Added turn hooks, completion sounds, current page index, and page count. Added lottery, product, and quiz reveals to the Pages demos. Changed the library license to MIT.

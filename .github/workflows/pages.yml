@@ -37,6 +37,13 @@ jobs:
           cp site/walk-pages-demo{,-en}.html site/walk-pages.css _site/docs/
           cp site/lost-and-found-manga.html _site/docs/
           cp site/pdf-peel.{html,css,js} site/pdf-peel-sample.pdf site/pdf-peel-cover.webp site/peel-backing.css _site/docs/
+          curl --fail --silent --show-error https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz -o pdfjs.tgz
+          echo '7461aefcd27c4ef0dd76f9ca5760f09466eb6b3f934432670c12132e7b3d6faa  pdfjs.tgz' | sha256sum --check
+          mkdir _site/docs/pdfjs
+          tar -xzf pdfjs.tgz -C _site/docs/pdfjs --strip-components=1 \
+            package/LICENSE package/build/pdf.min.mjs package/build/pdf.worker.min.mjs \
+            package/cmaps package/standard_fonts package/wasm package/iccs
+          node tests/pdf-integrity.cjs _site/docs/pdfjs
           cp site/contract-demo{,-en}.html site/contract-demo.{css,js} site/contract-paper-turn.wav _site/docs/
           cp site/animation-settings{,-en}.html site/windows-animation-effects.webp _site/docs/
           for directory in pages-architecture pages-mini dining-pages lost-and-found-manga; do

@@ -18,10 +18,14 @@ PDFリーダーのスクリプトと標準CSSを読み込んだページで使�
 
 | 方法 | 制作者の手順 | `pdfjsBaseUrl` の例 |
 | --- | --- | --- |
-| CDNを使う | サイトで利用できるCDNを選び、動作確認済みのバージョンを明記したパッケージURLを指定する。 | `https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/` |
+| 互換用のCDNを使う | 右記の固定版に限り本体・ワーカー・CMap・標準フォントのSHA-384を検証する。Wasmと外部ICCは無効。 | `https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/` |
 | 自サイトに配置する | 対応する修正版の `pdfjs-dist` をnpmから取得し、`build/`、`cmaps/`、`standard_fonts/`、`wasm/`、`iccs/` を元の構成で置く。配布時のライセンス文面と該当する表示も保持する。 | `/assets/pdfjs/` |
 
-どちらも、以下のサンプルの `pdfjsBaseUrl` に配置先を指定する。PDF用の入口は、同じ配置先から同じ版の本体・ワーカー・補助ファイルを読み込む。`source` は表示するPDFのURLで、PDF.jsの取得先とは独立して指定する。サイトの設定でCDNからのスクリプト読み込みが制限されている場合は、自サイトへの配置を使う。 [PDF.js公式のCDN案内](https://mozilla.github.io/pdf.js/getting_started/#including-via-a-cdn)
+0.5.2から `pdfjsBaseUrl` は同一オリジンまたは上記固定版に限定する。HTTP(S)のデモは `site/pdfjs/`（Pagesでは `docs/pdfjs/`）を使う。Pagesの準備時にアーカイブのSHA-256を検証して展開する。ローカルでHTMLを直接開く場合は上記CDNを使う。
+
+0.5.3から互換用のCDNでは、PDF.jsの `BinaryDataFactory` を通してCMapと標準フォントを取得する。固定版を更新するときは、検証済みアーカイブ内の本体・ワーカーと `cmaps/*.bcmap`、`standard_fonts/*.pfb`、`standard_fonts/*.ttf` のSHA-384を `src/peellib-pdf.js` の `integrityByPath` に反映する。検証できないリソースがあれば文書の表示を止める。めくり効果自体が描画できない場合は、現在位置を保ったまま直接移動へ切り替える。
+
+`source` はPDF.jsの取得先とは独立して指定する。FileとURLの上限は50 MiB、500ページ。URLは応答ヘッダーと受信したバイト数を確認し、取得が完了してからPDF.jsに渡す。エラー表示とイベントには固定文言を使う。
 
 PDF.jsのバージョン選択と更新は組み込み側が担当し、peellibの案内には動作を確認した版と配置手順を載せる。サイトを訪れる読者は、サイト側に用意されたPDFを開く操作だけを行う。 [PDF.js公式の導入案内](https://github.com/mozilla/pdf.js/wiki/Setup-pdf.js-in-a-website#npm)
 

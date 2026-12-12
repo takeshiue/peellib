@@ -14,7 +14,7 @@
 
   const viewer = PeellibPdf.mount("#catalog", {
     source: sampleSource(),
-    pdfjsBaseUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/",
+    pdfjsBaseUrl: location.protocol === "file:" ? "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/" : "./pdfjs/",
     sound: true,
     navigation: document.querySelector("#pdf-options"),
   });

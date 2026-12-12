@@ -570,6 +570,276 @@ async function readerControls(browser) {
   console.log("PASS generated and external reader controls, cycling, focus and cleanup");
 }
 
+async function refreshPages(browser) {
+  const { page, errors } = await makePage(browser);
+  await page.evaluate(() => {
+    window.third = document.querySelector("#three");
+    third.remove();
+    window.reader = Peellib.mount(stage, { navigation: nav, sound: false, controls: ["previous", "pageStatus", "next"] });
+    reader.goTo(1, { immediate: true });
+    stage.append(third);
+    reader.refresh();
+  });
+  async function check(index, count, id) {
+    const state = await page.evaluate(() => {
+      const panels = [...stage.querySelectorAll(":scope > [data-peellib-page]")];
+      const controls = document.querySelector(".peellib-controls");
+      const handleHidden = direction => stage.querySelector(`[data-peellib-direction="${direction}"]`).hidden;
+      return [
+        reader.index, reader.pageCount, panels.filter(panel => !panel.hidden).map(panel => panel.id),
+        panels.every(panel => panel.hidden === panel.inert),
+        nav.querySelector("[data-peellib-status]").textContent, controls.querySelector("output").textContent,
+        nav.querySelector("[aria-current]")?.hash, ...[...controls.querySelectorAll("button")].map(b => b.disabled),
+        handleHidden("kaeshi"), handleHidden("orime"),
+      ];
+    });
+    const status = count ? `${index + 1} / ${count}` : "";
+    const first = index <= 0, last = index === count - 1;
+    assert.deepEqual(state, [index, count, id ? [id] : [], true, status, status, id && "#" + id, first, last, first, last]);
+  }
+  await check(1, 3, "two");
+  await move(page, "orime", 3);
+  await check(2, 3, "three");
+  await page.evaluate(() => {
+    reader.goTo(1, { immediate: true });
+    window.firstPage = document.querySelector("#one");
+    firstPage.remove();
+    reader.refresh();
+  });
+  await check(0, 2, "two");
+  assert.deepEqual(await page.evaluate(() => [firstPage.hidden, firstPage.inert]), [false, false]);
+  await page.evaluate(() => {
+    stage.prepend(firstPage);
+    const nested = document.createElement("span");
+    nested.dataset.peellibPage = "";
+    third.append(nested);
+    reader.refresh();
+  });
+  await check(1, 3, "two");
+  await page.evaluate(() => {
+    document.querySelector("#two").remove();
+    reader.refresh();
+  });
+  await check(1, 2, "three");
+  assert.equal(new URL(page.url()).hash, "#three");
+  await page.evaluate(() => {
+    reader.setWrapAround(true);
+    third.remove();
+    reader.refresh();
+  });
+  await check(0, 1, "one");
+  await page.evaluate(() => {
+    firstPage.remove();
+    reader.refresh();
+    reader.goTo(0);
+  });
+  await check(-1, 0);
+  await page.evaluate(() => {
+    reader.setWrapAround(false);
+    third.hidden = third.inert = true;
+    stage.append(firstPage, third);
+    reader.refresh();
+    reader.goTo(1, { immediate: true });
+    stage.prepend(third);
+    reader.refresh();
+  });
+  await check(0, 2, "three");
+  await page.evaluate(() => {
+    const extra = document.createElement("article");
+    extra.dataset.peellibPage = "";
+    stage.prepend(extra);
+    reader.refresh();
+    extra.remove();
+    third.remove();
+    reader.refresh();
+  });
+  await check(0, 1, "one");
+  assert.deepEqual(await page.evaluate(() => {
+    reader.destroy();
+    reader.refresh();
+    return [firstPage.hidden, firstPage.inert, third.hidden, third.inert];
+  }), [false, false, true, true]);
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log("PASS REF-01 refresh, page identity, controls, empty stage and attribute restoration");
+}
+
+async function refreshDuringTurn(browser) {
+  const { page, errors } = await makePage(browser);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.evaluate(() => {
+    window.events = [];
+    window.reader = Peellib.mount(stage, {
+      sound: false,
+      onTurnStart() { if (window.refreshOnStart) reader.refresh(); },
+      onTurnCancel({ reason }) { events.push(reason); },
+      onPageChange() { events.push("change"); },
+    });
+  });
+  await startFold(page);
+  await page.evaluate(() => {
+    document.querySelector("#two").remove();
+    reader.refresh();
+  });
+  await endFold(page);
+  assert.deepEqual(await page.evaluate(() => [events, reader.pageCount, stage.querySelector(".peellib-fold").hidden]),
+    [["refresh"], 2, true]);
+  await page.evaluate(() => { window.refreshOnStart = true; reader.goTo(1); });
+  await page.waitForFunction(() => events.length === 2);
+  await page.evaluate(() => { window.refreshOnStart = false; });
+  await move(page, "orime", 2);
+  assert.deepEqual(await page.evaluate(() => events), ["refresh", "refresh", "change"]);
+  assert.deepEqual(await page.evaluate(() => {
+    events.length = 0;
+    reader.goTo(0);
+    document.querySelector("#three").remove();
+    reader.refresh();
+    return [events, reader.index, reader.pageCount, stage.querySelector(".peellib-fold").hidden];
+  }), [["refresh"], 0, 1, true]);
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log("PASS REF-02 refresh during drag and turn hooks");
+}
+
+async function refreshFocus(browser) {
+  const { page, errors } = await makePage(browser);
+  assert.equal(await page.evaluate(() => {
+    const one = stage.firstElementChild;
+    one.querySelector("#note").focus();
+    const reader = Peellib.mount(stage, { sound: false });
+    one.remove();
+    reader.refresh();
+    const restored = document.activeElement === stage;
+    reader.destroy();
+    stage.prepend(one);
+    return restored;
+  }), true);
+  const results = await page.evaluate(() => {
+    const [one, two, three] = stage.children;
+    const previous = document.createElement("button");
+    const next = document.createElement("button");
+    const pageStatus = document.createElement("output");
+    pageStatus.textContent = "Ready";
+    stage.after(previous, pageStatus, next);
+    const reader = Peellib.mount(stage, { sound: false, controls: { previous, next, pageStatus } });
+    const forward = stage.querySelector("[data-peellib-direction=orime]");
+    const back = stage.querySelector("[data-peellib-direction=kaeshi]");
+    const focus = [];
+    function removeWhileFocused(element, ...removed) {
+      element.focus();
+      for (const item of removed) item.remove();
+      reader.refresh();
+      focus.push(document.activeElement === stage);
+    }
+    removeWhileFocused(forward, two, three);
+    const single = [previous.disabled, next.disabled, pageStatus.textContent, back.getAttribute("aria-disabled")];
+    stage.append(two);
+    reader.refresh();
+    removeWhileFocused(next, one, two);
+    const empty = [previous.disabled, next.disabled, pageStatus.textContent, back.getAttribute("aria-disabled")];
+    stage.append(one, two, three);
+    reader.refresh();
+    removeWhileFocused(document.querySelector("#note"), one);
+    const outside = nav.querySelector("a");
+    outside.focus();
+    two.remove();
+    reader.refresh();
+    const untouched = document.activeElement === outside;
+    stage.append(one, two);
+    reader.refresh();
+    reader.goTo(1, { immediate: true });
+    const note = one.querySelector("#note");
+    note.focus();
+    one.removeAttribute("data-peellib-page");
+    reader.refresh();
+    const keptInput = document.activeElement === note;
+    reader.destroy();
+    return { focus, single, empty, untouched, keptInput, restored: [stage.getAttribute("tabindex"), previous.disabled, next.disabled, pageStatus.textContent] };
+  });
+  assert.deepEqual(results, {
+    focus: [true, true, true], single: [true, true, "1 / 1", "true"], empty: [true, true, "", "true"],
+    untouched: true, keptInput: true, restored: [null, false, false, "Ready"],
+  });
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log("PASS REF-03 refresh focus, external controls and cleanup");
+}
+
+async function refreshHistory(browser) {
+  const { page, errors } = await makePage(browser);
+  const states = await page.evaluate(() => {
+    const [one, two, three] = stage.children;
+    nav.querySelector('[href="#three"]').remove();
+    history.replaceState({ keep: 1 }, "", "?view=book#two");
+    const reader = Peellib.mount(stage, { navigation: nav, sound: false });
+    const length = history.length;
+    const state = () => [location.search + location.hash, history.length - length, history.state?.keep];
+    two.remove();
+    reader.refresh();
+    const result = [state()];
+    three.remove();
+    reader.refresh();
+    result.push(state());
+    one.remove();
+    reader.refresh();
+    result.push(state());
+    stage.append(two, one);
+    reader.refresh();
+    result.push(state());
+    history.replaceState(history.state, "", "#outside");
+    two.remove();
+    reader.refresh();
+    result.push(state());
+    return result;
+  });
+  assert.deepEqual(states, ["", "#one", "", "#two", "#outside"].map(hash => ["?view=book" + hash, 0, 1]));
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log("PASS REF-04 refresh hash ownership, empty and refill without new history");
+}
+
+async function refreshAttachedPages(browser) {
+  const { page, errors } = await makePage(browser);
+  const states = await page.evaluate(() => {
+    const pages = [...stage.children];
+    const [one, two, three] = pages;
+    const corner = document.createElement("button");
+    const previousCorner = document.createElement("button");
+    previousCorner.setAttribute("aria-disabled", "true");
+    const fold = document.createElement("div");
+    stage.append(corner, previousCorner, fold);
+    const reader = Peellib.attach({ stage, pages, corner, previousCorner, fold });
+    const visible = () => [...stage.querySelectorAll("article:not([hidden])")].map(el => el.id);
+    reader.goTo(1, { immediate: true });
+    pages.shift().remove();
+    reader.refresh();
+    const result = [visible()];
+    stage.append(one);
+    const replacement = [two, three, one];
+    reader.refresh(replacement);
+    replacement.reverse();
+    reader.refresh();
+    result.push(visible());
+    replacement.pop().remove();
+    reader.refresh();
+    result.push(visible());
+    for (const invalid of [[one, null], [one, one]]) {
+      try { reader.refresh(invalid); }
+      catch (error) { result.push(error.name); }
+    }
+    reader.refresh();
+    result.push(visible());
+    result.push(previousCorner.getAttribute("aria-disabled"));
+    reader.destroy();
+    result.push(previousCorner.getAttribute("aria-disabled"));
+    return result;
+  });
+  assert.deepEqual(states, [["two"], ["two"], ["three"], "TypeError", "TypeError", ["three"], "false", "true"]);
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log("PASS REF-05 attach refresh with mutated and replacement arrays");
+}
+
 async function multipleCorners(browser) {
   const { page, errors } = await makePage(browser);
   const options = {
@@ -740,7 +1010,8 @@ async function turnHooks(browser) {
 (async () => {
   const browser = await chromium.launch({ channel: process.env.PEELLIB_BROWSER_CHANNEL || "chrome" });
   try {
-    for (const test of [fallback, audio, reflection, presets, lifecycle, demos, weeklyManga, readerControls, multipleCorners, turnHooks]) {
+    for (const test of [fallback, audio, reflection, presets, lifecycle, demos, weeklyManga, readerControls,
+      refreshPages, refreshDuringTurn, refreshFocus, refreshHistory, refreshAttachedPages, multipleCorners, turnHooks]) {
       try {
         await test(browser);
       } catch (error) {

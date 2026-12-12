@@ -293,7 +293,9 @@
     return Number.isFinite(pixels) ? Math.min(Math.max(0, pixels), shorterSide / 2) : 0;
   }
 
-  function attach({ stage, pages, corner, previousCorner, forwardControls, returnControls, fold, onChange, onTurn, onFold, onLifecycle, requestTurn, orime, kaeshi, wrapAround, showThrough = 0, remainingCorner = 0, drape = 0, backColor, backTextColor, backImage, backingContent }) {
+  function attach({ stage, pages: pageSource, corner, previousCorner, forwardControls, returnControls, fold, onChange, onTurn, onFold, onLifecycle, requestTurn, orime, kaeshi, wrapAround, showThrough = 0, remainingCorner = 0, drape = 0, backColor, backTextColor, backImage, backingContent }) {
+    // Keep the committed order even when the caller edits the source array in place.
+    let pages = [...pageSource];
     const firstPosition = owns(cornerArrows, orime?.corner) ? orime.corner : "top-right";
     const returnPosition = owns(cornerArrows, kaeshi?.corner) ? kaeshi.corner : oppositeCorner(firstPosition);
     const forward = forwardControls ?? [{ button: corner, position: firstPosition }];
@@ -316,8 +318,8 @@
     const initialFoldHidden = fold.getAttribute("hidden");
     const initialAriaDisabled = backward.map(({ button }) => button.getAttribute("aria-disabled"));
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    const nextIndex = () => index + 1 < pages.length ? index + 1 : wrapAround !== false ? 0 : -1;
-    const previousIndex = () => index > 0 ? index - 1 : wrapAround === true ? pages.length - 1 : -1;
+    const nextIndex = () => pages.length < 2 ? -1 : index + 1 < pages.length ? index + 1 : wrapAround !== false ? 0 : -1;
+    const previousIndex = () => pages.length < 2 ? -1 : index > 0 ? index - 1 : wrapAround === true ? pages.length - 1 : -1;
 
     function setWrapAround(value) {
       if (lifetime.signal.aborted) return;
@@ -341,9 +343,10 @@
       if (imprintModes.has(source)) imprintSource = source;
     }
 
-    function select(target) {
+    function select(target, nextPages = pages) {
       const oldPage = pages[index];
-      const restoreFocus = target !== index && oldPage.contains(document.activeElement);
+      pages = nextPages;
+      const restoreFocus = oldPage !== pages[target] && oldPage?.contains(document.activeElement) && pages.includes(oldPage);
       index = target;
       for (const [pageIndex, page] of pages.entries()) {
         if (!originals.has(page)) originals.set(page, { hidden: page.getAttribute("hidden"), inert: page.getAttribute("inert") });
@@ -647,24 +650,57 @@
       } else finish(turn.commit, turn.cancelReason);
     }, listenerOptions);
     select(0);
-    function destroy() {
-      if (lifetime.signal.aborted) return;
-      lifetime.abort();
+    function stopTurn(reason) {
+      if (drag) suppressClick = drag.control;
       if (drag?.control.hasPointerCapture?.(drag.id)) {
         notify(stage, "pointer", () => drag.control.releasePointerCapture(drag.id));
       }
       drag = undefined;
-      const info = finish(false, "destroy", false);
+      return finish(false, reason, false);
+    }
+
+    function restorePages(remaining) {
       for (const [page, state] of originals) {
+        if (remaining?.has(page)) continue;
         restoreAttribute(page, "hidden", state.hidden);
         restoreAttribute(page, "inert", state.inert);
+        originals.delete(page);
       }
+    }
+
+    function refresh(source = pageSource) {
+      if (lifetime.signal.aborted) return;
+      const nextPages = [...source];
+      const remaining = new Set(nextPages);
+      if (remaining.size !== nextPages.length || nextPages.some(page => !(page instanceof Element))) {
+        throw new TypeError("Pages must be distinct elements.");
+      }
+      pageSource = source;
+      const info = stopTurn("refresh");
+      restorePages(remaining);
+      // Prefer the next surviving page in the old order, then the closest previous one.
+      let selected;
+      for (const [i, page] of pages.entries()) {
+        if (!remaining.has(page)) continue;
+        selected = page;
+        if (i >= index) break;
+      }
+      const target = selected ? nextPages.indexOf(selected) : Math.min(Math.max(index, 0), nextPages.length - 1);
+      select(target, nextPages);
+      if (info) onLifecycle?.("cancel", { ...info, reason: "refresh" });
+    }
+
+    function destroy() {
+      if (lifetime.signal.aborted) return;
+      lifetime.abort();
+      const info = stopTurn("destroy");
+      restorePages();
       restoreAttribute(fold, "style", initialFoldStyle);
       restoreAttribute(fold, "hidden", initialFoldHidden);
       backward.forEach(({ button }, index) => restoreAttribute(button, "aria-disabled", initialAriaDisabled[index]));
       if (info) onLifecycle?.("cancel", { ...info, reason: "destroy" });
     }
-    return { goTo, setShowThrough, setRemainingCorner, setWrapAround, setDrape, setImprintSource, destroy };
+    return { goTo, refresh, setShowThrough, setRemainingCorner, setWrapAround, setDrape, setImprintSource, destroy };
   }
 
   function styleCorner(button, position, size, { label, arrow, textColor = "#52625c", font = "system-ui, sans-serif", fontSize = 13 }) {
@@ -776,7 +812,8 @@
     if (!stage?.classList || stage.classList.contains("peellib-mounted") || !window.PointerEvent || !window.AbortController ||
         !window.CSS?.supports("clip-path", "polygon(0 0, 100% 0, 0 100%)") ||
         getComputedStyle(stage).getPropertyValue("--peellib-css-ready").trim() !== "1") return;
-    const pages = [...stage.children].filter(page => page.hasAttribute("data-peellib-page"));
+    const readPages = () => [...stage.children].filter(page => page.hasAttribute("data-peellib-page"));
+    let pages = readPages();
     if (pages.length < 2) return;
 
     const { navigation: navElement, orime: forward, kaeshi: backward, sound = true, audioBase, backing = {}, shadows = {},
@@ -858,10 +895,14 @@
     let completionSounds = [];
     let busy = false;
     let active = 0;
+    let syncedPages = pages;
+    let pageHadFocus = pages[0].contains(document.activeElement);
+    let addedTabIndex = false;
     let followingHistory = false;
     let initializing = true;
     let notifying = false;
     let queuedMove;
+    let queuedRefresh = false;
     let queuedDestroy = false;
     let flushScheduled = false;
     let externalControls;
@@ -881,7 +922,7 @@
     }
 
     function moveBy(direction) {
-      if (busy || stage.classList.contains("peellib-turning")) return;
+      if (pages.length < 2 || busy || stage.classList.contains("peellib-turning")) return;
       const target = active + direction;
       if (!wrapAround && (target < 0 || target >= pages.length)) return;
       goTo((target + pages.length) % pages.length,
@@ -899,10 +940,13 @@
       setTimeout(() => {
         flushScheduled = false;
         const move = queuedMove;
+        const shouldRefresh = queuedRefresh;
         const shouldDestroy = queuedDestroy;
         queuedMove = undefined;
+        queuedRefresh = false;
         queuedDestroy = false;
         if (shouldDestroy) destroy();
+        else if (shouldRefresh) refresh();
         else if (move && !lifetime.signal.aborted) {
           followingHistory = move.followingHistory;
           try {
@@ -912,6 +956,19 @@
           }
         }
       }, 0);
+    }
+
+    function refresh() {
+      if (lifetime.signal.aborted || queuedDestroy) return;
+      if (notifying) {
+        queuedRefresh = true;
+        flushAfterHooks();
+        return;
+      }
+      queuedRefresh = false;
+      queuedMove = undefined;
+      pages = readPages();
+      controller.refresh(pages);
     }
 
     function goTo(...args) {
@@ -993,6 +1050,7 @@
         });
       }
       stage.classList.remove("peellib-mounted");
+      if (addedTabIndex && stage.getAttribute("tabindex") === "-1") stage.removeAttribute("tabindex");
       for (const node of [fold, ...controls.map(control => control.button), ...(visual?.layers ?? [])]) node.remove();
       for (const [name, [value, priority]] of originalVariables) {
         if (value) stage.style.setProperty(name, value, priority);
@@ -1006,27 +1064,49 @@
     }
 
     function syncPage(index) {
-      const changed = active !== index;
+      const refreshed = pages !== syncedPages;
+      const changed = syncedPages[active] !== pages[index];
+      const ownsHash = refreshed && navigation && active >= 0 && findPage(location.hash, syncedPages) === active;
+      syncedPages = pages;
       active = index;
       busy = false;
       const focused = document.activeElement;
-      for (const { button } of forwardControls) button.hidden = !wrapAround && index === pages.length - 1;
-      for (const { button } of returnControls) button.hidden = !wrapAround && index === 0;
+      const lostPageFocus = changed && pageHadFocus && focused === document.body;
+      if (changed) pageHadFocus = false;
+      const canGoForward = pages.length > 1 && (wrapAround || index < pages.length - 1);
+      const canGoBack = pages.length > 1 && (wrapAround || index > 0);
+      for (const { button } of forwardControls) button.hidden = !canGoForward;
+      for (const { button } of returnControls) button.hidden = !canGoBack;
       if (controls.some(({ button }) => button === focused && button.hidden)) {
         const replacement = controls.find(({ button }) => !button.hidden && button.dataset.level === focused.dataset.level)
           ?? controls.find(({ button }) => !button.hidden);
         replacement?.button.focus({ preventScroll: true });
       }
       for (const link of chapterLinks) {
-        if (findPage(link.hash) === index) link.setAttribute("aria-current", "page");
+        if (index >= 0 && findPage(link.hash) === index) link.setAttribute("aria-current", "page");
         else link.removeAttribute("aria-current");
       }
-      if (status && status !== externalControls?.elements.pageStatus) status.textContent = `${index + 1} / ${pages.length}`;
-      syncControls(externalControls?.elements, index, pages.length, wrapAround || index > 0,
-        wrapAround || index < pages.length - 1);
-      const id = pages[index].id;
-      if (changed && !followingHistory && id && chapterLinks.some(link => findPage(link.hash) === index) && findPage(location.hash) !== index) {
-        notify(stage, "history", () => history.pushState(null, "", "#" + encodeURIComponent(id)));
+      if (status && status !== externalControls?.elements.pageStatus) status.textContent = pages.length ? `${index + 1} / ${pages.length}` : "";
+      syncControls(externalControls?.elements, index, pages.length, canGoBack, canGoForward);
+      const { previous, next } = externalControls?.elements ?? {};
+      const lostControl = pages.length < 2 && (focused === previous || focused === next ||
+        controls.some(({ button }) => button === focused));
+      if (refreshed && (lostPageFocus || lostControl)) {
+        if (!stage.hasAttribute("tabindex")) {
+          stage.tabIndex = -1;
+          addedTabIndex = true;
+        }
+        stage.focus({ preventScroll: true });
+      }
+      const id = pages[index]?.id;
+      if (changed && navigation && !followingHistory) {
+        const linked = id && chapterLinks.some(link => findPage(link.hash) === index);
+        const hash = linked ? "#" + encodeURIComponent(id) : "";
+        if (refreshed && (ownsHash || !location.hash) && hash !== location.hash) {
+          notify(stage, "history", () => history.replaceState(history.state, "", location.href.split("#")[0] + hash));
+        } else if (!refreshed && linked && findPage(location.hash) !== index) {
+          notify(stage, "history", () => history.pushState(null, "", hash));
+        }
       }
     }
     function resize() {
@@ -1036,7 +1116,7 @@
       for (const { button, position } of forwardControls) styleCorner(button, position, forwardSize, orime);
       for (const { button, position } of returnControls) styleCorner(button, position, returnSize, kaeshi);
     }
-    const findPage = hash => pages.findIndex(page => page.id && ("#" + page.id === hash || "#" + encodeURIComponent(page.id) === hash));
+    const findPage = (hash, list = pages) => list.findIndex(page => page.id && ("#" + page.id === hash || "#" + encodeURIComponent(page.id) === hash));
     function syncHistory() {
       const index = location.hash ? findPage(location.hash) : 0;
       if (index < 0) return;
@@ -1048,7 +1128,7 @@
       }
     }
     function onKey(event) {
-      if (event.defaultPrevented || event.repeat || busy || stage.classList.contains("peellib-turning") ||
+      if (pages.length < 2 || event.defaultPrevented || event.repeat || busy || stage.classList.contains("peellib-turning") ||
           !["ArrowLeft", "ArrowRight"].includes(event.key) || !event.target.closest("a, .peellib-handle")) return;
       const returning = event.key === "ArrowLeft";
       const index = active + (returning ? -1 : 1);
@@ -1120,6 +1200,10 @@
         goTo(index, { immediate: true });
       }, listenerOptions);
       for (const { button } of controls) button.addEventListener("keydown", onKey, listenerOptions);
+      // Removing a focused page can move focus to the body before refresh runs.
+      document.addEventListener("focusin", event => {
+        pageHadFocus = pages[active]?.contains(event.target);
+      }, listenerOptions);
       navigation?.addEventListener("keydown", onKey, listenerOptions);
       if (navigation) window.addEventListener("hashchange", syncHistory, listenerOptions);
       syncHistory();
@@ -1132,6 +1216,7 @@
     return {
       ...controller,
       goTo,
+      refresh,
       get index() { return active; },
       get pageCount() { return pages.length; },
       setWrapAround(value) {
