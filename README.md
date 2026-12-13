@@ -20,7 +20,7 @@ Save this as `demo.html` and open it online. Tap or drag the top-right corner to
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Peellib</title>
   <!-- Load Peellib from jsDelivr so this file works without a local installation. -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.3/src/peellib.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.css">
   <style>
     body { background: #eff1f6; }
     #book { max-width: 480px; margin: 32px auto; }
@@ -32,7 +32,7 @@ Save this as `demo.html` and open it online. Tap or drag the top-right corner to
     <article data-peellib-page>First page</article>
     <article data-peellib-page>Second page</article>
   </div>
-  <script src="https://cdn.jsdelivr.net/npm/peellib@0.5.3/src/peellib.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.js"></script>
   <script>
     const reader = Peellib.mount(document.getElementById("book"), {
       orime: { label: "Peel" },
@@ -47,7 +47,7 @@ Save this as `demo.html` and open it online. Tap or drag the top-right corner to
 
 Example request
 
-> Build a mobile-friendly photo flipbook with Peellib 0.5.3. Use my three photos in order, let readers drag a corner to turn each page, and show the page number. Return one HTML file that loads Peellib from jsDelivr.
+> Build a mobile-friendly photo flipbook with Peellib 0.5.4. Use my three photos in order, let readers drag a corner to turn each page, and show the page number. Return one HTML file that loads Peellib from jsDelivr.
 
 - For a standalone HTML file, use the pinned jsDelivr URLs above. For an offline project, [serve the files locally](#installation). Keep the CSS and JS on the same version.
 - Load the CSS and the classic browser script before calling `Peellib.mount(element, options)`. Pass a DOM element with at least two direct children marked `data-peellib-page` in reading order. The script exposes `window.Peellib`. The npm package has no ES module entry point.
@@ -350,6 +350,7 @@ Mounting requires JavaScript, Pointer Events, `AbortController`, CSS `clip-path:
 
 ## Changelog
 
+- **0.5.4** — Made English the default README. Added a Japanese edition, a quick start for AI coding assistants, and short examples you can copy from the live demos. The library files are unchanged.
 - **0.5.3** — Verified CDN character maps and standard fonts and kept PDF navigation and zoom working after a page-turn rendering error.
 - **0.5.2** — Restricted PDF.js origins, checked CDN module integrity, limited PDF sizes and page counts, and removed internal details from load errors.
 - **0.5.1** — Fixed focus and URL history during refresh and preserved the current page when editing the `attach()` array in place.

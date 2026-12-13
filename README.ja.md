@@ -20,7 +20,7 @@ Peellibを使うと、紙のように角をつまんでめくれる写真アル�
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Peellib</title>
   <!-- 事前のインストールを省くため、Peellib を jsDelivr から読み込みます。 -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.3/src/peellib.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.css">
   <style>
     body { background: #eff1f6; }
     #book { max-width: 480px; margin: 32px auto; }
@@ -32,7 +32,7 @@ Peellibを使うと、紙のように角をつまんでめくれる写真アル�
     <article data-peellib-page>1枚目</article>
     <article data-peellib-page>2枚目</article>
   </div>
-  <script src="https://cdn.jsdelivr.net/npm/peellib@0.5.3/src/peellib.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.js"></script>
   <script>
     const reader = Peellib.mount(document.getElementById("book"));
   </script>
@@ -44,7 +44,7 @@ Peellibを使うと、紙のように角をつまんでめくれる写真アル�
 
 AIへの依頼例
 
-> Peellib 0.5.3を使って、スマホで見られる写真アルバムを作ってください。写真3枚を指定した順に並べ、角をドラッグしてめくれるようにして、ページ番号も表示してください。PeellibはjsDelivrから読み込み、HTMLを1ファイルで出力してください。
+> Peellib 0.5.4を使って、スマホで見られる写真アルバムを作ってください。写真3枚を指定した順に並べ、角をドラッグしてめくれるようにして、ページ番号も表示してください。PeellibはjsDelivrから読み込み、HTMLを1ファイルで出力してください。
 
 - HTMLファイル1つで試すときは、上の例のように版を固定したjsDelivrのURLを使います。オフラインで使うときは[ファイルを手元に置きます](#インストール)。CSSとJSは同じ版にそろえます。
 - CSSと通常の `script` を読み込んでから `Peellib.mount(element, options)` を呼びます。引数はDOM要素です。その直下に `data-peellib-page` を付けた要素を読み順に2つ以上並べます。JSは `window.Peellib` を公開します。npmパッケージにESモジュールのエントリーポイントはありません。
@@ -349,6 +349,7 @@ if (reader) {
 
 ## 変更履歴
 
+- **0.5.4** — 標準のREADMEを英語にし、日本語版を分けました。AI向けの導入手順と、実演からコピーできる短いコード例を追加しました。ライブラリ本体の変更はありません。
 - **0.5.3** — CDNのCMapと標準フォントの検証を追加。めくりの描画失敗後もPDFの前後移動と拡大を維持。
 - **0.5.2** — PDF.jsの配信元と完全性の検証、PDFの容量・ページ数の上限、エラー表示の保護を追加。
 - **0.5.1** — 更新時のフォーカスとURL履歴、`attach()` に渡した配列を直接変更したときの表示位置を修正。
