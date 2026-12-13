@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A JavaScript library that lets you peel back the corner of an HTML page.">
+  <meta name="description" content="Peellib adds a page curl effect to photo albums, comics, and catalogs. Turn HTML pages by dragging a corner. Try the JavaScript examples.">
   <title>peellib — Turn HTML pages like paper</title>
   <link rel="stylesheet" href="../src/peellib.css">
   <link rel="stylesheet" href="pages-preview.css">
   <link rel="stylesheet" href="reveal-demos/reveal.css">
+  <link rel="stylesheet" href="example-code.css">
 </head>
 <body id="top">
   <header class="top frame">
@@ -22,13 +23,13 @@
     <section class="hero" aria-labelledby="hero-title">
       <div>
         <h1 id="hero-title">Turn HTML pages like paper.</h1>
-        <p class="lead">Give photos, articles, and tables the feel of a printed page. Drag one corner to peel it back, then turn it back from the opposite corner.</p>
+        <p class="lead">Use Peellib to build a photo album, comic reader, or product catalog where readers drag a corner to turn the page like paper. Tap the opposite corner to turn back.</p>
       </div>
       <figure class="demo" id="demo">
         <figcaption class="demo-header">
           <h2>From city street to empty lot</h2>
           <div class="demo-instructions">
-            <p>Click or drag the top-right corner. Turn back from the bottom left.</p>
+            <p>Tap or drag the top-right corner. Turn back from the bottom left.</p>
             <a href="animation-settings-en.html">If the page turns without animation</a>
           </div>
         </figcaption>
@@ -42,31 +43,34 @@
           <a href="#street">Street</a><a href="#exterior">Exterior</a><a href="#structure">Frame</a><a href="#site">Empty lot</a>
           <span id="sequence-status" data-peellib-status aria-live="polite"></span>
         </nav>
+        <div class="example-code" data-example="architecture" hidden>
+          <p class="code-note">Keep the page number in sync as you turn.</p>
+          <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;div data-peellib-page&gt;Street&lt;/div&gt;
+  &lt;div data-peellib-page&gt;Empty lot&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"), {
+    controls: ["pageStatus"]
+  });
+&lt;/script&gt;</code></pre>
+        </div>
       </figure>
     </section>
     <section class="section setup" id="start" aria-labelledby="start-title">
       <div>
-        <a class="repository-link" href="https://github.com/takeshiue/peellib">Peellib GitHub repository <span aria-hidden="true">↗</span></a>
-        <h2 id="start-title">One line of code</h2>
-        <p>Load the CSS and JavaScript, mark each panel with <code>data-peellib-page</code>, and pass their parent to <code>Peellib.mount()</code>.</p>
-        <ul class="api">
-          <li><code>mount(element, options)</code> sets up page turns.</li>
-          <li><code>goTo(index)</code> selects a page.</li>
-          <li><code>destroy()</code> removes the interaction.</li>
-        </ul>
-        <p>For the built-in sound effects, keep the <code>audio/</code> directory next to the JavaScript file.</p>
+        <h2 id="start-title">Try it on your own page</h2>
+        <p>Once Peellib is loaded, this is all you need.</p>
       </div>
-      <pre class="code"><code><span class="tag">&lt;link</span> rel=<span class="literal">"stylesheet"</span> href=<span class="literal">"peellib.css"</span><span class="tag">&gt;</span>
-
-<span class="tag">&lt;div</span> id=<span class="literal">"book"</span><span class="tag">&gt;</span>
-  <span class="tag">&lt;article</span> data-peellib-page<span class="tag">&gt;</span>First page<span class="tag">&lt;/article&gt;</span>
-  <span class="tag">&lt;article</span> data-peellib-page<span class="tag">&gt;</span>Second page<span class="tag">&lt;/article&gt;</span>
-<span class="tag">&lt;/div&gt;</span>
-
-<span class="tag">&lt;script</span> src=<span class="literal">"peellib.js"</span><span class="tag">&gt;&lt;/script&gt;</span>
-<span class="tag">&lt;script&gt;</span>
-  Peellib.mount(document.querySelector(<span class="literal">"#book"</span>));
-<span class="tag">&lt;/script&gt;</span></code></pre>
+      <div class="example-code" data-example="basic">
+        <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;div data-peellib-page&gt;First page&lt;/div&gt;
+  &lt;div data-peellib-page&gt;Second page&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"));
+&lt;/script&gt;</code></pre>
+      </div>
     </section>
     <section class="section" id="options" aria-labelledby="options-title">
       <h2 id="options-title">Options and hooks</h2>
@@ -115,6 +119,18 @@
               <p class="example-note">Fictional artwork and issuer</p><span class="mini-caption">2 / 2</span>
             </div>
           </div>
+          <div class="example-code" data-example="certificate-demo" hidden>
+            <p class="code-note">Print the artwork ID on the back of the page.</p>
+            <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;div data-peellib-page&gt;Artwork&lt;/div&gt;
+  &lt;div data-peellib-page&gt;Certificate&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"), {
+    backing: { mode: "custom", content: "AT-024" }
+  });
+&lt;/script&gt;</code></pre>
+          </div>
         </article>
         <article>
           <h3>Dining feature</h3>
@@ -151,6 +167,16 @@
               <span>Metal alloy</span><span>Optical glass</span><span>Rubber</span><b class="mini-caption">4 / 4 · Materials</b>
             </div>
           </div>
+          <div class="example-code" data-example="camera-demo" hidden>
+            <p class="code-note">The order of the photos sets the reading order.</p>
+            <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;div data-peellib-page&gt;&lt;img src="./site/pages-mini/camera.webp" width="280" alt="Outside"&gt;&lt;/div&gt;
+  &lt;div data-peellib-page&gt;&lt;img src="./site/pages-mini/camera-interior.webp" width="280" alt="Inside"&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"));
+&lt;/script&gt;</code></pre>
+          </div>
         </article>
         <article>
           <h3 id="lottery-title">Reveal a winning ticket</h3>
@@ -173,11 +199,23 @@
             </div>
           </div>
           <span class="reveal-announcement" role="status"></span>
+          <div class="example-code" data-example="ticket-demo" hidden>
+            <p class="code-note">Play a sound as soon as the prize is revealed.</p>
+            <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;div data-peellib-page&gt;Prize ticket&lt;/div&gt;
+  &lt;div data-peellib-page&gt;You win!&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"), {
+    orime: { completeSound: "https://takeshiue.github.io/peellib/docs/reveal-demos/winner.wav" }
+  });
+&lt;/script&gt;</code></pre>
+          </div>
         </article>
         <article>
           <h3 id="product-title">Reveal a new product</h3>
           <p>Peel back the silhouette to see the product.</p>
-          <div class="reveal-book product" aria-labelledby="product-title"
+          <div class="reveal-book product" id="product-demo" aria-labelledby="product-title"
             data-complete-sound="reveal-demos/product.wav" data-result="The new product is a portable speaker.">
             <div class="face" data-peellib-page>
               <div class="product-art product-teaser face-art">
@@ -193,11 +231,21 @@
             </div>
           </div>
           <span class="reveal-announcement" role="status"></span>
+          <div class="example-code" data-example="product-demo" hidden>
+            <p class="code-note">Turn the first copy of the photo into a silhouette.</p>
+            <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;div data-peellib-page&gt;&lt;img src="https://takeshiue.github.io/peellib/docs/reveal-demos/speaker.webp" width="260" style="filter: brightness(0)" alt="Silhouette"&gt;&lt;/div&gt;
+  &lt;div data-peellib-page&gt;&lt;img src="https://takeshiue.github.io/peellib/docs/reveal-demos/speaker.webp" width="260" alt="Speaker"&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"));
+&lt;/script&gt;</code></pre>
+          </div>
         </article>
         <article>
           <h3 id="quiz-title">Reveal the quiz answer</h3>
           <p>Think of an answer, then turn the card to check.</p>
-          <div class="reveal-book quiz" aria-labelledby="quiz-title"
+          <div class="reveal-book quiz" id="quiz-demo" aria-labelledby="quiz-title"
             data-complete-sound="reveal-demos/answer.wav" data-result="The answer is a fig.">
             <div class="face" data-peellib-page>
               <div class="quiz-art quiz-question face-art">
@@ -213,6 +261,16 @@
             </div>
           </div>
           <span class="reveal-announcement" role="status"></span>
+          <div class="example-code" data-example="quiz-demo" hidden>
+            <p class="code-note">Crop the first photo to hide the answer.</p>
+            <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;div data-peellib-page style="overflow: hidden"&gt;&lt;img src="https://takeshiue.github.io/peellib/docs/reveal-demos/figs.webp" width="260" style="scale: 2.5" alt="Which fruit?"&gt;&lt;/div&gt;
+  &lt;div data-peellib-page&gt;&lt;img src="https://takeshiue.github.io/peellib/docs/reveal-demos/figs.webp" width="260" alt="Figs"&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"));
+&lt;/script&gt;</code></pre>
+          </div>
         </article>
       </div>
       <label id="reveal-sound-control" hidden>
@@ -223,6 +281,7 @@
   </main>
   <footer class="frame">peellib · <a href="../LICENSE">MIT</a></footer>
   <script src="../src/peellib.js"></script>
+  <script src="example-code.js"></script>
   <script>
     if (window.Peellib) {
       const orime = { label: "Peel" };

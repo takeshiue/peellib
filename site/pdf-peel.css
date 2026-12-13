@@ -56,6 +56,8 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 @media (max-width: 840px) {
   .pdf-feature { grid-template: "intro" "reader" "options" / minmax(0, 1fr); gap: 18px; }
   .pdf-intro { padding-top: 0; }
+  .pdf-intro h1 { font-size: clamp(24px, 7.5vw, 34px); }
   .pdf-intro h1 br { display: none; }
-  .pdf-feature .peellib-pdf { --peellib-pdf-height: clamp(205px, calc(100svh - 430px), 850px); }
+  .pdf-reader .demo-header p { font-size: 12px; }
+  .pdf-feature .peellib-pdf { --peellib-pdf-height: clamp(205px, calc(100svh - 456px), 850px); }
 }

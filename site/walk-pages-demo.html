@@ -6,6 +6,7 @@
   <title>交差点の100年｜peellib 紙面デモ</title>
   <link rel="stylesheet" href="../src/peellib.css">
   <link rel="stylesheet" href="walk-pages.css">
+  <link rel="stylesheet" href="example-code.css">
 </head>
 <body>
   <header class="demo-header">
@@ -85,8 +86,25 @@
       </div>
     </article>
   </main>
+  <div class="example-code" data-example="walk-book" hidden>
+    <p class="code-note">目次のリンクから、対応するページに移動します。</p>
+    <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;article id="now" data-peellib-page&gt;現在の街並み&lt;/article&gt;
+  &lt;article id="then" data-peellib-page&gt;昔の地図&lt;/article&gt;
+&lt;/div&gt;
+&lt;nav id="toc"&gt;
+  &lt;a href="#now"&gt;今&lt;/a&gt;
+  &lt;a href="#then"&gt;昔&lt;/a&gt;
+&lt;/nav&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"), {
+    navigation: document.getElementById("toc")
+  });
+&lt;/script&gt;</code></pre>
+  </div>
   <p class="demo-note">右上の角で紙面をめくり、左下から貼り戻せます。街並み・写真・地図は架空の見本です。</p>
   <script src="../src/peellib.js"></script>
+  <script src="example-code.js"></script>
   <script>
     window.Peellib?.mount(document.querySelector("#walk-book"), {
       navigation: document.querySelector("#guide-chapters"),

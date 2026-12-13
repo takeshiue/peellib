@@ -24,6 +24,7 @@
     .peellib-mounted figure + figure { margin-block-start: 0; }
     .peellib-mounted .peellib-handle:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
   </style>
+  <link rel="stylesheet" href="example-code.css">
 </head>
 <body>
   <main class="reader">
@@ -50,8 +51,21 @@
         <figcaption>“The crescent is my mark. Thank you.”</figcaption>
       </figure>
     </div>
+    <div class="example-code" data-example="comic" hidden>
+      <p class="code-note">Use the top left corner to go back.</p>
+      <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;div data-peellib-page&gt;Page 1&lt;/div&gt;
+  &lt;div data-peellib-page&gt;Page 2&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"), {
+    kaeshi: { corner: "top-left", label: "Back" }
+  });
+&lt;/script&gt;</code></pre>
+    </div>
   </main>
   <script src="../src/peellib.js"></script>
+  <script src="example-code.js"></script>
   <script>
     window.Peellib?.mount(document.querySelector("#comic"), {
       navigation: document.querySelector("#reading-status"),

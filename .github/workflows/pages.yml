@@ -33,6 +33,7 @@ jobs:
           sed 's|"site/pages-preview|"docs/pages-preview|g' index.html > _site/index.html
           cp LICENSE _site/
           cp site/pages-preview{,-en}.html site/pages-preview.css _site/docs/
+          cp site/example-code.{css,js} _site/docs/
           cp site/dining-pages-demo{,-en}.html site/dining-pages.css _site/docs/
           cp site/walk-pages-demo{,-en}.html site/walk-pages.css _site/docs/
           cp site/lost-and-found-manga.html _site/docs/

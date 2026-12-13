@@ -6,6 +6,7 @@
   <title>A Century at One Intersection | peellib</title>
   <link rel="stylesheet" href="../src/peellib.css">
   <link rel="stylesheet" href="walk-pages.css">
+  <link rel="stylesheet" href="example-code.css">
 </head>
 <body>
   <header class="demo-header">
@@ -54,8 +55,25 @@
       </div>
     </article>
   </main>
+  <div class="example-code" data-example="walk-book" hidden>
+    <p class="code-note">Link each chapter to its page ID.</p>
+    <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;article id="now" data-peellib-page&gt;The street today&lt;/article&gt;
+  &lt;article id="then" data-peellib-page&gt;An old map&lt;/article&gt;
+&lt;/div&gt;
+&lt;nav id="toc"&gt;
+  &lt;a href="#now"&gt;Today&lt;/a&gt;
+  &lt;a href="#then"&gt;History&lt;/a&gt;
+&lt;/nav&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"), {
+    navigation: document.getElementById("toc")
+  });
+&lt;/script&gt;</code></pre>
+  </div>
   <p class="demo-note">Peel from the top right and turn back from the bottom left. The neighborhood, images, and maps are fictional.</p>
   <script src="../src/peellib.js"></script>
+  <script src="example-code.js"></script>
   <script>
     window.Peellib?.mount(document.querySelector("#walk-book"), {
       orime: { label: "Peel" }, kaeshi: { label: "Back" },

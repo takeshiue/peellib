@@ -12,7 +12,9 @@
   <link rel="stylesheet" href="pdf-peel.css">
   <script src="../src/peellib.js" defer></script>
   <script src="../src/peellib-pdf.js" defer></script>
+  <script src="example-code.js" defer></script>
   <script src="pdf-peel.js" defer></script>
+  <link rel="stylesheet" href="example-code.css">
 </head>
 <body>
   <header class="top frame">
@@ -34,6 +36,16 @@
           <p>右下の角をドラッグしてめくる。左下の角で戻る。</p>
         </div>
         <div id="catalog"></div>
+        <div class="example-code" data-example="catalog" hidden>
+          <p class="code-note">見本のPDFを開きます。自分のPDFを使うときは <code>source</code> を替えます。</p>
+          <pre tabindex="0"><code>&lt;div id="catalog"&gt;&lt;/div&gt;
+&lt;script&gt;
+  PeellibPdf.mount("#catalog", {
+    source: "https://takeshiue.github.io/peellib/docs/pdf-peel-sample.pdf",
+    pdfjsBaseUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/"
+  });
+&lt;/script&gt;</code></pre>
+        </div>
       </div>
       <div class="pdf-options" id="pdf-options">
         <div class="pdf-actions">

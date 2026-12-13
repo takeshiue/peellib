@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="../src/peellib.css">
   <link rel="stylesheet" href="pages-preview.css">
   <link rel="stylesheet" href="reveal-demos/reveal.css">
+  <link rel="stylesheet" href="example-code.css">
 </head>
 <body id="top">
   <header class="top frame">
@@ -25,13 +26,13 @@
     <section class="hero" aria-labelledby="hero-title">
       <div>
         <h1 id="hero-title">Webコンテンツを<wbr>紙のようにめくる</h1>
-        <p class="lead">peellibは、写真や文章、表を載せたHTMLにめくり操作を加えるJavaScriptライブラリです。角をつかんでめくり、反対側の角から貼り戻せます。</p>
+        <p class="lead">Peellibを使うと、紙のように角をつまんでめくれる写真アルバム、漫画ビューア、商品カタログを作れます。反対の角をタップすると前のページに戻れます。</p>
       </div>
       <figure class="demo" id="demo">
         <figcaption class="demo-header">
           <h2>街並みから更地まで</h2>
           <div class="demo-instructions">
-            <p>右上をクリック・ドラッグ。左下で貼り戻し。</p>
+            <p>右上の角をめくってみてください。左下で戻れます。</p>
             <a href="animation-settings.html">めくる動きが表示されないとき</a>
           </div>
         </figcaption>
@@ -45,31 +46,34 @@
           <a href="#street">街並み</a><a href="#exterior">外観</a><a href="#structure">骨組み</a><a href="#site">更地</a>
           <span id="sequence-status" data-peellib-status aria-live="polite"></span>
         </nav>
+        <div class="example-code" data-example="architecture" hidden>
+          <p class="code-note">めくるたびにページ番号を更新します。</p>
+          <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;div data-peellib-page&gt;街並み&lt;/div&gt;
+  &lt;div data-peellib-page&gt;更地&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"), {
+    controls: ["pageStatus"]
+  });
+&lt;/script&gt;</code></pre>
+        </div>
       </figure>
     </section>
     <section class="section setup" id="start" aria-labelledby="start-title">
       <div>
-        <a class="repository-link" href="https://github.com/takeshiue/peellib">PeellibのGitHubリポジトリ <span aria-hidden="true">↗</span></a>
-        <h2 id="start-title">コードは1行</h2>
-        <p>CSSとJavaScriptを読み込み、一枚ずつのHTMLに <code>data-peellib-page</code> を付けます。親要素を <code>Peellib.mount()</code> に渡すと、めくりと貼り戻しが使えます。</p>
-        <ul class="api">
-          <li><code>mount(element, options)</code> で初期化</li>
-          <li><code>goTo(index)</code> で指定ページへ移動</li>
-          <li><code>destroy()</code> でめくりを解除</li>
-        </ul>
-        <p>標準音を使う場合は、配布物の <code>audio/</code> もJSと同じ場所に置きます。</p>
+        <h2 id="start-title">自分のページで試す</h2>
+        <p>Peellibを読み込んだら、あとはこれだけ。</p>
       </div>
-      <pre class="code"><code><span class="tag">&lt;link</span> rel=<span class="literal">"stylesheet"</span> href=<span class="literal">"peellib.css"</span><span class="tag">&gt;</span>
-
-<span class="tag">&lt;div</span> id=<span class="literal">"book"</span><span class="tag">&gt;</span>
-  <span class="tag">&lt;article</span> data-peellib-page<span class="tag">&gt;</span>表の内容<span class="tag">&lt;/article&gt;</span>
-  <span class="tag">&lt;article</span> data-peellib-page<span class="tag">&gt;</span>次の内容<span class="tag">&lt;/article&gt;</span>
-<span class="tag">&lt;/div&gt;</span>
-
-<span class="tag">&lt;script</span> src=<span class="literal">"peellib.js"</span><span class="tag">&gt;&lt;/script&gt;</span>
-<span class="tag">&lt;script&gt;</span>
-  Peellib.mount(document.querySelector(<span class="literal">"#book"</span>));
-<span class="tag">&lt;/script&gt;</span></code></pre>
+      <div class="example-code" data-example="basic">
+        <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;div data-peellib-page&gt;1枚目&lt;/div&gt;
+  &lt;div data-peellib-page&gt;2枚目&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"));
+&lt;/script&gt;</code></pre>
+      </div>
     </section>
     <section class="section" id="options" aria-labelledby="options-title">
       <h2 id="options-title">主な設定とフック</h2>
@@ -122,6 +126,18 @@
               <span class="mini-caption">2 / 2</span>
             </div>
           </div>
+          <div class="example-code" data-example="certificate-demo" hidden>
+            <p class="code-note">紙の裏に作品番号を印刷します。</p>
+            <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;div data-peellib-page&gt;作品写真&lt;/div&gt;
+  &lt;div data-peellib-page&gt;作品証明書&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"), {
+    backing: { mode: "custom", content: "AT-024" }
+  });
+&lt;/script&gt;</code></pre>
+          </div>
         </article>
         <article>
           <h3>料理特集</h3>
@@ -159,6 +175,16 @@
               <b class="mini-caption">4 / 4 · 部品の素材</b>
             </div>
           </div>
+          <div class="example-code" data-example="camera-demo" hidden>
+            <p class="code-note">写真を並べた順にめくれます。</p>
+            <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;div data-peellib-page&gt;&lt;img src="./site/pages-mini/camera.webp" width="280" alt="外観"&gt;&lt;/div&gt;
+  &lt;div data-peellib-page&gt;&lt;img src="./site/pages-mini/camera-interior.webp" width="280" alt="内部"&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"));
+&lt;/script&gt;</code></pre>
+          </div>
         </article>
         <article>
           <h3 id="lottery-title">めくって当選発表</h3>
@@ -181,11 +207,23 @@
             </div>
           </div>
           <span class="reveal-announcement" role="status"></span>
+          <div class="example-code" data-example="ticket-demo" hidden>
+            <p class="code-note">めくり終わった瞬間に当選音を鳴らします。</p>
+            <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;div data-peellib-page&gt;抽選券&lt;/div&gt;
+  &lt;div data-peellib-page&gt;当選！&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"), {
+    orime: { completeSound: "https://takeshiue.github.io/peellib/docs/reveal-demos/winner.wav" }
+  });
+&lt;/script&gt;</code></pre>
+          </div>
         </article>
         <article>
           <h3 id="product-title">新商品のシルエット公開</h3>
           <p>シルエットをめくると、新商品の姿が現れる。</p>
-          <div class="reveal-book product" aria-labelledby="product-title"
+          <div class="reveal-book product" id="product-demo" aria-labelledby="product-title"
             data-complete-sound="reveal-demos/product.wav" data-result="新商品はポータブルスピーカーです。">
             <div class="face" data-peellib-page>
               <div class="product-art product-teaser face-art">
@@ -201,11 +239,21 @@
             </div>
           </div>
           <span class="reveal-announcement" role="status"></span>
+          <div class="example-code" data-example="product-demo" hidden>
+            <p class="code-note">同じ写真の1枚目だけをシルエットにします。</p>
+            <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;div data-peellib-page&gt;&lt;img src="https://takeshiue.github.io/peellib/docs/reveal-demos/speaker.webp" width="260" style="filter: brightness(0)" alt="シルエット"&gt;&lt;/div&gt;
+  &lt;div data-peellib-page&gt;&lt;img src="https://takeshiue.github.io/peellib/docs/reveal-demos/speaker.webp" width="260" alt="スピーカー"&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"));
+&lt;/script&gt;</code></pre>
+          </div>
         </article>
         <article>
           <h3 id="quiz-title">クイズの正解発表</h3>
           <p>答えを思い浮かべてから、めくって確かめる。</p>
-          <div class="reveal-book quiz" aria-labelledby="quiz-title"
+          <div class="reveal-book quiz" id="quiz-demo" aria-labelledby="quiz-title"
             data-complete-sound="reveal-demos/answer.wav" data-result="正解はイチジクです。">
             <div class="face" data-peellib-page>
               <div class="quiz-art quiz-question face-art">
@@ -221,6 +269,16 @@
             </div>
           </div>
           <span class="reveal-announcement" role="status"></span>
+          <div class="example-code" data-example="quiz-demo" hidden>
+            <p class="code-note">1枚目だけ写真を拡大して、答えを隠します。</p>
+            <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;div data-peellib-page style="overflow: hidden"&gt;&lt;img src="https://takeshiue.github.io/peellib/docs/reveal-demos/figs.webp" width="260" style="scale: 2.5" alt="何の果物？"&gt;&lt;/div&gt;
+  &lt;div data-peellib-page&gt;&lt;img src="https://takeshiue.github.io/peellib/docs/reveal-demos/figs.webp" width="260" alt="イチジク"&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"));
+&lt;/script&gt;</code></pre>
+          </div>
         </article>
       </div>
       <label id="reveal-sound-control" hidden>
@@ -231,6 +289,7 @@
   </main>
   <footer class="frame">peellib · <a href="../LICENSE">MIT</a></footer>
   <script src="../src/peellib.js"></script>
+  <script src="example-code.js"></script>
   <script>
     if (window.Peellib) {
       Peellib.mount(document.querySelector("#architecture"), {

@@ -7,6 +7,7 @@
   <title>Charcoal-Roasted Duck and Citrus | peellib</title>
   <link rel="stylesheet" href="../src/peellib.css">
   <link rel="stylesheet" href="dining-pages.css">
+  <link rel="stylesheet" href="example-code.css">
 </head>
 <body id="top">
   <header class="demo-header">
@@ -192,8 +193,21 @@
       </div>
     </article>
   </main>
+  <div class="example-code" data-example="dining-book" hidden>
+    <p class="code-note">Turn the page from either right corner.</p>
+    <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;article data-peellib-page&gt;At the table&lt;/article&gt;
+  &lt;article data-peellib-page&gt;In the kitchen&lt;/article&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"), {
+    orime: { corners: ["top-right", "bottom-right"] }
+  });
+&lt;/script&gt;</code></pre>
+  </div>
   <p class="demo-note"><a href="#top">Back to the top ↑</a> · Either right corner turns forward. Either left corner turns back. The restaurant, people, and suppliers are fictional. The images are generated.</p>
   <script src="../src/peellib.js"></script>
+  <script src="example-code.js"></script>
   <script>
     const chapters = document.querySelector("#dining-chapters");
     const book = window.Peellib?.mount(document.querySelector("#dining-book"), {

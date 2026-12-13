@@ -7,6 +7,7 @@
   <title>炭火の鴨、柑橘の余韻｜peellib 紙面デモ</title>
   <link rel="stylesheet" href="../src/peellib.css">
   <link rel="stylesheet" href="dining-pages.css">
+  <link rel="stylesheet" href="example-code.css">
 </head>
 <body id="top">
   <header class="demo-header">
@@ -203,8 +204,21 @@
       </div>
     </article>
   </main>
+  <div class="example-code" data-example="dining-book" hidden>
+    <p class="code-note">右上と右下、どちらからでもめくれます。</p>
+    <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;article data-peellib-page&gt;客席&lt;/article&gt;
+  &lt;article data-peellib-page&gt;厨房&lt;/article&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"), {
+    orime: { corners: ["top-right", "bottom-right"] }
+  });
+&lt;/script&gt;</code></pre>
+  </div>
   <p class="demo-note"><a href="#top">紙面の先頭へ ↑</a>　右の角で次へ、左の角で前へ戻れます。上下どちらの角も使えます。店・人物・仕入れ先は架空で、掲載画像は生成素材です。</p>
   <script src="../src/peellib.js"></script>
+  <script src="example-code.js"></script>
   <script>
     const chapters = document.querySelector("#dining-chapters");
     const book = window.Peellib?.mount(document.querySelector("#dining-book"), {

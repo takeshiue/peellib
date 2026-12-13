@@ -6,6 +6,7 @@
   <title>Presenting Important Documents | peellib</title>
   <link rel="stylesheet" href="../src/peellib.css">
   <link rel="stylesheet" href="contract-demo.css">
+  <link rel="stylesheet" href="example-code.css">
 </head>
 <body>
   <header class="site-nav">
@@ -137,9 +138,22 @@
         <label><input type="checkbox" data-peellib-sound checked> Sound</label>
         <span data-peellib-status aria-live="polite"></span>
       </nav>
+      <div class="example-code" data-example="contract" hidden>
+        <p class="code-note">Give the agreement the feel of cardstock.</p>
+        <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;article data-peellib-page&gt;Agreement&lt;/article&gt;
+  &lt;article data-peellib-page&gt;Signatures&lt;/article&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"), {
+    material: "cardstock"
+  });
+&lt;/script&gt;</code></pre>
+      </div>
     </div>
   </main>
   <script src="../src/peellib.js"></script>
+  <script src="example-code.js"></script>
   <script src="contract-demo.js"></script>
 </body>
 </html>

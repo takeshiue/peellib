@@ -2,7 +2,7 @@
 
 - 状態：0.4.0で初版実装
 - 対象：HTMLリーダー、PDFリーダー、組み込み用サンプル
-- 参照：[現行API](README.md#apiリファレンス) · [PDF試作](site/pdf-peel.html) · [週刊漫画誌の試作メモ](WEEKLY-MANGA-NOTES.md)
+- 参照：[現行API](README.ja.md#apiリファレンス) · [PDF試作](site/pdf-peel.html) · [週刊漫画誌の試作メモ](WEEKLY-MANGA-NOTES.md)
 
 ## 1. 方針
 
@@ -12,7 +12,7 @@ HTMLリーダーでは「前へ」「次へ」「ページ番号」を共通機�
 
 ## 2. 呼び出し方
 
-PDFリーダーのスクリプトと標準CSSを読み込んだページで使う。配布ファイルと最短構成は[README](README.md#pdfをめくる)を参照。
+PDFリーダーのスクリプトと標準CSSを読み込んだページで使う。配布ファイルと最短構成は[README](README.ja.md#pdfをめくる)を参照。
 
 ### PDF.jsを用意する
 
