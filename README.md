@@ -4,13 +4,15 @@
 
 Use Peellib to build a photo album, comic reader, or product catalog where readers drag a corner to turn the page like paper.
 
-This JavaScript library adds a page curl effect to ordinary HTML. Readers can also tap a corner to reveal an answer or turn back to the previous page.
+Peel turns to another page. Flip turns over one object, such as a postcard or a business card. Both work with ordinary HTML.
+
+[Peellib 0.6.0 specification](SPECIFICATION.md) · [Peel](SPECIFICATION.md#peel) · [Flip](SPECIFICATION.md#flip) · [日本語版](SPECIFICATION.ja.md)
 
 [Live demos](https://takeshiue.github.io/peellib/docs/pages-preview-en.html) · [Minimal HTML](#example-1-minimal-setup) · [For AI coding assistants](#for-ai-coding-assistants) · [Installation](#installation) · [API reference](#api-reference) · [Hooks](#hooks) · [Browsers](#browsers) · [Changelog](#changelog)
 
 ## Example 1 Minimal setup
 
-Save this as `demo.html` and open it online. Tap or drag the top-right corner to turn the page, then the bottom-left corner to go back. Replace the contents of the two `article` elements with your photos or text.
+For local use, follow the [working example](SPECIFICATION.md#a-working-example) with the included CSS and JS. The jsDelivr example below requires version 0.6.0 on npm. Save it as `demo.html` and open it online. Tap or drag the top-right corner to turn the page, then the bottom-left corner to go back. Replace the contents of the two `article` elements with your photos or text.
 
 ```html
 <!doctype html>
@@ -20,7 +22,7 @@ Save this as `demo.html` and open it online. Tap or drag the top-right corner to
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Peellib</title>
   <!-- Load Peellib from jsDelivr so this file works without a local installation. -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.css">
   <style>
     body { background: #eff1f6; }
     #book { max-width: 480px; margin: 32px auto; }
@@ -32,7 +34,7 @@ Save this as `demo.html` and open it online. Tap or drag the top-right corner to
     <article data-peellib-page>First page</article>
     <article data-peellib-page>Second page</article>
   </div>
-  <script src="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.js"></script>
   <script>
     const reader = Peellib.mount(document.getElementById("book"), {
       orime: { label: "Peel" },
@@ -45,9 +47,11 @@ Save this as `demo.html` and open it online. Tap or drag the top-right corner to
 
 ## For AI coding assistants
 
+Choose the mode by what the reader sees after the turn. Keep the default for a sequence of pages. Use `mode: "flip"` for the two faces of a single object. See the [Peel and Flip specification](SPECIFICATION.md) for gestures, shared options, the API and working examples.
+
 Example request
 
-> Build a mobile-friendly photo flipbook with Peellib 0.5.4. Use my three photos in order, let readers drag a corner to turn each page, and show the page number. Return one HTML file that loads Peellib from jsDelivr.
+> Build a mobile-friendly photo flipbook with Peellib 0.6.0. Use my three photos in order, let readers drag a corner to turn each page, and show the page number. Return one HTML file that loads Peellib from jsDelivr.
 
 - For a standalone HTML file, use the pinned jsDelivr URLs above. For an offline project, [serve the files locally](#installation). Keep the CSS and JS on the same version.
 - Load the CSS and the classic browser script before calling `Peellib.mount(element, options)`. Pass a DOM element with at least two direct children marked `data-peellib-page` in reading order. The script exposes `window.Peellib`. The npm package has no ES module entry point.
@@ -56,13 +60,13 @@ Example request
 
 ## Installation
 
-For self-hosting, [download and extract the ZIP](https://github.com/takeshiue/peellib/archive/1f4509079984b9c8f7ce7f111a2e2cd768f2d522.zip) or install [peellib from npm](https://www.npmjs.com/package/peellib).
+For self-hosting, use the `src/` folder from the 0.6.0 checkout or install the matching [npm package](https://www.npmjs.com/package/peellib) once published.
 
 ```sh
-npm install peellib
+npm install peellib@0.6.0
 ```
 
-Copy `src/` from the ZIP or `node_modules/peellib/src/` from npm next to `demo.html`. In Example 1, change the stylesheet and script URLs to `./src/peellib.css` and `./src/peellib.js`. Keep `src/audio/` for the default paper sounds.
+Copy `src/` from the checkout or `node_modules/peellib/src/` from npm next to `demo.html`. In Example 1, change the stylesheet and script URLs to `./src/peellib.css` and `./src/peellib.js`. Keep `src/audio/` for the default paper sounds.
 
 ## Scope
 
@@ -72,7 +76,29 @@ Copy `src/` from the ZIP or `node_modules/peellib/src/` from npm next to `demo.h
 | A forward corner (Orime) and a return corner (Kaeshi) | Optional corner positions, timing, and sound |
 | Callbacks for turns and page changes | Actions such as updating a page counter |
 
-The folded back can show a projection of text and images. It does not preserve arbitrary HTML layouts or working form controls. The panels themselves can contain forms. Your site handles fetching, routing, and data storage.
+In Peel mode, the folded back can show a projection of text and images. It does not preserve arbitrary HTML layouts or working form controls. The panels themselves can contain forms. Your site handles fetching, routing, and data storage.
+
+## Flip a two-sided card
+
+Peel reveals the next page. Flip turns one object over. Try the [four Flip examples](site/flip.html?lang=en) with this checkout’s `src/peellib.css` and `src/peellib.js`. Flip requires version 0.6.0 or later.
+
+```html
+<div id="card">
+  <div data-peellib-page>Picture</div>
+  <div data-peellib-page>Wish you were here!</div>
+</div>
+<script>
+  const card = Peellib.mount(document.getElementById("card"), {
+    mode: "flip", material: "cardstock"
+  });
+</script>
+```
+
+Give both faces the same dimensions in CSS. Tap or drag the bottom-right corner to see the back and the bottom-left corner to return. Release before halfway to cancel. `cardstock` rotates the whole card around its vertical centre. Omit `material` for a fold in thin paper.
+
+Use `card.flip()` to toggle sides, or `card.flip({ immediate: true })` to skip the animation. `card.index` is 0 for the front and 1 for the back. Both faces keep their original DOM nodes, including form values and event listeners. Flip uses the second face as its back and ignores projected content and `wrapAround`.
+
+Flip requires exactly two direct children marked `data-peellib-page`. An invalid count triggers `peellib:error` with reason `invalid-face-count`. In that case `mount()` returns `undefined`, or `refresh()` removes the existing controls and restores the HTML.
 
 ## Example 2 Set the turn time and sounds
 
@@ -158,7 +184,8 @@ Call `Peellib.mount(element, options?)` with the panels' parent element. It retu
 | `reader.pageCount` | Read-only page count from initialization or the latest `refresh()`. |
 | `reader.refresh()` | Re-read direct children marked with `data-peellib-page` and update the position and controls. |
 | `reader.goTo(index, { immediate, returning }?)` | Move to `index`. For example, `goTo(1)` goes to the second panel. Set `immediate: true` for a direct switch or `returning: true` to use the return direction. |
-| `reader.setWrapAround(enabled)` | Enable or disable wrapping between the first and last pages. |
+| `reader.flip({ immediate }?)` | Flip only. Toggle between front and back. Omit the argument to animate. |
+| `reader.setWrapAround(enabled)` | Peel only. Enable or disable wrapping between the first and last pages. |
 | `reader.destroy()` | Remove controls, sound, and observers and restore page attributes. Pages you added or removed stay that way. |
 
 `Peellib.attach(options)` is the lower-level API for existing integrations with their own corner controls. Use `mount()` for the public hooks, completion sounds, and multiple-corner setup documented here.
@@ -183,7 +210,7 @@ if (reader) {
 ```
 
 - The same element stays visible even if its index changes. If removed, the next surviving page in the old order takes its place, falling back to the nearest previous page. If all elements are replaced, the old index is clamped to the new range.
-- Initial `mount()` requires at least two pages. After a refresh, a single page stays visible. With no pages, `index` is `-1` and the status is blank. In both cases corners are hidden and previous/next buttons are disabled even when wrapping is enabled. Add pages and call `refresh()` again to resume.
+- In Peel mode, initial `mount()` requires at least two pages. After a refresh, a single page stays visible. With no pages, `index` is `-1` and the status is blank. In both cases corners are hidden and previous/next buttons are disabled even when wrapping is enabled. Add pages and call `refresh()` again to resume.
 - Edit only the page elements. The parent also contains controls and shadow layers. Pages that leave the set regain their original `hidden` and `inert` attributes.
 - Focus returns to the parent if the focused page is removed or if the focused corner or navigation button becomes unavailable with zero or one page left.
 - With navigation enabled, a refresh that changes the displayed page updates the URL hash without adding a history entry. If the destination has no navigation link, the old page hash is cleared. Unrelated hashes are preserved.
@@ -191,7 +218,7 @@ if (reader) {
 
 ### Forward corner (Orime) and return corner (Kaeshi)
 
-A forward corner goes to the next page and uses the `orime` option. A return corner goes to the previous page and uses `kaeshi`. Corners in the same direction share their settings.
+A forward corner goes to the next page and uses the `orime` option. A return corner goes to the previous page and uses `kaeshi`. Corners in the same direction share their settings. The defaults below apply to Peel. In Flip, the forward corner starts at the bottom right, the return corner mirrors it horizontally, size is 72 px, and both durations are 660 ms. Flip uses Back / Front for English and 裏へ / 表へ otherwise. Rigid cards hide the arrow by default.
 
 | Option | Values and behavior | Default |
 | --- | --- | --- |
@@ -212,9 +239,13 @@ The matching corner is the diagonally opposite corner, a corner at the same heig
 
 | Option | Behavior |
 | --- | --- |
+| `mode` | `"peel"` (default) advances through pages. `"flip"` turns over one two-sided object. |
+| `badge` | Optional [card badge](SPECIFICATION.md#optional-card-badge) for rigid Flip. Both faces share the background, opacity, border, padding, shadow and visibility. |
 | `material` | `thinPaper` (default), `cardstock`, `sticker`, or `cottonBroadcloth`. |
 | `wrapAround` | Set `true` to join the first and last pages. Defaults to `false`. |
 | `navigation` | Optional element containing links (`href="#id"`) that match target page IDs, a page counter (`data-peellib-status`), or a sound checkbox (`data-peellib-sound`). Peellib keeps these controls in sync. |
+| `controls` | Select `previous`, `pageStatus` and `next` in an array, or pass a map of existing controls. Omit for corners alone. |
+| `buttonTurn` | Use `"immediate"` to skip the animation when pressing previous or next. |
 | `backing` | Set `mode` to `none` (no show-through), `front` (front of the sheet), `next` (next page), or `custom` (dedicated backing). Set `color`, `image`, `textColor`, or `content`. Custom element content is projected as text and up to eight images. |
 | `showThrough` / `backing.opacity` | Show-through opacity from 0 to 1. `backing.opacity` takes precedence. Without an explicit mode, a positive opacity selects `front` and zero selects `none`. |
 | `shadows` | Set `castShadow`, `selfShadow`, or `contactShadow` to `false` or `{ opacity, width }`. Contact shadow also accepts `height`. All three are enabled by default. |
@@ -224,6 +255,8 @@ The matching corner is the diagonally opposite corner, a corner at the same heig
 If the URL hash matches a page `id` at initialization, Peellib opens that page. With navigation supplied, it follows browser history and adds a hash to history when moving to a page with a matching navigation link.
 
 #### Material defaults
+
+These turn times and shadows apply to Peel. Flip uses the second face, ignores projection, drape and the three Peel shadows, and treats only `cardstock` as rigid.
 
 | Material | `durationMs` (Orime / Kaeshi) | Show-through | `edge` / `drape` (CSS px) | Back color / edge color | Light `highlight` / `spread` (CSS px) |
 | --- | --- | --- | --- | --- | --- |
@@ -315,14 +348,16 @@ Register a listener for `peellib:error` directly on the panels' parent. Register
 | Initialization outcome | Return value | `detail.phase` |
 | --- | --- | --- |
 | A new instance mounts | Controller | — |
-| Target missing, already mounted, required features or CSS missing, or fewer than two panels | `undefined` | No event |
-| Invalid `corners` or duplicate positions | `undefined` | `"configuration"` |
+| Target missing, already mounted, required features or CSS missing, or fewer than two panels in Peel | `undefined` | No event |
+| Flip with a face count other than two | `undefined` | `"configuration"` |
+| Invalid `controls`, invalid `corners` or duplicate positions | `undefined` | `"configuration"` |
 | Mounting fails while setting up the instance | `undefined` | `"mount"` |
 
 | `detail` | Meaning |
 | --- | --- |
 | `phase` | Where the error occurred. In addition to the values above, a synchronous hook exception reports `"hook"` and a fold rendering failure reports `"render"`. |
-| `reason` | For `"configuration"`, either `"invalid-corners"` or `"duplicate-corner"`. |
+| `reason` | For `"configuration"`, `"invalid-corners"`, `"duplicate-corner"`, `"invalid-controls"` or `"invalid-face-count"`. |
+| `count` | Number of marked children for `"invalid-face-count"`. |
 | `corner` | The duplicate position, if applicable. |
 | `hook` | For `"hook"`, the name of the hook that threw. |
 
@@ -349,6 +384,8 @@ Mounting requires JavaScript, Pointer Events, `AbortController`, CSS `clip-path:
 | Android-sized viewport and touch | Emulated in Chrome on Windows. Android hardware and Safari have not been tested. |
 
 ## Changelog
+
+- **0.6.0** — Adds Flip for flexible sheets and rigid cards with two live HTML faces. Existing calls keep the default Peel behavior.
 
 - **0.5.4** — Made English the default README. Added a Japanese edition, a quick start for AI coding assistants, and short examples you can copy from the live demos. The library files are unchanged.
 - **0.5.3** — Verified CDN character maps and standard fonts and kept PDF navigation and zoom working after a page-turn rendering error.

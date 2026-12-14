@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title data-en="Flip a card over · Peellib">一枚を裏返す · Peellib</title>
+  <link rel="stylesheet" href="../src/peellib.css">
+  <link rel="stylesheet" href="flip.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="brand">Peellib <span>Flip</span></p>
+      <h1 data-en="What’s on the other side?">一枚を裏返す。</h1>
+      <p data-en="Tap a card or drag its corner past halfway and release.">タップで裏返す。角を引けば、途中で戻せます。</p>
+    </header>
+    <div class="samples">
+      <section>
+        <h2><small>01</small><span data-en="New Year’s card">年賀状</span><em data-en="Cardstock">厚紙</em></h2>
+        <div class="sheet" id="nenga" data-material="cardstock">
+          <div class="sunrise" data-peellib-page>
+            <img src="flip-sunrise.svg" alt="富士山と初日の出" data-alt="The first sunrise of the year over Mount Fuji">
+            <b lang="ja">謹賀新年</b>
+            <span>2027</span>
+          </div>
+          <div class="greeting" data-peellib-page>
+            <div class="sun"></div>
+            <strong data-en="Happy New Year!">あけましておめでとうございます</strong>
+            <p data-en="Let’s catch the first train together again this year.">今年もまた、始発に乗って</p>
+            <p data-en="I’d love to see the sunrise by the sea with you.">海まで朝日を見に行きましょう。</p>
+            <small data-en="1 January 2027">令和九年　元旦</small>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h2><small>02</small><span data-en="Picture postcard">絵はがき</span><em data-en="Cardstock">厚紙</em></h2>
+        <div class="sheet" id="postcard" data-material="cardstock">
+          <div class="photo" data-peellib-page>
+            <img src="pages-mini/walk-history.webp" alt="木造の商店が並ぶ昔の街角の再現" data-alt="A reconstruction of an old street lined with wooden shops">
+            <span data-en="The corner shop">旅の便り　　坂の下の商店</span>
+          </div>
+          <div class="message" data-peellib-page>
+            <b>POST CARD</b>
+            <div class="stamp" aria-hidden="true">〒</div>
+            <div class="note">
+              <p data-en="I got off the train one stop early">ひと駅手前で降りたら、</p>
+              <p data-en="and found this little corner shop.">こんなお店に出会いました。</p>
+              <p data-en="Remember those glass bottles">ふたりで飲んだラムネ、</p>
+              <p data-en="of lemonade we used to share?">覚えていますか。</p>
+            </div>
+            <p class="address" data-en="Dear Natsu,">なつさんへ</p>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h2><small>03</small><span data-en="Business card">名刺</span><em data-en="Cardstock">厚紙</em></h2>
+        <div class="sheet" id="business" data-material="cardstock">
+          <div class="press" data-peellib-page lang="ja">
+            <div class="mark" aria-hidden="true"></div>
+            <strong>汐見活版所</strong>
+            <small>SHIOMI LETTERPRESS</small>
+          </div>
+          <div class="contact" data-peellib-page>
+            <p>SHIOMI LETTERPRESS</p>
+            <strong data-en="Aoi Shiomi">汐見　葵</strong>
+            <span data-en="Letterpress printer">活版印刷職人</span>
+            <small>press@shiomi.example</small>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h2><small>04</small><span data-en="Math quiz">答案用紙</span><em data-en="Thin paper">薄紙</em></h2>
+        <div class="sheet" id="quiz" data-material="thinPaper">
+          <div class="worksheet" data-peellib-page>
+            <b data-en="Math · Quick quiz">算数　小テスト</b>
+            <p>①　18 ＋ 27 ＝ <i>45</i></p>
+            <p>②　63 ÷ 7 ＝ <i>9</i></p>
+            <p>③　12 × 8 ＝ <i>96</i></p>
+          </div>
+          <div class="worksheet graded" data-peellib-page>
+            <b data-en="Results">採点結果</b>
+            <p>①　18 ＋ 27 ＝ <i>45</i></p>
+            <p>②　63 ÷ 7 ＝ <i>9</i></p>
+            <p>③　12 × 8 ＝ <i>96</i></p>
+            <strong>100</strong>
+            <span data-en="Well done!">よくできました！</span>
+          </div>
+        </div>
+      </section>
+    </div>
+    <details>
+      <summary data-en="Show the code">コードを見る</summary>
+      <p data-en="Load the CSS and JS from Peellib 0.6.0. Put the front first and the back second.">Peellib 0.6.0 のCSSとJSを読み込み、表と裏を順に並べます。</p>
+      <pre><code>&lt;div id="card"&gt;
+  &lt;div data-peellib-page&gt;<span data-en="Front">表</span>&lt;/div&gt;
+  &lt;div data-peellib-page&gt;<span data-en="Back">裏</span>&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("card"), {
+    mode: "flip", material: "cardstock"
+  });
+&lt;/script&gt;</code></pre>
+      <p data-en='For a flexible sheet, use material: "thinPaper".'>薄紙は <code>material: "thinPaper"</code> で指定します。</p>
+    </details>
+  </main>
+  <script src="../src/peellib.js"></script>
+  <script src="flip.js"></script>
+</body>
+</html>

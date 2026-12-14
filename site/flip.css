@@ -1,0 +1,76 @@
+* { box-sizing: border-box; }
+:root {
+  --ink: #1c3539;
+  --red: #b9422a;
+  --paper: #fffcf1;
+  --serif: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", Georgia, serif;
+  font: 16px/1.65 system-ui, sans-serif;
+  color: var(--ink);
+  background: #eeede5;
+}
+body, h1, h2, p { margin: 0; }
+main { margin: auto; width: min(91%, 1024px); padding: clamp(24px,5vw,64px) 0; }
+header { padding-bottom: clamp(22px,4vw,44px); }
+.brand { font: bold 20px/1.2 Georgia, serif; }
+.brand span { color: var(--red); font-weight: 400; font-style: italic; margin-left: .15em; }
+h1 { margin: .42em 0 .24em; font: 600 clamp(28px,4vw,48px)/1.35 var(--serif); }
+header p:last-child, details p { font-size: .9rem; color: #4e605e; }
+.samples { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 44px 5%; }
+@media (max-width: 739px) {
+  main { max-width: 500px; }
+  .samples { grid-template-columns: minmax(0,1fr); gap: 30px; }
+}
+h2 { font-size: 1rem; font-weight: 600; margin-bottom: 10px; display: flex; gap: .75em; align-items: baseline; }
+h2 small { font: italic 18px Georgia, serif; color: var(--red); }
+h2 em { margin-left: auto; color: #596862; font-style: normal; font-weight: 400; font-size: .75rem; }
+.sheet { container-type: inline-size; filter: drop-shadow(0 2px 2px #40331c22) drop-shadow(0 10px 12px #452d0f0d); }
+.sheet.peellib-mounted { cursor: pointer; user-select: none; }
+.sheet > [data-peellib-page] {
+  aspect-ratio: 3/2;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+  font-family: var(--serif);
+  background: var(--paper);
+}
+.sheet img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.sunrise b { position: absolute; top: 12%; left: 7%; font-size: 5.8cqw; letter-spacing: .14em; }
+.sunrise span { position: absolute; top: 27%; left: 7.5%; color: #a02d21; letter-spacing: .4em; font: 4cqw Georgia, serif; }
+.greeting { text-align: center; padding: 6% 4%; }
+.sun { margin: 0 auto 3%; width: 12%; aspect-ratio: 1; border-radius: 50%; background: #cd4030; }
+.greeting strong { display: block; font-size: 4.5cqw; color: #a43324; margin-bottom: 3%; }
+.greeting p { font-size: 3.7cqw; }
+.greeting small { display: block; margin-top: 3%; font-size: 3.2cqw; }
+.photo { padding: 3% 3% 10%; }
+.photo img { filter: sepia(.27); }
+.photo span { display: block; margin-top: 1.5%; letter-spacing: .14em; font-size: 3cqw; }
+.message { padding: 5%; background: #fff9ea; }
+.message b { display: block; font: 3cqw/1.5 Georgia, serif; letter-spacing: .38em; color: #945e3a; }
+.note { margin-top: 7%; width: 65%; font-size: 3.8cqw; line-height: 2.2; }
+.note p { border-bottom: 1px solid #dfd4bd; white-space: nowrap; }
+.message:lang(en) .note { font-size: 3.4cqw; }
+.stamp { position: absolute; right: 6%; top: 7%; padding: 1.5% 3.2%; outline: .7cqw dotted #bb513a; color: #bb513a; font-size: 7cqw; transform: rotate(6deg); }
+.address { position: absolute; top: 35%; bottom: 8%; right: 4%; width: 29%; padding-top: 6%; text-align: center; border-left: 1px solid #c5bca8; font-size: 4cqw; }
+.sheet .press { background: #103f42; color: #eddbad; text-align: center; padding-top: 12%; }
+.mark { width: 14%; aspect-ratio: 1; border: .6cqw solid; border-radius: 50%; margin: 0 auto 3%;
+  background: linear-gradient(160deg, #103f42 48%, transparent 48%), repeating-linear-gradient(-20deg, currentColor 0 5%, transparent 5% 13%); }
+.press strong { display: block; font-size: 6.5cqw; font-weight: normal; letter-spacing: .24em; text-indent: .24em; }
+.press small { font-size: 2.8cqw; letter-spacing: .25em; }
+.contact { padding: 8% 9%; }
+.contact p { color: #8f682e; font-size: 3cqw; letter-spacing: .22em; }
+.contact strong { display: block; margin: 4% 0 0; font-size: 7cqw; font-weight: 500; }
+.contact span, .contact small { font-size: 3.8cqw; }
+.contact small { display: block; text-align: right; margin-top: 9%; }
+.sheet .worksheet { padding: 5% 9%; background: repeating-linear-gradient(#fffefb 0 calc(6cqw - 1px),#e5ebee calc(6cqw - 1px) 6cqw); }
+.worksheet b { display: block; font-size: 4.6cqw; height: 11cqw; }
+.worksheet p { font-size: 5cqw; line-height: 12cqw; }
+.worksheet i { position: relative; display: inline-block; min-width: 9cqw; text-align: center; font-size: 6cqw; }
+.graded i::after { content: ""; position: absolute; inset: 6% -22%; border: .7cqw solid #cf4037; border-radius: 50%; transform: rotate(-19deg); }
+.graded strong, .graded span { position: absolute; color: #c4352c; transform: rotate(-10deg); }
+.graded strong { right: 10%; top: 5%; font: italic 11cqw Georgia, serif; border-bottom: .8cqw double; }
+.graded span { right: 6%; bottom: 13%; font-size: 4cqw; }
+details { margin-top: 46px; border-block: 1px solid #bac3ba; padding: 1rem 0; }
+summary { cursor: pointer; width: fit-content; font-weight: bold; }
+details p { margin-top: .65em; }
+pre { overflow-x: auto; color: #ebf0df; background: #173b3f; padding: 1rem; font-size: .85rem; }

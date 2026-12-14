@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#fbf5df"/><stop offset="1" stop-color="#efd8a3"/>
+    </linearGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#cb3224"/><stop offset="1" stop-color="#ea6a39"/>
+    </linearGradient>
+    <pattern id="wave" width="64" height="32" patternUnits="userSpaceOnUse">
+      <path d="M0 32a32 32 0 0 1 64 0M8 32a24 24 0 0 1 48 0M16 32a16 16 0 0 1 32 0M24 32a8 8 0 0 1 16 0" stroke="#e6c073" opacity=".44" stroke-width="1.8" fill="none"/>
+    </pattern>
+    <path id="bird" d="M0 0Q12 -7 28 6Q44 -9 63 -7Q48 -6 28 13Q14 2 0 0" fill="#15384a"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h900v600H0z"/>
+  <circle cx="611" cy="242" r="181" fill="url(#sun)"/>
+  <g fill="none" stroke="#cb9e55" stroke-linecap="round">
+    <path d="M902 105H771q-17 0-17 14t17 14h74q10 0 10 9t-10 9H692m-18 0h-25m60 22h192M0 330h182q14 0 14 12t-14 12h-54q-13 0-13 12t13 12h163M0 308h90m20 0h39" stroke-width="5"/>
+    <path d="M900 81h-73m-91 111h176M0 366h78m63 27h81" stroke-width="2.5"/>
+  </g>
+  <use href="#bird" transform="translate(366 129) rotate(-12) scale(1.2)"/>
+  <use href="#bird" transform="translate(463 160) rotate(7) scale(.72)"/>
+  <use href="#bird" transform="translate(366 189) rotate(-4) scale(.56)"/>
+  <path d="M0 463Q137 452 303 367Q428 301 477 247L512 250L548 247Q667 358 900 434V548H0Z" fill="#244f61"/>
+  <path d="M512 250L548 247Q667 358 900 434V545H539L462 479L509 345L486 366L502 304L474 325Z" fill="#12364c"/>
+  <path d="M477 247L512 250L548 247Q591 288 655 324L593 303L612 335L554 290L562 314L534 292L515 351L510 300L480 330L484 303L437 349L458 304L391 339Q442 287 477 247Z" fill="#fff9e5"/>
+  <path d="M0 397Q76 378 150 429T316 450T530 423T765 412T900 390V600H0Z" fill="#59807f"/>
+  <path d="M0 408C143 422 152 477 392 471S656 362 900 430V600H0Z" fill="#163a4a"/>
+  <path d="M0 408C143 422 152 477 392 471S656 362 900 430V600H0Z" fill="url(#wave)"/>
+  <path d="M0 485C246 549 330 452 493 486S709 532 900 462V600H0Z" fill="#193d50" stroke="#d6b064" stroke-width="4"/>
+  <path d="M0 497C246 561 330 464 493 498S709 544 900 474M0 513C246 577 330 480 493 514S709 560 900 490" fill="none" stroke="#cfaa67" stroke-width="2"/>
+</svg>

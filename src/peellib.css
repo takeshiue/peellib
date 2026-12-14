@@ -124,3 +124,59 @@
 .peellib-handle[data-side="right"]::before, .peellib-handle[data-side="right"] > span { right: 0; }
 .peellib-handle[data-level="top"]::before, .peellib-handle[data-level="top"] > span { top: 0; }
 .peellib-handle[data-level="bottom"]::before, .peellib-handle[data-level="bottom"] > span { bottom: 0; }
+
+/* Flip uses both live faces. Empty space around the turning sheet belongs to its surroundings. */
+.peellib-mounted.peellib-flip { background: transparent; }
+.peellib-flip > :is(img, video, canvas)[data-peellib-page] { width: 100%; min-width: 0; }
+.peellib-flip.peellib-turning > :is(.peellib-front, .peellib-under) {
+  transform-origin: 0 0;
+  pointer-events: none;
+  user-select: none;
+}
+.peellib-flip.peellib-turning > .peellib-front {
+  transform: var(--peellib-face-transform);
+  clip-path: var(--peellib-face-clip, none);
+}
+.peellib-flip.peellib-turning > .peellib-under {
+  z-index: 2;
+  transform: var(--peellib-reverse-transform);
+  clip-path: var(--peellib-reverse-clip, none);
+}
+.peellib-flip.peellib-turning > .peellib-fold {
+  filter: none;
+  clip-path: var(--peellib-crease-clip, none);
+  opacity: var(--peellib-lift, 1);
+  background: linear-gradient(var(--peellib-angle), #2d1b10a6 var(--peellib-line),
+    #fffdecb3 calc(var(--peellib-line) + var(--peellib-light)),
+    transparent calc(var(--peellib-line) + var(--peellib-shine)));
+}
+.peellib-rigid.peellib-turning > :is(.peellib-front, .peellib-under) {
+  transform-origin: center;
+  backface-visibility: hidden;
+  filter: brightness(var(--peellib-brightness));
+}
+.peellib-rigid.peellib-turning > .peellib-fold {
+  transform: var(--peellib-edge-transform);
+  background: linear-gradient(90deg, transparent calc(50% - var(--peellib-edge) / 2),
+    var(--peellib-edge-color) 0 calc(50% + var(--peellib-edge) / 2), transparent 0);
+}
+.peellib-rigid > .peellib-handle::before { content: none; }
+/* Let the button grow with the badge so the entire label is a hit target. */
+.peellib-rigid > .peellib-handle:not([hidden]) {
+  display: flex;
+  max-width: 100%;
+  align-items: flex-start;
+}
+.peellib-rigid > .peellib-handle[data-level="bottom"] { align-items: flex-end; }
+.peellib-rigid > .peellib-handle[data-side="right"] { justify-content: flex-end; }
+.peellib-rigid > .peellib-handle > span {
+  position: static;
+  max-width: none;
+  border-radius: 1em;
+  background: #fffef3ee;
+  padding: .44em .72em;
+  margin: 6px;
+  font-size: var(--peellib-font-size, 13px);
+  box-shadow: 0 1px 5px #21180830;
+}
+.peellib-rigid > .peellib-handle > span:empty { display: none; }

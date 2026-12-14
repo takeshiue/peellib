@@ -157,10 +157,10 @@
       : "polygon(0 0, 0 0, 0 0)";
   }
 
-  function paintFold({ front, fold, imprint, width, height, nx, ny, midpoint, drape = 0, backColor, backTextColor, backImage }) {
+  function foldGeometry(width, height, nx, ny, midpoint, drape = 0) {
     const distance = ([px, py]) => px * nx + py * ny - midpoint;
     const rect = [[0, 0], [width, 0], [width, height], [0, height]];
-    front.style.clipPath = polygon(clip(rect, distance, d => d >= 0));
+    const visible = clip(rect, distance, d => d >= 0);
     const revealed = clip(rect, distance, d => d <= 0);
     const depth = drape > 0 ? Math.max(0, ...revealed.map(point => -distance(point))) : 0;
     const sag = drape * Math.min(1, depth / 65);
@@ -175,6 +175,12 @@
       const drop = sag * (Math.sin(Math.PI * across) + .27 * across);
       return [point[0] - offset * nx, point[1] - offset * ny + drop];
     });
+    return { visible, revealed, reverse, sag };
+  }
+
+  function paintFold({ front, fold, imprint, width, height, nx, ny, midpoint, drape = 0, backColor, backTextColor, backImage }) {
+    const { visible, revealed, reverse, sag } = foldGeometry(width, height, nx, ny, midpoint, drape);
+    front.style.clipPath = polygon(visible);
     fold.style.clipPath = polygon(reverse);
     const angle = Math.atan2(nx, -ny);
     if (backColor !== undefined || backImage !== undefined) {
@@ -190,6 +196,42 @@
     }
     fold.hidden = reverse.length < 3;
     return { revealedClip: polygon(revealed), folded: reverse, tipSag: sag * .27 };
+  }
+
+  // The two faces stay in their original DOM positions, including form state and event listeners.
+  function paintFlip({ width, height, sx, sy, progress }, rigid, set) {
+    const angle = Math.PI * progress;
+    const lift = Math.sin(angle);
+    if (rigid) {
+      // Rotate about the centre. A narrow third plane keeps the card visible edge-on.
+      const perspective = width * 2.6;
+      const scale = 1 - width * lift / (2 * perspective);
+      const view = `perspective(${perspective}px) scale(${scale}) rotateY(${-sx * angle}rad)`;
+      set("--peellib-face-transform", view);
+      set("--peellib-reverse-transform", `${view} rotateY(180deg)`);
+      set("--peellib-edge-transform", `${view} translateX(${sx * 50}%) rotateY(90deg)`);
+      set("--peellib-brightness", String(1 - .19 * lift));
+      return;
+    }
+    const tilt = Math.min(.26, .22 * width / height) * lift;
+    const nx = -sx * Math.cos(tilt);
+    const ny = -sy * Math.sin(tilt);
+    const low = Math.min(0, width * nx) + Math.min(0, height * ny);
+    const distance = (Math.abs(width * nx) + Math.abs(height * ny)) * progress;
+    const midpoint = low + distance;
+    const { visible, revealed, reverse } = foldGeometry(width, height, nx, ny, midpoint);
+    const dx = sx * width * progress * progress;
+    const diagonal = -2 * nx * ny;
+    const reflect = `matrix(${1 - 2 * nx * nx},${diagonal},${diagonal},${1 - 2 * ny * ny},${2 * midpoint * nx + dx},${2 * midpoint * ny})`;
+    // The reverse is printed facing outwards, so its text reads normally after the turn.
+    set("--peellib-face-transform", `translateX(${dx}px)`);
+    set("--peellib-reverse-transform", `${reflect} translateX(100%) scaleX(-1)`);
+    set("--peellib-face-clip", polygon(visible));
+    set("--peellib-reverse-clip", polygon(revealed.map(([x, y]) => [width - x, y])));
+    set("--peellib-crease-clip", polygon(reverse.map(([x, y]) => [x + dx, y])));
+    set("--peellib-angle", `${Math.atan2(nx, -ny)}rad`);
+    set("--peellib-line", `${distance + dx * nx}px`);
+    set("--peellib-lift", String(lift));
   }
 
   function makeImprint(page, opacity) {
@@ -293,7 +335,7 @@
     return Number.isFinite(pixels) ? Math.min(Math.max(0, pixels), shorterSide / 2) : 0;
   }
 
-  function attach({ stage, pages: pageSource, corner, previousCorner, forwardControls, returnControls, fold, onChange, onTurn, onFold, onLifecycle, requestTurn, orime, kaeshi, wrapAround, showThrough = 0, remainingCorner = 0, drape = 0, backColor, backTextColor, backImage, backingContent }) {
+  function attach({ stage, pages: pageSource, corner, previousCorner, forwardControls, returnControls, fold, onChange, onTurn, onFold, onFlip, onLifecycle, requestTurn, orime, kaeshi, wrapAround, showThrough = 0, remainingCorner = 0, drape = 0, backColor, backTextColor, backImage, backingContent }) {
     // Keep the committed order even when the caller edits the source array in place.
     let pages = [...pageSource];
     const firstPosition = owns(cornerArrows, orime?.corner) ? orime.corner : "top-right";
@@ -349,7 +391,9 @@
       const restoreFocus = oldPage !== pages[target] && oldPage?.contains(document.activeElement) && pages.includes(oldPage);
       index = target;
       for (const [pageIndex, page] of pages.entries()) {
-        if (!originals.has(page)) originals.set(page, { hidden: page.getAttribute("hidden"), inert: page.getAttribute("inert") });
+        if (!originals.has(page)) originals.set(page, {
+          hidden: page.getAttribute("hidden"), inert: page.getAttribute("inert"), hadClass: page.hasAttribute("class"),
+        });
         page.hidden = pageIndex !== index;
         page.inert = pageIndex !== index;
       }
@@ -371,7 +415,7 @@
       if (!turn) return;
       const { target, front, frontClip, back, imprint, dedicated, stopSound, info } = turn;
       turn = undefined;
-      front.style.clipPath = frontClip;
+      if (!onFlip) front.style.clipPath = frontClip;
       front.classList.remove("peellib-front");
       back.classList.remove("peellib-under");
       fold.hidden = true;
@@ -410,11 +454,15 @@
     }
 
     function pathAngle(progress) {
-      return turn.angle + turn.rotation * progress;
+      return onFlip ? 0 : turn.angle + turn.rotation * progress;
     }
 
     function followProgress(progress, direction = pathAngle(progress)) {
       turn.progress = progress;
+      if (onFlip) {
+        onFlip(turn);
+        return;
+      }
       turn.direction = direction;
       if (progress === 0 && !turn.preview) {
         resetFold();
@@ -431,6 +479,11 @@
     }
 
     function followPointer(x, y, distance, returning) {
+      if (onFlip) {
+        const travel = Math.hypot(x / turn.width, y / turn.height);
+        followProgress(Math.min(1, travel / .85));
+        return;
+      }
       if (returning) {
         const progress = Math.max(0, 1 - distance / Math.min(turn.width * .65, 320));
         const angle = pathAngle(progress);
@@ -459,8 +512,9 @@
     function begin(target, returning, position) {
       const { width, height, top } = stage.getBoundingClientRect();
       if (!width || !height) return false;
-      const front = pages[returning ? target : index];
-      const back = pages[returning ? index : target];
+      const restore = returning && !onFlip;
+      const front = pages[restore ? target : index];
+      const back = pages[restore ? index : target];
       const frontClip = front.style.clipPath;
       stage.classList.add("peellib-turning");
       stage.classList.toggle("peellib-returning", returning);
@@ -468,6 +522,13 @@
       back.classList.add("peellib-under");
       front.hidden = false;
       back.hidden = false;
+      if (onFlip) {
+        const [sx, sy] = cornerNormal(position);
+        turn = { target, front, frontClip, back, width, height, returning, sx, sy };
+        fold.hidden = false;
+        followProgress(0);
+        return true;
+      }
       const span = Math.min(height, Math.max(300, window.innerHeight - Math.max(top, 0)));
       // The diagonal crosses the left and bottom edges one remnant-length from their corner.
       const legacyRemnant = resolveCornerSize(cornerSize, width, span);
@@ -518,10 +579,10 @@
       const { x, y, returning, peeledX, peeledY, progress: from, direction } = turn;
       turn.commit = commit;
       turn.cancelReason = reason;
-      const endsPeeled = commit !== returning;
+      const endsPeeled = onFlip ? commit : commit !== returning;
       const endX = endsPeeled ? peeledX : 0;
       const endY = endsPeeled ? peeledY : 0;
-      const steering = from === undefined ? 0 : angleBetween(pathAngle(from), direction);
+      const steering = onFlip || from === undefined ? 0 : angleBetween(pathAngle(from), direction);
       const start = performance.now();
       if (commit) {
         const stop = notify(stage, "sound", onTurn, { from: index, to: turn.target, returning, durationMs: duration, completesAt: start + duration });
@@ -579,6 +640,8 @@
       const { distance, x, y } = drag;
       drag = undefined;
       if (!turn) {
+        // An immediate Flip on pointerup would send the following native click to the new face.
+        if (onFlip) return;
         const tap = Math.hypot(event.clientX - x, event.clientY - y) < 7;
         if (event.type === "pointerup" && event.pointerType === "touch" && tap) {
           suppressClick = control;
@@ -586,7 +649,7 @@
         }
         return;
       }
-      const commit = event.type === "pointerup" && distance >= Math.min(105, turn.width * .24);
+      const commit = event.type === "pointerup" && (onFlip ? turn.progress >= .5 : distance >= Math.min(105, turn.width * .24));
       const options = turn.returning ? kaeshi : orime;
       const duration = commit ? options?.settleMs ?? 620 : options?.cancelMs ?? 270;
       const reason = event.type === "pointerup" ? "threshold" : "pointer-cancel";
@@ -664,6 +727,7 @@
         if (remaining?.has(page)) continue;
         restoreAttribute(page, "hidden", state.hidden);
         restoreAttribute(page, "inert", state.inert);
+        if (!state.hadClass && !page.classList.length) page.removeAttribute("class");
         originals.delete(page);
       }
     }
@@ -715,6 +779,27 @@
     button.style.setProperty("--peellib-font", font);
     button.style.setProperty("--peellib-font-size", `${fontSize}px`);
     button.style.setProperty("--peellib-letter-count", String(Math.max(1, Array.from(text.textContent).length)));
+  }
+
+  function styleBadge(text, badge) {
+    // Hiding the label must leave the named button available to pointers and keyboards.
+    if (badge.visible === false) {
+      text.hidden = true;
+      return;
+    }
+    const { style } = text;
+    if (typeof badge.backgroundColor === "string") style.backgroundColor = badge.backgroundColor;
+    if (Number.isFinite(badge.opacity)) style.opacity = String(Math.min(1, Math.max(0, badge.opacity)));
+    if (typeof badge.borderColor === "string" && CSS.supports("color", badge.borderColor)) {
+      style.border = `1px solid ${badge.borderColor}`;
+    }
+    for (const key of ["borderRadius", "padding"]) {
+      const value = badge[key];
+      if (Number.isFinite(value) && value >= 0) style[key] = `${value}px`;
+      else if (typeof value === "string") style[key] = value;
+    }
+    if (badge.shadow === false) style.boxShadow = "none";
+    else if (typeof badge.shadow === "string") style.boxShadow = badge.shadow;
   }
 
   const materials = {
@@ -814,17 +899,32 @@
         getComputedStyle(stage).getPropertyValue("--peellib-css-ready").trim() !== "1") return;
     const readPages = () => [...stage.children].filter(page => page.hasAttribute("data-peellib-page"));
     let pages = readPages();
+    const flip = options.mode === "flip";
+    const validFaces = list => {
+      if (!flip || list.length === 2) return true;
+      stage.dispatchEvent(new CustomEvent("peellib:error", {
+        detail: { phase: "configuration", reason: "invalid-face-count", count: list.length },
+      }));
+      return false;
+    };
+    if (!validFaces(pages)) return;
     if (pages.length < 2) return;
 
     const { navigation: navElement, orime: forward, kaeshi: backward, sound = true, audioBase, backing = {}, shadows = {},
       material: selected = "thinPaper", showThrough, drape, edge, edgeColor, lighting } = options;
     const navigation = navElement?.querySelectorAll ? navElement : undefined;
-    let wrapAround = options.wrapAround === true;
+    let wrapAround = !flip && options.wrapAround === true;
     const material = owns(materials, selected) ? selected : "thinPaper";
     const preset = materials[material];
-    const orime = { corner: "top-right", size: "10%", durationMs: preset.duration[0], settleMs: 240, cancelMs: 160, arrow: true, label: "めくる", ...forward };
-    const kaeshi = { corner: "auto", size: "10%", durationMs: preset.duration[1], settleMs: 240, cancelMs: 160, arrow: true, label: "貼り戻す", ...backward };
-    if (!owns(cornerArrows, orime.corner)) orime.corner = "top-right";
+    const rigid = flip && material === "cardstock";
+    const english = flip && /^en\b/i.test(stage.closest("[lang]")?.lang ?? "");
+    const frontLabel = flip ? (english ? "Back" : "裏へ") : "めくる";
+    const backLabel = flip ? (english ? "Front" : "表へ") : "貼り戻す";
+    const handle = { size: flip ? 72 : "10%", settleMs: 240, cancelMs: 160, arrow: !rigid };
+    const defaultCorner = flip ? "bottom-right" : "top-right";
+    const orime = { ...handle, corner: defaultCorner, durationMs: flip ? 660 : preset.duration[0], label: frontLabel, ...forward };
+    const kaeshi = { ...handle, corner: "auto", durationMs: flip ? 660 : preset.duration[1], label: backLabel, ...backward };
+    if (!owns(cornerArrows, orime.corner)) orime.corner = defaultCorner;
     if (!owns(cornerArrows, kaeshi.corner)) kaeshi.corner = "auto";
     const forwardPositions = orime.corners === undefined ? [orime.corner] : orime.corners;
     const validPositions = positions => Array.isArray(positions) && positions.length > 0 && positions.length <= 4 &&
@@ -838,8 +938,9 @@
       configurationError("invalid-corners");
       return;
     }
+    const reverseCorner = position => position.replace(/left|right/, side => side === "left" ? "right" : "left");
     const returnPositions = kaeshi.corners === undefined
-      ? kaeshi.corner === "auto" ? forwardPositions.map(oppositeCorner) : [kaeshi.corner]
+      ? kaeshi.corner === "auto" ? forwardPositions.map(flip ? reverseCorner : oppositeCorner) : [kaeshi.corner]
       : kaeshi.corners;
     if (!validPositions(returnPositions)) {
       configurationError("invalid-corners");
@@ -867,11 +968,12 @@
       button.setAttribute("aria-label", label);
       const text = document.createElement("span");
       text.setAttribute("aria-hidden", "true");
+      if (rigid && options.badge) styleBadge(text, options.badge);
       button.append(text);
       return button;
     };
-    const forwardControls = forwardPositions.map(position => ({ position, button: makeHandle("orime", orime.label || "めくる") }));
-    const returnControls = returnPositions.map(position => ({ position, button: makeHandle("kaeshi", kaeshi.label || "貼り戻す") }));
+    const forwardControls = forwardPositions.map(position => ({ position, button: makeHandle("orime", orime.label || frontLabel) }));
+    const returnControls = returnPositions.map(position => ({ position, button: makeHandle("kaeshi", kaeshi.label || backLabel) }));
     const controls = [...forwardControls, ...returnControls];
     const fold = document.createElement("div");
     fold.className = "peellib-fold";
@@ -888,6 +990,7 @@
     const listenerOptions = { signal: lifetime.signal };
     const originalVariables = new Map();
     const originalStyle = stage.hasAttribute("style");
+    const originalClass = stage.hasAttribute("class");
     let controller;
     let observer;
     let visual;
@@ -967,7 +1070,12 @@
       }
       queuedRefresh = false;
       queuedMove = undefined;
-      pages = readPages();
+      const next = readPages();
+      if (!validFaces(next)) {
+        destroy();
+        return;
+      }
+      pages = next;
       controller.refresh(pages);
     }
 
@@ -1050,17 +1158,20 @@
         });
       }
       stage.classList.remove("peellib-mounted");
+      if (flip) stage.classList.remove("peellib-flip");
+      if (rigid) stage.classList.remove("peellib-rigid");
       if (addedTabIndex && stage.getAttribute("tabindex") === "-1") stage.removeAttribute("tabindex");
       for (const node of [fold, ...controls.map(control => control.button), ...(visual?.layers ?? [])]) node.remove();
       for (const [name, [value, priority]] of originalVariables) {
         if (value) stage.style.setProperty(name, value, priority);
         else stage.style.removeProperty(name);
       }
-      if (!originalStyle && !stage.style.length) stage.removeAttribute("style");
       chapterLinks.forEach((link, index) => restoreAttribute(link, "aria-current", initialSelection[index]));
       if (status && status !== externalControls?.elements.pageStatus) status.replaceChildren(...initialStatus);
       if (soundToggle) soundToggle.checked = initialSound;
       controller?.destroy();
+      if (!originalClass && !stage.classList.length) stage.removeAttribute("class");
+      if (!originalStyle && stage.getAttribute("style") === "") stage.removeAttribute("style");
     }
 
     function syncPage(index) {
@@ -1146,15 +1257,17 @@
         externalNavigation.append(...externalControls.generated);
         stage.after(externalNavigation);
       }
-      visual = foldShadows(fold, preset, shadows, setVariable);
+      if (!flip) visual = foldShadows(fold, preset, shadows, setVariable);
       setVariable("--back-color", color);
       setVariable("--back-image", image);
       setVariable("--peellib-edge", `${edgeWidth}px`);
       setVariable("--peellib-edge-color", edgeInk);
       setVariable("--peellib-light", `${lightStart}px`);
       setVariable("--peellib-shine", `${lightEnd}px`);
-      stage.append(...visual.layers, fold, ...controls.map(control => control.button));
+      stage.append(...(visual?.layers ?? []), fold, ...controls.map(control => control.button));
       stage.classList.add("peellib-mounted");
+      if (flip) stage.classList.add("peellib-flip");
+      if (rigid) stage.classList.add("peellib-rigid");
       if (soundToggle) soundToggle.checked = sound;
       sounds = notify(stage, "sound-load", () => makeSounds(sound, [orime, kaeshi], audioBase, soundToggle)) ?? [];
       completionSounds = [orime, kaeshi].map(({ completeSound }) => {
@@ -1171,7 +1284,8 @@
         stage, pages, forwardControls, returnControls, fold, orime, kaeshi, wrapAround,
         showThrough: opacity, remainingCorner: kaeshi.size, drape: drape ?? preset.drape,
         backColor: color, backTextColor: backing?.textColor, backImage: image, backingContent: backing?.content,
-        onFold: visual.draw,
+        onFold: visual?.draw,
+        onFlip: flip ? turn => paintFlip(turn, rigid, setVariable) : undefined,
         onLifecycle: publishLifecycle,
         requestTurn: goTo,
         onTurn({ returning, durationMs }) {
@@ -1217,11 +1331,12 @@
       ...controller,
       goTo,
       refresh,
+      ...(flip ? { flip: ({ immediate = false } = {}) => goTo(1 - active, { immediate }) } : {}),
       get index() { return active; },
       get pageCount() { return pages.length; },
       setWrapAround(value) {
         if (lifetime.signal.aborted) return;
-        wrapAround = value === true;
+        wrapAround = !flip && value === true;
         controller.setWrapAround(wrapAround);
         syncPage(active);
       },

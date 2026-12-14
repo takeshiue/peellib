@@ -3,7 +3,7 @@
 (() => {
   const english = document.documentElement.lang === "en";
   const text = (ja, en) => english ? en : ja;
-  const cdn = "https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/";
+  const cdn = "https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/";
   const localExamples = new Set(["camera-demo", "contract", "walk-book"]);
 
   function el(tag, className, value) {

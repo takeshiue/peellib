@@ -1,7 +1,7 @@
 {
   "name": "peellib",
-  "version": "0.5.4",
-  "description": "Browser library for peeling and restoring corners of HTML pages",
+  "version": "0.6.0",
+  "description": "Turn HTML pages by dragging a corner or flip a two-sided card in the browser",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -9,6 +9,8 @@
   },
   "homepage": "https://takeshiue.github.io/peellib/",
   "files": [
+    "SPECIFICATION.md",
+    "SPECIFICATION.ja.md",
     "src/peellib.js",
     "src/peellib.css",
     "src/peellib-pdf.js",

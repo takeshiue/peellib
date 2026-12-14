@@ -4,13 +4,15 @@
 
 Peellibを使うと、紙のように角をつまんでめくれる写真アルバム、漫画ビューア、商品カタログを作れます。
 
-写真や文章を載せたHTMLに、紙をめくる動きを加えるJavaScriptライブラリです。角をタップしてクイズの答えを見せたり、反対の角から前のページに戻ったりできます。
+Peel は別のページへ進みます。Flip は絵はがきや名刺など、一枚の表と裏を切り替えます。どちらも通常のHTMLで使えます。
+
+[Peellib 0.6.0 統合仕様書（英語）](SPECIFICATION.md) · [日本語版](SPECIFICATION.ja.md) · [Peel](SPECIFICATION.ja.md#peel) · [Flip](SPECIFICATION.ja.md#flip)
 
 [動作デモ](https://takeshiue.github.io/peellib/docs/pages-preview.html)　[最小構成](#サンプル1-最小構成)　[AI向けの実装ガイド](#ai向けの実装ガイド)　[インストール](#インストール)　[API](#apiリファレンス)　[フック](#フック)　[対応ブラウザー](#対応ブラウザー)　[変更履歴](#変更履歴)
 
 ## サンプル1 最小構成
 
-次のHTMLを `demo.html` として保存し、オンラインで開きます。右上の角をタップするかドラッグすると2枚目に進み、左下の角で戻ります。2つの `article` の中身を自分の写真や文章に替えてください。
+手元で試す場合は、同梱のCSSとJSを使う[仕様書の例](SPECIFICATION.ja.md#手元で動く例)から始めます。次のjsDelivrの例はnpmへの0.6.0公開後に使えます。`demo.html` として保存し、オンラインで開きます。右上の角をタップするかドラッグすると2枚目に進み、左下の角で戻ります。2つの `article` の中身を自分の写真や文章に替えてください。
 
 ```html
 <!doctype html>
@@ -20,7 +22,7 @@ Peellibを使うと、紙のように角をつまんでめくれる写真アル�
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Peellib</title>
   <!-- 事前のインストールを省くため、Peellib を jsDelivr から読み込みます。 -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.css">
   <style>
     body { background: #eff1f6; }
     #book { max-width: 480px; margin: 32px auto; }
@@ -32,7 +34,7 @@ Peellibを使うと、紙のように角をつまんでめくれる写真アル�
     <article data-peellib-page>1枚目</article>
     <article data-peellib-page>2枚目</article>
   </div>
-  <script src="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.js"></script>
   <script>
     const reader = Peellib.mount(document.getElementById("book"));
   </script>
@@ -42,9 +44,11 @@ Peellibを使うと、紙のように角をつまんでめくれる写真アル�
 
 ## AI向けの実装ガイド
 
+別のページに進む場合は既定のまま、一枚の表裏を切り替える場合は `mode: "flip"` を指定します。[統合仕様書](SPECIFICATION.ja.md)でPeelとFlipの動作、共通設定、API、実行例を確認できます。
+
 AIへの依頼例
 
-> Peellib 0.5.4を使って、スマホで見られる写真アルバムを作ってください。写真3枚を指定した順に並べ、角をドラッグしてめくれるようにして、ページ番号も表示してください。PeellibはjsDelivrから読み込み、HTMLを1ファイルで出力してください。
+> Peellib 0.6.0を使って、スマホで見られる写真アルバムを作ってください。写真3枚を指定した順に並べ、角をドラッグしてめくれるようにして、ページ番号も表示してください。PeellibはjsDelivrから読み込み、HTMLを1ファイルで出力してください。
 
 - HTMLファイル1つで試すときは、上の例のように版を固定したjsDelivrのURLを使います。オフラインで使うときは[ファイルを手元に置きます](#インストール)。CSSとJSは同じ版にそろえます。
 - CSSと通常の `script` を読み込んでから `Peellib.mount(element, options)` を呼びます。引数はDOM要素です。その直下に `data-peellib-page` を付けた要素を読み順に2つ以上並べます。JSは `window.Peellib` を公開します。npmパッケージにESモジュールのエントリーポイントはありません。
@@ -53,13 +57,13 @@ AIへの依頼例
 
 ## インストール
 
-自分のサイトから配信する場合は、[ZIPをダウンロードして展開](https://github.com/takeshiue/peellib/archive/1f4509079984b9c8f7ce7f111a2e2cd768f2d522.zip)するか、[npmのpeellib](https://www.npmjs.com/package/peellib)をインストールします。
+自分のサイトから配信する場合は、0.6.0のリポジトリの `src/` を使います。公開後は[npmのpeellib](https://www.npmjs.com/package/peellib)から同じ版をインストールできます。
 
 ```sh
-npm install peellib
+npm install peellib@0.6.0
 ```
 
-ZIPの `src/` またはnpmの `node_modules/peellib/src/` を `demo.html` の隣に置きます。サンプル1のCSSとJSのURLを `./src/peellib.css` と `./src/peellib.js` に変更します。標準の紙の音を使う場合は `src/audio/` も残します。
+リポジトリの `src/` またはnpmの `node_modules/peellib/src/` を `demo.html` の隣に置きます。サンプル1のCSSとJSのURLを `./src/peellib.css` と `./src/peellib.js` に変更します。標準の紙の音を使う場合は `src/audio/` も残します。
 
 ## 対応範囲
 
@@ -69,7 +73,29 @@ ZIPの `src/` またはnpmの `node_modules/peellib/src/` を `demo.html` の隣
 | 折り目（Orime）で次へ進み、返し（Kaeshi）で前に戻る | 必要に応じて角の位置、時間、音を指定 |
 | めくりの完了やページ変更を受け取る | カウンターの更新など、通知を受けたあとの処理 |
 
-めくりの裏面には文字と画像を投影できます。元のHTMLのレイアウトやフォームの操作は裏面に再現されません。各ページのHTMLにはフォームなどを置けます。ページの読み込み、ルーティング、データ保存は組み込み側で行います。
+Peel の折り返しには文字と画像を投影できます。元のHTMLのレイアウトやフォームの操作は裏面に再現されません。各ページのHTMLにはフォームなどを置けます。ページの読み込み、ルーティング、データ保存は組み込み側で行います。
+
+## Flip で一枚を裏返す
+
+Peel は次のページを見せます。Flip は一枚の表と裏を切り替えます。[4つの実演](site/flip.html)には、このリポジトリの `src/peellib.css` と `src/peellib.js` を使っています。Flip は 0.6.0 から使えます。
+
+```html
+<div id="card">
+  <div data-peellib-page>旅先の風景</div>
+  <div data-peellib-page>今度は一緒に行きましょう。</div>
+</div>
+<script>
+  const card = Peellib.mount(document.getElementById("card"), {
+    mode: "flip", material: "cardstock"
+  });
+</script>
+```
+
+表と裏はCSSで同じ大きさにします。右下の角をタップするかドラッグすると裏へ、左下の角で表へ戻ります。半分に届く前に離すと元の面に戻ります。`cardstock` は中央の縦軸で一枚ごと回転します。`material` を省くと薄紙になり、折り目がつきます。
+
+`card.flip()` で両面を切り替え、`card.flip({ immediate: true })` で即時に切り替えます。`card.index` は表が 0、裏が 1 です。両面のHTML要素をそのまま使うので、入力値やボタンのイベントも残ります。2面目を裏面として使い、投影の指定と `wrapAround` は無視します。
+
+親の直下の `data-peellib-page` は2面に限ります。面数が合わない場合は `peellib:error` に理由 `invalid-face-count` を通知します。初期化時は `undefined` を返し、`refresh()` 時は操作を解除して元のHTML表示に戻します。
 
 ## サンプル2 時間と音を指定する
 
@@ -155,7 +181,8 @@ Peellib.mount(document.querySelector("#book"), {
 | `reader.pageCount` | 初期化時または最後の `refresh()` で数えたページ数。読み取り専用。 |
 | `reader.refresh()` | 親要素の直下にある `data-peellib-page` を読み直し、表示位置と操作ボタンを更新する。 |
 | `reader.goTo(index, { immediate, returning }?)` | `index` の面へ移動。たとえば `goTo(1)` は2枚目。`immediate: true` で即時表示、`returning: true` で返しの向きを指定。 |
-| `reader.setWrapAround(enabled)` | 最初と最後をつなぐ循環を切り替える。 |
+| `reader.flip({ immediate }?)` | Flip 専用。表裏を切り替える。引数を省くとアニメーション付き。 |
+| `reader.setWrapAround(enabled)` | Peel 専用。最初と最後をつなぐ循環を切り替える。 |
 | `reader.destroy()` | 操作、音声、監視を片付け、各ページの属性を元に戻す。追加・削除したページはそのまま残す。 |
 
 `Peellib.attach(options)` は、角の要素を自前で用意する既存実装向けの低水準APIです。公開フック・完了音・複数角を設定する例では `mount()` を使います。
@@ -180,7 +207,7 @@ if (reader) {
 ```
 
 - 表示中の要素が残っていれば、順番が変わっても同じ要素を表示します。削除された場合は、変更前の順で次に残っている面、なければ直前に残っている面を表示します。全ページを入れ替えた場合は元の添字を新しい範囲に収めます。
-- 初回の `mount()` には2枚以上必要です。更新後に1枚ならその面を表示し、0枚なら `index` は `-1`、ページ表示は空欄です。どちらも循環設定にかかわらず角を隠し、前後ボタンを無効にします。ページを追加して再び `refresh()` を呼ぶと操作を再開できます。
+- Peel の初回の `mount()` には2枚以上必要です。更新後に1枚ならその面を表示し、0枚なら `index` は `-1`、ページ表示は空欄です。どちらも循環設定にかかわらず角を隠し、前後ボタンを無効にします。ページを追加して再び `refresh()` を呼ぶと操作を再開できます。
 - 角や影などの操作用要素も親の直下にあるため、追加・削除はページ要素だけを対象にしてください。対象から外れた面の `hidden` と `inert` は元に戻ります。
 - フォーカスのある面を削除したときや、0枚・1枚になって操作中の角や前後ボタンが使えなくなったときは、親要素にフォーカスを戻します。
 - 目次を使う場合、更新で表示する面が変わると、履歴を増やさずにURLのハッシュを更新します。移動先に目次リンクがなければ元の面のハッシュを外します。無関係なハッシュは保持します。
@@ -188,7 +215,7 @@ if (reader) {
 
 ### 折り目（Orime）と返し（Kaeshi）
 
-折り目は次へ進む角で、オプション名は `orime` です。返しは前へ戻る角で、オプション名は `kaeshi` です。同じ方向の角は設定を共有します。
+折り目は次へ進む角で、オプション名は `orime` です。返しは前へ戻る角で、オプション名は `kaeshi` です。同じ方向の角は設定を共有します。表は Peel の既定値です。Flip は右下から始まり、返しは同じ高さの反対側、サイズは72px、往復とも660msです。英語では Back / Front、それ以外では裏へ / 表へと表示し、硬いカードは矢印を省きます。
 
 | オプション | 値と動作 | 既定値 |
 | --- | --- | --- |
@@ -209,6 +236,8 @@ if (reader) {
 
 | オプション | 動作 |
 | --- | --- |
+| `mode` | `"peel"`（既定）は次のページに進む。`"flip"` は一枚を裏返す。 |
+| `badge` | [厚紙のバッジ](SPECIFICATION.ja.md#厚紙のバッジ任意)の任意設定。背景、不透明度、枠線と丸み、余白、影、表示の有無を表裏共通で指定。 |
 | `material` | `thinPaper`（既定）、`cardstock`、`sticker`、`cottonBroadcloth`。 |
 | `wrapAround` | `true` で最初と最後をつなぐ。既定は `false`。 |
 | `navigation` | ページ移動用のリンクなどを含む要素。移動先の各ページに `id` を付け、それに対応する `href="#id"`、ページ数表示の `data-peellib-status`、音の切り替えの `data-peellib-sound` チェックボックスを同期する。既定は未指定。 |
@@ -223,6 +252,8 @@ if (reader) {
 初期表示はURLのハッシュと一致する `id` があればその面を開きます。目次を渡した場合は履歴操作にも追従し、目次のリンクに対応する面へ移動すると、そのハッシュを履歴に追加します。
 
 #### 素材別の既定値
+
+表の時間と影は Peel の設定です。Flip は2面目を裏に使います。投影、たわみ、3種類の影は適用されず、`cardstock` だけが硬い動きになります。
 
 | 素材 | `durationMs`（折り目 / 返し） | 透け | `edge` / `drape`（CSS px） | 裏面色 / 断面色 | 光 `highlight` / `spread`（CSS px） |
 | --- | --- | --- | --- | --- | --- |
@@ -314,14 +345,16 @@ if (reader) {
 | 初期化結果 | 戻り値 | `detail.phase` |
 | --- | --- | --- |
 | 初期化成功、新規マウント | コントローラー | — |
-| 対象がない、マウント済み、対応機能またはCSSがない、ページが2面未満 | `undefined` | イベントなし |
-| `corners` が不正、または位置が重複 | `undefined` | `"configuration"` |
+| 対象がない、マウント済み、対応機能またはCSSがない、Peel のページが2面未満 | `undefined` | イベントなし |
+| Flip の面数が2以外 | `undefined` | `"configuration"` |
+| `controls` や `corners` が不正、または位置が重複 | `undefined` | `"configuration"` |
 | マウント中の処理が失敗 | `undefined` | `"mount"` |
 
 | `detail` | 内容 |
 | --- | --- |
 | `phase` | エラー箇所。上記に加え、フックの同期例外は `"hook"`、折りの描画に失敗した場合は `"render"`。 |
-| `reason` | `"configuration"` のときに `"invalid-corners"` または `"duplicate-corner"`。 |
+| `reason` | `"configuration"` で `"invalid-corners"`、`"duplicate-corner"`、`"invalid-controls"` または `"invalid-face-count"`。 |
+| `count` | `"invalid-face-count"` のときの対象面数。 |
 | `corner` | 位置の重複時に、その位置。 |
 | `hook` | `"hook"` のときに、例外が起きたフック名。 |
 
@@ -348,6 +381,8 @@ if (reader) {
 | Android相当の画面幅・タッチ | Windows版Chromeでのエミュレーション。Android実機とSafariは未検証。 |
 
 ## 変更履歴
+
+- **0.6.0** — 2面のHTMLを使って一枚を裏返す Flip を追加。薄紙と硬いカードに対応し、既定の Peel の動作を維持しました。
 
 - **0.5.4** — 標準のREADMEを英語にし、日本語版を分けました。AI向けの導入手順と、実演からコピーできる短いコード例を追加しました。ライブラリ本体の変更はありません。
 - **0.5.3** — CDNのCMapと標準フォントの検証を追加。めくりの描画失敗後もPDFの前後移動と拡大を維持。
