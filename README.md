@@ -12,7 +12,11 @@ Peel turns to another page. Flip turns over one object, such as a postcard or a 
 
 ## Example 1 Minimal setup
 
-For local use, follow the [working example](SPECIFICATION.md#a-working-example) with the included CSS and JS. The jsDelivr example below requires version 0.6.0 on npm. Save it as `demo.html` and open it online. Tap or drag the top-right corner to turn the page, then the bottom-left corner to go back. Replace the contents of the two `article` elements with your photos or text.
+Peel back the kitten to reveal “Meow!” On the demo page, the kitten reveals the code for this example.
+
+Save the code as `demo.html` and put your photo in the same folder. Replace `cat.webp` with your filename and update the alt text and message. To use the kitten, name the [sample image](site/pages-mini/paper-kitten.webp) `cat.webp`.
+
+Open the file while online. Turn the top-right corner to see the message and the bottom-left corner to go back.
 
 ```html
 <!doctype html>
@@ -21,24 +25,19 @@ For local use, follow the [working example](SPECIFICATION.md#a-working-example) 
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Peellib</title>
-  <!-- Load Peellib from jsDelivr so this file works without a local installation. -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.css">
-  <style>
-    body { background: #eff1f6; }
-    #book { max-width: 480px; margin: 32px auto; }
-    #book > article { min-height: 240px; padding: 40px; background: white; }
-  </style>
 </head>
 <body>
-  <div id="book">
-    <article data-peellib-page>First page</article>
-    <article data-peellib-page>Second page</article>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.css" integrity="sha384-OLjjZmDSZfBJJCb8cxMqnaul7D3oTTtjBvCkXx0SQikZ3E6u3FIQZlyaW1fs0YIA" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.js" integrity="sha384-STyXuNhqf+6MKCfgiDmK+hwhDNrR0rYr7T0d35kZNy/MlDEXvUEKg3bIPO7apdXx" crossorigin="anonymous"></script>
+
+  <div id="book" style="max-width: 540px">
+    <img data-peellib-page src="cat.webp" alt="A kitten lifting a sheet of paper" style="width: 100%">
+    <div data-peellib-page style="display: grid; place-items: center">Meow!</div>
   </div>
-  <script src="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.js"></script>
   <script>
-    const reader = Peellib.mount(document.getElementById("book"), {
-      orime: { label: "Peel" },
-      kaeshi: { label: "Back" }
+    Peellib.mount(document.getElementById("book"), {
+      orime: { size: 60, label: "Peel" },
+      kaeshi: { size: 60, label: "Back" }
     });
   </script>
 </body>
@@ -51,7 +50,7 @@ Choose the mode by what the reader sees after the turn. Keep the default for a s
 
 Example request
 
-> Build a mobile-friendly photo flipbook with Peellib 0.6.0. Use my three photos in order, let readers drag a corner to turn each page, and show the page number. Return one HTML file that loads Peellib from jsDelivr.
+> Build a mobile-friendly photo flipbook with Peellib 0.5.4. Use my three photos in order, let readers drag a corner to turn each page, and show the page number. Return one HTML file that loads Peellib from jsDelivr.
 
 - For a standalone HTML file, use the pinned jsDelivr URLs above. For an offline project, [serve the files locally](#installation). Keep the CSS and JS on the same version.
 - Load the CSS and the classic browser script before calling `Peellib.mount(element, options)`. Pass a DOM element with at least two direct children marked `data-peellib-page` in reading order. The script exposes `window.Peellib`. The npm package has no ES module entry point.
@@ -60,13 +59,22 @@ Example request
 
 ## Installation
 
-For self-hosting, use the `src/` folder from the 0.6.0 checkout or install the matching [npm package](https://www.npmjs.com/package/peellib) once published.
+Examples 1–4 use Peel from the published release (0.5.4). The HTML examples load it directly. To [install from npm](https://www.npmjs.com/package/peellib), run this command.
 
 ```sh
-npm install peellib@0.6.0
+npm install peellib
 ```
 
-Copy `src/` from the checkout or `node_modules/peellib/src/` from npm next to `demo.html`. In Example 1, change the stylesheet and script URLs to `./src/peellib.css` and `./src/peellib.js`. Keep `src/audio/` for the default paper sounds.
+To serve the files yourself, copy `node_modules/peellib/src/` next to `demo.html` and change the URLs in Example 1 to `./src/peellib.css` and `./src/peellib.js`. Keep `src/audio/` for the default paper sounds. Flip requires the CSS and JS from 0.6.0 or later.
+
+The CDN examples use `integrity` to check the published files. If you host a different build, update the hashes to match its files. Use the matching 0.6.0 CSS and JS when trying Flip or the 0.6.0 PDF viewer.
+
+| Live demo | Code |
+| --- | --- |
+| [Kitten](https://takeshiue.github.io/peellib/docs/pages-preview-en.html#start) | [Example 1 · Peel back a photo](#example-1-minimal-setup) |
+| [Prize ticket](https://takeshiue.github.io/peellib/docs/pages-preview-en.html#ticket-demo) | [Example 2 · Timing and sounds](#example-2-set-the-turn-time-and-sounds) |
+| [Dive in](https://takeshiue.github.io/peellib/docs/pages-preview-en.html#peel-demo) | [Example 3 · Page count](#example-3-show-the-page-number) · [Example 4 · Previous, next and restart](#example-4-previous-page-number-and-next) |
+| [Flashcard](https://takeshiue.github.io/peellib/docs/pages-preview-en.html#word-demo) | [Flip to see the meaning](#flip-a-two-sided-card) |
 
 ## Scope
 
@@ -80,16 +88,27 @@ In Peel mode, the folded back can show a projection of text and images. It does 
 
 ## Flip a two-sided card
 
-Peel reveals the next page. Flip turns one object over. Try the [four Flip examples](site/flip.html?lang=en) with this checkout’s `src/peellib.css` and `src/peellib.js`. Flip requires version 0.6.0 or later.
+Open the [blank template](site/flashcard-blank-en.html) or the [filled example](site/flashcard-en.html) from the 0.6.0 package in your browser. Keep `site/` next to `src/` and open `site/flashcard-blank-en.html` or `site/flashcard-en.html`.
+
+- Each face has a `strong` and a `span`. Edit the word and pronunciation on the front and the definition and example on the back. The sketch is optional.
+- The lines and hole come from `site/flashcard.css`. The centre tap and separate button use `site/flashcard.js`. The completion sound is `site/card-pop.wav`. Both examples use a 650 ms cardstock turn.
+- Use `textContent` when filling these fields from a text source. Keep untrusted input out of HTML markup.
+
+The minimal example below shows just the word and its meaning, with no lines or sound. Put [peellib.css](src/peellib.css) and [peellib.js](src/peellib.js) from 0.6.0 next to your HTML file and paste this code inside `<body>`. The [four other Flip examples](site/flip.html?lang=en) use the same library.
 
 ```html
-<div id="card">
-  <div data-peellib-page>Picture</div>
-  <div data-peellib-page>Wish you were here!</div>
+<link rel="stylesheet" href="peellib.css">
+<script src="peellib.js"></script>
+
+<div id="card" style="max-width: 420px; text-align: center">
+  <div data-peellib-page style="padding: 5rem 1rem">FLIP</div>
+  <div data-peellib-page style="padding: 5rem 1rem">To turn over</div>
 </div>
 <script>
   const card = Peellib.mount(document.getElementById("card"), {
-    mode: "flip", material: "cardstock"
+    mode: "flip", material: "cardstock", sound: false,
+    orime: { label: "Show meaning" },
+    kaeshi: { label: "Show word" }
   });
 </script>
 ```
@@ -102,48 +121,105 @@ Flip requires exactly two direct children marked `data-peellib-page`. An invalid
 
 ## Example 2 Set the turn time and sounds
 
-Replace the contents of the last `<script>` in Example 1. Supply your own sounds under the filenames shown in an `audio/` directory next to the HTML file.
+Tap the top-right corner of the prize ticket. A drum roll plays during the 1.56-second turn and a chime sounds when the prize appears. For a drag, `settleMs` sets the time from release to completion. The top-left corner takes you back silently.
 
-```js
-Peellib.mount(document.querySelector("#book"), {
-  orime: {
-    durationMs: 1560,
-    sound: "./audio/drum-roll.wav",
-    completeSound: "./audio/winner.wav",
-  },
-});
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prize ticket</title>
+  <style>#book > [data-peellib-page] { min-height: 12rem; padding: 2rem; }</style>
+</head>
+<body>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.css" integrity="sha384-OLjjZmDSZfBJJCb8cxMqnaul7D3oTTtjBvCkXx0SQikZ3E6u3FIQZlyaW1fs0YIA" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.js" integrity="sha384-STyXuNhqf+6MKCfgiDmK+hwhDNrR0rYr7T0d35kZNy/MlDEXvUEKg3bIPO7apdXx" crossorigin="anonymous"></script>
+
+  <div id="book">
+    <div data-peellib-page>Prize ticket</div>
+    <div data-peellib-page>You won!</div>
+  </div>
+  <script>
+    Peellib.mount(document.getElementById("book"), {
+      material: "cardstock",
+      backing: { color: "#efe0af" },
+      orime: {
+        label: "Peel", size: "24%",
+        durationMs: 1560, settleMs: 1020,
+        sound: "https://takeshiue.github.io/peellib/docs/reveal-demos/drum-roll.wav",
+        completeSound: "https://takeshiue.github.io/peellib/docs/reveal-demos/winner.wav"
+      },
+      kaeshi: { label: "Back", corner: "top-left", size: "24%", sound: false }
+    });
+  </script>
+</body>
+</html>
 ```
-
-Clicking or tapping turns the page in 1.56 seconds. Use `settleMs` to set the time from releasing a drag to the end of the turn. `sound` plays during the turn, and `completeSound` plays when the turn finishes.
 
 ## Example 3 Show the page number
 
-Add `<output id="page-number"></output>` below `#book` in Example 1 and replace the contents of the last `<script>`. Read `reader.index` for the initial display and use the hook's `to` value after a move.
+Turn the five photos from the lagoon to the sea turtle. Set `controls.pageStatus` to the output element and Peellib will keep the counter in sync, from `1 / 5` to `5 / 5`.
 
-```js
-const pageNumber = document.querySelector("#page-number");
-const reader = Peellib.mount(document.querySelector("#book"), {
-  onPageChange({ to }) {
-    showPageNumber(to);
-  },
-});
+Place the [photo folder](site/hero-photos) next to `demo.html` as `hero-photos`, or change each `src` and `alt` to use your own photos.
 
-function showPageNumber(index) {
-  pageNumber.textContent = `${index + 1} / ${reader.pageCount}`;
-}
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dive in</title>
+  <style>#book img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }</style>
+</head>
+<body>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.css" integrity="sha384-OLjjZmDSZfBJJCb8cxMqnaul7D3oTTtjBvCkXx0SQikZ3E6u3FIQZlyaW1fs0YIA" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.js" integrity="sha384-STyXuNhqf+6MKCfgiDmK+hwhDNrR0rYr7T0d35kZNy/MlDEXvUEKg3bIPO7apdXx" crossorigin="anonymous"></script>
 
-if (reader) showPageNumber(reader.index);
+  <div id="book" style="max-width: 540px">
+    <img data-peellib-page src="hero-photos/lagoon.webp" alt="Turquoise lagoon and a white beach viewed from above">
+    <img data-peellib-page src="hero-photos/wave.webp" alt="Spray flying off the crest of a breaking wave">
+    <img data-peellib-page src="hero-photos/rays.webp" alt="Sunlight streaming through the surface from above">
+    <img data-peellib-page src="hero-photos/shoal.webp" alt="A school of orange fish along a coral wall">
+    <img data-peellib-page src="hero-photos/turtle.webp" alt="Close-up of a sea turtle swimming above a coral reef">
+  </div>
+  <output id="peel-count" aria-live="polite"></output>
+  <script>
+    Peellib.mount(document.getElementById("book"), {
+      controls: { pageStatus: "#peel-count" },
+      backing: { mode: "front", opacity: 0.66, color: "#fffefa" },
+      orime: { label: "Peel", size: "35%", durationMs: 820, settleMs: 320 },
+      kaeshi: { label: "Previous photo", size: "35%", durationMs: 620, settleMs: 320 }
+    });
+  </script>
+</body>
+</html>
 ```
 
 ## Example 4: Previous, page number, and next
 
-```js
-Peellib.mount(document.querySelector("#book"), {
-  controls: ["previous", "pageStatus", "next"],
-});
+Keep the photos in Example 3. Replace everything from `<output` through the final `</script>` with the code below. Bind the previous button and counter with `controls`. On the last photo, “Peel” changes to “Restart” and takes you back to the first photo.
+
+```html
+<button type="button" id="previous">Previous photo</button>
+<output id="peel-count" aria-live="polite"></output>
+<button type="button" id="next">Peel</button>
+<script>
+  const next = document.getElementById("next");
+  const reader = Peellib.mount(document.getElementById("book"), {
+    controls: { previous: "#previous", pageStatus: "#peel-count" },
+    backing: { mode: "front", opacity: 0.66, color: "#fffefa" },
+    orime: { label: "Peel", size: "35%", durationMs: 820, settleMs: 320 },
+    kaeshi: { label: "Previous photo", size: "35%", durationMs: 620, settleMs: 320 },
+    onPageChange({ to }) {
+      next.textContent = to === reader.pageCount - 1 ? "Restart" : "Peel";
+    }
+  });
+  next.addEventListener("click", () => reader.goTo((reader.index + 1) % reader.pageCount));
+</script>
 ```
 
-Pass an array to choose generated controls or an object such as `{ previous: "#back", next: "#next", pageStatus: "#position" }` to bind your own elements. Use HTML and CSS to control their layout and appearance.
+For a next button that stops at the last photo, add `next: "#next"` to `controls` and omit the callback and click handler. In 0.6.0, generated controls use English under `lang="en"`. In 0.5.4, `controls: ["previous", "pageStatus", "next"]` generates buttons with Japanese labels.
 
 ## Turn PDF pages
 
@@ -167,7 +243,10 @@ Pass an array to choose generated controls or an object such as `{ previous: "#b
 - If the page-turn effect fails, the viewer keeps the current page and switches to direct navigation. Previous, next, and zoom controls remain available.
 - PDFs must be **at most 50 MiB (52,428,800 bytes) and 500 pages**. URL sources are downloaded in full with a size check before opening. Cross-origin PDF sources require CORS permission. On failure, `ready` and `load()` resolve to `false` and the viewer and `peellib:error` use fixed messages.
 - Default controls are `fitPage`, `fitWidth`, `zoomIn`, `zoomOut`, `previous`, `pageStatus`, and `next`. Pass an array to choose controls, an object to bind your own, or an empty array to omit the generated controls. Set `numberedShortcuts: true` for the number keys.
-- Set `sound: true` to play the paper cues. For a sound switch, pass a `navigation` element containing a `data-peellib-sound` checkbox.
+- PDF sound defaults to off. Set `sound: true` to enable it. Pass a container with a `data-peellib-sound` checkbox as `navigation`. The initial setting determines the checkbox state. Later calls to `load()` keep the reader’s choice. `destroy()` restores the original check state.
+- PDF `mount()` throws a synchronous `TypeError` for an invalid container, PDF.js base or controls and an `Error` for a duplicate mount or missing core. An invalid container selector can throw a browser syntax error. Wrap initialization in `try…catch`.
+- If the document cannot be opened, `viewer.ready` or `viewer.load(source)` resolves to `false`. Listen for `peellib:error` on the container. When `detail.phase` is `pdf-load`, `detail.message` provides a user-facing explanation. A later failure to verify supporting data also triggers this event. Retry with `load()` after correcting the problem.
+- See the [PDF specification](SPECIFICATION.md#pdf-pages) for direct zoom and navigation methods.
 - `viewer.ready` resolves to a boolean for PDF initialization. Use `viewer.load(file)` to open a selected PDF and `viewer.destroy()` to clean up. Serve the URL-based example over HTTP(S).
 
 [PDF demo HTML](site/pdf-peel.html) · [Alder Bay sample PDF](site/pdf-peel-sample.pdf). The ten-page English guide includes original text and illustrations and carries its MIT license inside the PDF.
@@ -178,6 +257,10 @@ Pass an array to choose generated controls or an object such as `{ previous: "#b
 
 Call `Peellib.mount(element, options?)` with the panels' parent element. It returns a controller on success or `undefined` if it cannot mount. To mount the same parent with new options, call `reader.destroy()` first.
 
+The rule `.peellib-mounted > [data-peellib-page]` resets the border and background. It takes precedence over a single class selector. Set `--peellib-paper` on the parent for the paper color. Use an inner element for borders or background images.
+
+Use trusted page HTML and trusted URLs for backing images, audio and PDF documents. External URLs make the reader’s browser contact the provider. Limit user choices to approved resources and assign user text with `textContent`. Image and sound options accept relative, HTTP(S), file and Blob URLs. Data URLs must match the use, with PNG, JPEG, WebP, GIF or AVIF for images and audio media types for sound. Use a directory URL for `audioBase`. URLs with embedded credentials are rejected. The site decides which providers to trust.
+
 | API | Behavior |
 | --- | --- |
 | `reader.index` | Read-only, zero-based index of the committed page. Starts at `0` for the first panel and retains its original value until a turn commits. |
@@ -185,7 +268,7 @@ Call `Peellib.mount(element, options?)` with the panels' parent element. It retu
 | `reader.refresh()` | Re-read direct children marked with `data-peellib-page` and update the position and controls. |
 | `reader.goTo(index, { immediate, returning }?)` | Move to `index`. For example, `goTo(1)` goes to the second panel. Set `immediate: true` for a direct switch or `returning: true` to use the return direction. |
 | `reader.flip({ immediate }?)` | Flip only. Toggle between front and back. Omit the argument to animate. |
-| `reader.setWrapAround(enabled)` | Peel only. Enable or disable wrapping between the first and last pages. |
+| `reader.setWrapAround(enabled)` | Enable or disable wrapping in Peel. Flip exposes the method but always keeps wrapping off. |
 | `reader.destroy()` | Remove controls, sound, and observers and restore page attributes. Pages you added or removed stay that way. |
 
 `Peellib.attach(options)` is the lower-level API for existing integrations with their own corner controls. Use `mount()` for the public hooks, completion sounds, and multiple-corner setup documented here.
@@ -224,10 +307,10 @@ A forward corner goes to the next page and uses the `orime` option. A return cor
 | --- | --- | --- |
 | `corner` / `corners` | `top-left`, `top-right`, `bottom-left`, or `bottom-right`. Use `corner` for one position or `corners` for several. `corners` takes precedence. | `"top-right"` for Orime. `"auto"` for Kaeshi, diagonally opposite each Orime. |
 | `size` | A number or string in CSS px, or a percentage of the shorter side. Capped at half the shorter side. | `"10%"` |
-| `label` / `arrow` | Label text and arrow visibility. Use `label: ""` and `arrow: true` for an arrow-only corner. | `"めくる"` for Orime, `"貼り戻す"` for Kaeshi, and `true` for arrows. |
+| `label` / `arrow` | Use `label: ""` and `arrow: true` for an arrow-only corner. Arrows default to off for cardstock Flip and on otherwise. | With `lang="en"` or an English regional tag on the nearest language-bearing element, Peel uses Peel / Back and Flip uses Back / Front. Other pages use めくる / 貼り戻す and 裏へ / 表へ. |
 | `font` / `fontSize` / `textColor` | Font family, font size in CSS px, and CSS text color. | `"system-ui, sans-serif"` / `13` / `"#52625c"` |
 | `durationMs` | Turn duration for a click, tap, key press, or regular `goTo()`. `0` switches immediately. | [Material defaults](#material-defaults) |
-| `settleMs` / `cancelMs` | Time after drag release to complete or cancel, in ms. | `240` / `160` |
+| `settleMs` / `cancelMs` | Milliseconds to settle or cancel after releasing a drag. Zero finishes immediately. Negative, nonnumeric or nonfinite values use the respective defaults. | `240` / `160` |
 | `sound` | Audio during a turn. Use `true` for the default sound, `false` for silence, or an audio URL. | Follows the global sound setting. |
 | `completeSound` | Completion audio URL. Can be set separately for Orime and Kaeshi. | `false` |
 
@@ -360,8 +443,13 @@ Register a listener for `peellib:error` directly on the panels' parent. Register
 | `count` | Number of marked children for `"invalid-face-count"`. |
 | `corner` | The duplicate position, if applicable. |
 | `hook` | For `"hook"`, the name of the hook that threw. |
+| `message` | Explanation for `invalid-controls` or the PDF viewer’s `pdf-load` error. |
 
 Hook and render errors omit the original exception object.
+
+Other error phases include `sound-load`, `sound` and `sound-stop` for audio setup, playback and cleanup, `pointer` for pointer capture, `history` for browser history, `change` for display synchronization and `fold` for fold updates.
+
+Calling `destroy()` during the start hook cancels that turn before playback or navigation. Destruction requested during cancellation prevents a replacement turn. If drawing fails at the start, there is no page change, completion or history entry. A zero-sized container still allows direct navigation without animation.
 
 ## Keyboard controls
 

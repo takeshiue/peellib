@@ -16,6 +16,13 @@
     "src/peellib-pdf.js",
     "src/peellib-pdf.css",
     "src/audio/paper-lift.wav",
-    "src/audio/paper-laydown.wav"
+    "src/audio/paper-laydown.wav",
+    "site/card-pop.wav",
+    "site/flashcard.css",
+    "site/flashcard.js",
+    "site/flashcard.html",
+    "site/flashcard-blank.html",
+    "site/flashcard-en.html",
+    "site/flashcard-blank-en.html"
   ]
 }

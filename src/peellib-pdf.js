@@ -8,14 +8,14 @@
   const pinnedBase = "https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/";
   class ReaderError extends Error {}
 
-  function checkSize(bytes) {
-    if (bytes > maxBytes) throw new ReaderError("50 MiB以下のPDFを指定してください。");
+  function checkSize(bytes, text) {
+    if (bytes > maxBytes) throw new ReaderError(text("50 MiB以下のPDFを指定してください。", "Choose a PDF of 50 MiB or less."));
   }
 
-  async function readPdf(url, signal) {
+  async function readPdf(url, signal, text) {
     const response = await fetch(url, { signal });
-    if (!response.ok || !response.body) throw new ReaderError("PDFを取得できませんでした。");
-    checkSize(Number(response.headers.get("content-length")));
+    if (!response.ok || !response.body) throw new ReaderError(text("PDFを取得できませんでした。", "The PDF could not be downloaded."));
+    checkSize(Number(response.headers.get("content-length")), text);
     let size = 0;
     // A response can omit Content-Length or expand during decompression.
     const limited = response.body.pipeThrough(new TransformStream({
@@ -26,7 +26,7 @@
       },
     }));
     const data = await new Response(limited).arrayBuffer();
-    checkSize(size);
+    checkSize(size, text);
     return data;
   }
 
@@ -40,24 +40,15 @@
   }
 
   const zoomSteps = [0, 1, 1.25, 1.5, 2, 2.5, 3];
-  const labels = {
-    fitPage: "ページ全体",
-    fitWidth: "幅に合わせる",
-    zoomIn: "さらに拡大する",
-    zoomOut: "一段戻す",
-    previous: "← 前へ",
-    pageStatus: "",
-    next: "次へ →",
-  };
   const zoomKeys = { "1": "fitPage", "2": "fitWidth", "3": "zoomIn", "4": "zoomOut" };
 
-  function httpUrl(value, base, option) {
-    if (typeof value !== "string" || !value.trim()) throw new TypeError(`${option} を指定してください。`);
+  function httpUrl(value, base, option, text) {
+    if (typeof value !== "string" || !value.trim()) throw new TypeError(text(`${option} を指定してください。`, `Specify ${option}.`));
     let url;
     try { url = new URL(value, base); }
-    catch { throw new TypeError(`${option} のURLが正しくありません。`); }
+    catch { throw new TypeError(text(`${option} のURLが正しくありません。`, `Invalid URL for ${option}.`)); }
     if (url.username || url.password || (url.protocol !== "https:" && url.protocol !== "http:")) {
-      throw new TypeError(`${option} にはHTTPまたはHTTPSのURLを指定してください。`);
+      throw new TypeError(text(`${option} にはHTTPまたはHTTPSのURLを指定してください。`, `Use an HTTP or HTTPS URL for ${option}.`));
     }
     return url;
   }
@@ -65,45 +56,60 @@
   function mount(target, options = {}) {
     const roots = typeof target === "string" ? document.querySelectorAll(target) : [target];
     const root = roots[0];
-    if (roots.length !== 1 || !(root instanceof HTMLElement)) throw new TypeError("表示先を1つ指定してください。");
-    if (mounted.has(root)) throw new Error("この表示先にはPDFビューアーがすでにあります。");
-    if (!window.Peellib?.bindControls) throw new Error("対応する peellib.js を先に読み込んでください。");
+    const english = /^en\b/i.test(root?.closest?.("[lang]")?.lang ?? document.documentElement.lang);
+    const text = (ja, en) => english ? en : ja;
+    if (roots.length !== 1 || !(root instanceof HTMLElement)) throw new TypeError(text("表示先を1つ指定してください。", "Specify one PDF container."));
+    if (mounted.has(root)) throw new Error(text("この表示先にはPDFビューアーがすでにあります。", "This container already has a PDF viewer."));
+    if (!window.Peellib?.bindControls) throw new Error(text("対応する peellib.js を先に読み込んでください。", "Load a compatible peellib.js first."));
 
     const doc = root.ownerDocument;
-    const base = httpUrl(options.pdfjsBaseUrl, doc.baseURI, "pdfjsBaseUrl");
+    const base = httpUrl(options.pdfjsBaseUrl, doc.baseURI, "pdfjsBaseUrl", text);
     if (!base.pathname.endsWith("/")) base.pathname += "/";
-    if (base.search || base.hash) throw new TypeError("pdfjsBaseUrl にフォルダーのURLを指定してください。");
+    if (base.search || base.hash) throw new TypeError(text("pdfjsBaseUrl にフォルダーのURLを指定してください。", "Set pdfjsBaseUrl to a directory URL."));
     const pinned = base.href === pinnedBase;
     if (!pinned && base.origin !== doc.location.origin) {
-      throw new TypeError("pdfjsBaseUrl は同一オリジンのフォルダーを指定してください。");
+      throw new TypeError(text("pdfjsBaseUrl は同一オリジンのフォルダーを指定してください。", "Use a same-origin directory for pdfjsBaseUrl."));
     }
     const asset = path => new URL(path, base).href;
     const lifetime = new AbortController();
     const events = { signal: lifetime.signal };
     const soundToggle = options.navigation?.querySelector("[data-peellib-sound]");
+    const initialSound = soundToggle?.checked;
+    const labels = {
+      fitPage: text("ページ全体", "Fit page"),
+      fitWidth: text("幅に合わせる", "Fit width"),
+      zoomIn: text("さらに拡大する", "Zoom in"),
+      zoomOut: text("一段戻す", "Zoom out"),
+      previous: text("← 前へ", "← Previous"),
+      pageStatus: "",
+      next: text("次へ →", "Next →"),
+    };
 
-    const view = doc.createElement("section");
-    view.className = "peellib-pdf";
-    view.setAttribute("aria-label", "PDFビューアー");
+    function part(tag, name, hidden = false, label) {
+      const element = doc.createElement(tag);
+      element.className = name;
+      element.hidden = hidden;
+      if (label) element.setAttribute("aria-label", label);
+      return element;
+    }
+    const view = part("section", "peellib-pdf", false, text("PDFビューアー", "PDF viewer"));
     view.tabIndex = 0;
-    view.innerHTML = `
-      <div class="peellib-controls peellib-pdf-zoom-controls" role="group" aria-label="拡大操作" hidden></div>
-      <div class="peellib-pdf-frame">
-        <div class="peellib-pdf-stage" aria-label="PDFのページ" hidden></div>
-        <div class="peellib-pdf-viewport" role="region" aria-label="拡大したPDFページ" tabindex="0" hidden>
-          <div class="peellib-pdf-zoom-page"></div>
-        </div>
-        <p class="peellib-pdf-message" role="status" hidden></p>
-      </div>
-      <nav class="peellib-controls peellib-pdf-navigation" aria-label="ページ移動" hidden></nav>
-      <a class="peellib-pdf-fallback" hidden>PDFを開く</a>`;
-    const stage = view.querySelector(".peellib-pdf-stage");
-    const zoomBar = view.querySelector(".peellib-pdf-zoom-controls");
-    const navigation = view.querySelector(".peellib-pdf-navigation");
-    const zoomViewport = view.querySelector(".peellib-pdf-viewport");
-    const zoomPage = view.querySelector(".peellib-pdf-zoom-page");
-    const message = view.querySelector(".peellib-pdf-message");
-    const fallback = view.querySelector(".peellib-pdf-fallback");
+    const zoomBar = part("div", "peellib-controls peellib-pdf-zoom-controls", true, text("拡大操作", "Zoom controls"));
+    zoomBar.setAttribute("role", "group");
+    const frame = part("div", "peellib-pdf-frame");
+    const stage = part("div", "peellib-pdf-stage", true, text("PDFのページ", "PDF pages"));
+    const zoomViewport = part("div", "peellib-pdf-viewport", true, text("拡大したPDFページ", "Zoomed PDF page"));
+    zoomViewport.setAttribute("role", "region");
+    zoomViewport.tabIndex = 0;
+    const zoomPage = part("div", "peellib-pdf-zoom-page");
+    zoomViewport.append(zoomPage);
+    const message = part("p", "peellib-pdf-message", true);
+    message.setAttribute("role", "status");
+    frame.append(stage, zoomViewport, message);
+    const navigation = part("nav", "peellib-controls peellib-pdf-navigation", true, text("ページ移動", "Page navigation"));
+    const fallback = part("a", "peellib-pdf-fallback", true);
+    fallback.textContent = text("PDFを開く", "Open PDF");
+    view.append(zoomBar, frame, navigation, fallback);
     const zoomLevel = doc.createElement("output");
     zoomLevel.className = "peellib-pdf-zoom-level";
     zoomLevel.setAttribute("aria-live", "polite");
@@ -135,6 +141,8 @@
     if (!zoomBar.hidden) zoomBar.append(zoomLevel);
     root.append(view);
     mounted.add(root);
+    // The outer viewer owns the checkbox across successive document readers.
+    if (soundToggle) soundToggle.checked = options.sound === true;
 
     function updateControls() {
       const total = active?.pages ? active.pages.length : 0;
@@ -151,8 +159,9 @@
       }
       if (zoomIn) zoomIn.disabled = !total || zoomStep === zoomSteps.length - 1;
       if (zoomOut) zoomOut.disabled = !total || zoomStep === 0;
-      const text = total ? zoomStep ? `幅の ${zoomSteps[zoomStep] * 100}%` : "ページ全体" : "";
-      if (zoomLevel.value !== text) zoomLevel.value = text;
+      const percent = zoomSteps[zoomStep] * 100;
+      const level = total ? zoomStep ? text(`幅の ${percent}%`, `${percent}% of width`) : labels.fitPage : "";
+      if (zoomLevel.value !== level) zoomLevel.value = level;
     }
 
     function placeholder(parent, text) {
@@ -161,8 +170,17 @@
       parent.replaceChildren(status);
     }
 
-    function renderCanvas(pdfPage, scale) {
+    function pageViewport(pdfPage, scale = 1) {
       const viewport = pdfPage.getViewport({ scale });
+      const { width, height } = viewport;
+      if (![width, height, width / height].every(value => Number.isFinite(value) && value > 0)) {
+        throw new ReaderError(text("PDFのページ寸法が正しくありません。", "The PDF page dimensions are invalid."));
+      }
+      return viewport;
+    }
+
+    function renderCanvas(pdfPage, scale) {
+      const viewport = pageViewport(pdfPage, scale);
       const canvas = doc.createElement("canvas");
       canvas.width = Math.max(1, Math.floor(viewport.width));
       canvas.height = Math.max(1, Math.floor(viewport.height));
@@ -178,7 +196,7 @@
       try {
         const pdfPage = await session.pdf.getPage(index + 1);
         if (!isCurrent()) return;
-        const size = pdfPage.getViewport({ scale: 1 });
+        const size = pageViewport(pdfPage);
         const { canvas, task } = renderCanvas(pdfPage, Math.min(2.6, 1500 / Math.max(size.width, size.height)));
         job.task = task;
         await task.promise;
@@ -191,7 +209,7 @@
         await image.decode();
         if (isCurrent()) page.replaceChildren(image);
       } catch {
-        if (isCurrent()) placeholder(page, "このページを描画できませんでした。");
+        if (isCurrent()) placeholder(page, text("このページを描画できませんでした。", "This page could not be rendered."));
       }
     }
 
@@ -205,7 +223,7 @@
         if (Math.abs(page - index) <= 1) continue;
         session.renders.delete(page);
         job.task?.cancel();
-        placeholder(session.pages[page], "ページを描画しています。");
+        placeholder(session.pages[page], text("ページを描画しています。", "Rendering page…"));
       }
       for (const page of [index, index + 1, index - 1]) void renderPage(session, page);
       if (zoomStep) void renderZoom(session, index);
@@ -216,7 +234,7 @@
       session.reader?.destroy();
       session.reader = undefined;
       if (soundToggle) soundToggle.checked = checked;
-      message.textContent = "めくり効果を停止しました。ページを直接切り替えます。";
+      message.textContent = text("めくり効果を停止しました。ページを直接切り替えます。", "The page turn effect has stopped. Use the page controls to navigate.");
       message.hidden = false;
       fallback.hidden = !fallback.hasAttribute("href");
       showPage(session, session.index);
@@ -238,13 +256,14 @@
         if (preview) {
           preview.removeAttribute("style");
           zoomPage.replaceChildren(preview);
-        } else placeholder(zoomPage, "拡大表示を描画しています。");
+        } else placeholder(zoomPage, text("拡大表示を描画しています。", "Rendering the zoomed page…"));
       }
       try {
         const pdfPage = await session.pdf.getPage(index + 1);
         if (zoomJob !== job) return;
-        const size = pdfPage.getViewport({ scale: 1 });
+        const size = pageViewport(pdfPage);
         const scale = width / size.width * zoomSteps[zoomStep];
+        if (!Number.isFinite(scale) || !Number.isFinite(size.height * scale)) throw new RangeError("Invalid zoom scale");
         const oldWidth = zoomPage.offsetWidth;
         const oldHeight = zoomPage.offsetHeight;
         const centerX = oldWidth ? (zoomViewport.scrollLeft + width / 2) / oldWidth : .5;
@@ -260,12 +279,16 @@
         job.task = task;
         await task.promise;
         if (zoomJob === job) {
-          canvas.setAttribute("aria-label", `拡大したPDFの${index + 1}ページ目`);
+          canvas.setAttribute("aria-label", text(`拡大したPDFの${index + 1}ページ目`, `Zoomed PDF page ${index + 1}`));
           canvas.role = "img";
           zoomPage.replaceChildren(canvas);
         }
       } catch {
-        if (zoomJob === job) placeholder(zoomPage, "拡大表示を描画できませんでした。");
+        if (zoomJob !== job) return;
+        // A failure can occur before the new page resets the old zoom geometry.
+        zoomPage.removeAttribute("style");
+        placeholder(zoomPage, text("拡大表示を描画できませんでした。", "The zoomed page could not be rendered."));
+        zoomViewport.scrollTo(0, 0);
       }
     }
 
@@ -346,7 +369,7 @@
     function pdfLibrary() {
       library ??= loadLibrary().catch(() => {
         library = undefined;
-        throw new ReaderError("PDF.jsを読み込めません。配置とバージョンを確認してください。");
+        throw new ReaderError(text("PDF.jsを読み込めません。配置とバージョンを確認してください。", "PDF.js could not be loaded. Check its location and version."));
       });
       return library;
     }
@@ -362,17 +385,17 @@
       stage.removeAttribute("aria-label");
       stage.replaceChildren();
       message.hidden = false;
-      message.textContent = "PDFを読み込んでいます。";
+      message.textContent = text("PDFを読み込んでいます。", "Loading PDF…");
       fallback.hidden = true;
       fallback.removeAttribute("href");
       updateControls();
 
       try {
         const file = source instanceof File;
-        const url = file ? undefined : httpUrl(source, doc.baseURI, "source").href;
-        if (file) checkSize(source.size);
+        const url = file ? undefined : httpUrl(source, doc.baseURI, "source", text).href;
+        if (file) checkSize(source.size, text);
         else fallback.href = url;
-        const [pdfjs, data] = await Promise.all([pdfLibrary(), file ? source.arrayBuffer() : readPdf(url, session.download.signal)]);
+        const [pdfjs, data] = await Promise.all([pdfLibrary(), file ? source.arrayBuffer() : readPdf(url, session.download.signal, text)]);
         if (active !== session) return false;
         const resources = pinned ? {
           useWorkerFetch: false,
@@ -384,7 +407,7 @@
                 return await verifiedBytes(`${directory}/${filename}`, session.download.signal);
               } catch (error) {
                 // PDF.js can silently substitute fonts after a failed request.
-                failLoad(session, new ReaderError("PDFの補助データを確認できないため、表示を停止しました。"));
+                failLoad(session, new ReaderError(text("PDFの補助データを確認できないため、表示を停止しました。", "The viewer stopped because PDF resources could not be verified.")));
                 throw error;
               }
             }
@@ -398,20 +421,20 @@
         session.task = pdfjs.getDocument({ data, ...resources, disableWorkerRendering: true });
         session.pdf = await session.task.promise;
         if (active !== session) return false;
-        if (session.pdf.numPages > maxPages) throw new ReaderError("500ページ以下のPDFを指定してください。");
+        if (session.pdf.numPages > maxPages) throw new ReaderError(text("500ページ以下のPDFを指定してください。", "Choose a PDF with up to 500 pages."));
         const first = await session.pdf.getPage(1);
         if (active !== session) return false;
-        const size = first.getViewport({ scale: 1 });
+        const size = pageViewport(first);
         session.ratio = size.width / size.height;
         stage.style.setProperty("--peellib-pdf-ratio", session.ratio);
-        stage.setAttribute("aria-label", file ? source.name : "PDFのページ");
+        stage.setAttribute("aria-label", file ? source.name : text("PDFのページ", "PDF pages"));
         const pages = doc.createDocumentFragment();
         session.pages = Array.from({ length: session.pdf.numPages }, (_, index) => {
           const page = doc.createElement("article");
           page.className = "peellib-pdf-page";
           page.dataset.peellibPage = "";
-          page.setAttribute("aria-label", `${index + 1}ページ`);
-          placeholder(page, "ページを描画しています。");
+          page.setAttribute("aria-label", text(`${index + 1}ページ`, `Page ${index + 1}`));
+          placeholder(page, text("ページを描画しています。", "Rendering page…"));
           pages.append(page);
           return page;
         });
@@ -424,8 +447,8 @@
             material: "thinPaper",
             backing: { mode: backing === "fiber" ? "none" : backing, opacity: .24 },
             drape: 10,
-            orime: { corner: "bottom-right", size: 54, label: "めくる" },
-            kaeshi: { corner: "bottom-left", size: 54, label: "戻る" },
+            orime: { corner: "bottom-right", size: 54, label: text("めくる", "Peel") },
+            kaeshi: { corner: "bottom-left", size: 54, label: text("戻る", "Back") },
             onPageChange: ({ to }) => showPage(session, to),
           });
         }
@@ -443,18 +466,18 @@
       if (active !== session) return;
       active = undefined;
       clearZoom();
-      dispose(session);
+      dispose(session, true);
       stage.hidden = true;
       stage.replaceChildren();
       stage.removeAttribute("aria-label");
       message.hidden = false;
       if (error instanceof ReaderError) message.textContent = error.message;
-      else if (error?.name === "PasswordException") message.textContent = "パスワードで保護されたPDFは開けません。";
+      else if (error?.name === "PasswordException") message.textContent = text("パスワードで保護されたPDFは開けません。", "Password-protected PDFs are not supported.");
       else if (/version.*Worker|Worker.*version/i.test(error?.message)) {
-        message.textContent = "PDF.js本体とワーカーのバージョンを揃えてください。";
+        message.textContent = text("PDF.js本体とワーカーのバージョンを揃えてください。", "Use matching versions of PDF.js and its worker.");
       } else if (/worker/i.test(error?.message) && /fetch|import|load/i.test(error.message)) {
-        message.textContent = "PDF.jsのワーカーを読み込めません。配置先とサイトの読み込み制限を確認してください。";
-      } else message.textContent = "PDFを開けませんでした。PDFのURLやファイルを確認してください。";
+        message.textContent = text("PDF.jsのワーカーを読み込めません。配置先とサイトの読み込み制限を確認してください。", "The PDF.js worker could not be loaded. Check its location and site policy.");
+      } else message.textContent = text("PDFを開けませんでした。PDFのURLやファイルを確認してください。", "The PDF could not be opened. Check the URL or file.");
       fallback.hidden = !fallback.hasAttribute("href");
       updateControls();
       root.dispatchEvent(new CustomEvent("peellib:error", {
@@ -526,6 +549,7 @@
         const old = active;
         active = undefined;
         dispose(old);
+        if (soundToggle) soundToggle.checked = initialSound;
         if (workerUrl) URL.revokeObjectURL(workerUrl);
         controls.destroy();
         view.remove();

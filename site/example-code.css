@@ -21,7 +21,6 @@
   border-bottom: 1px solid #303a50;
 }
 .example-code .code-file { margin-right: auto; font: 12px ui-monospace, Consolas, monospace; }
-.code-column { min-width: 0; }
 .code-setup { margin-top: 6px; font-size: 13px; }
 .code-setup summary { padding: 10px 0; color: inherit; cursor: pointer; }
 .example-code :is(.show-code, .copy-html) {
@@ -108,7 +107,7 @@
 .example-code pre code { color: inherit; font: inherit; }
 .example-code .code-url { color: #a9f0d8; }
 .example-code .code-tag { color: #b6c8ff; }
-.example-code .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:is(.example-code, .install-command) .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .example-code a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
 .examples > article { min-width: 0; }
 .setup .example-code, .setup .code-tools { margin-top: 0; }
@@ -116,7 +115,7 @@
   grid-template-rows: minmax(0, 1fr);
   aspect-ratio: 3 / 2;
   width: 100%;
-  min-height: 216px;
+  min-height: 0;
   border-radius: 6px;
   box-shadow: 0 12px 25px #23325726;
   container-type: inline-size;
@@ -144,14 +143,12 @@
   left: 6%;
   z-index: 1;
   top: 12%;
-  font-size: clamp(20px, 5.4cqw, 40px);
+  font-size: clamp(17px, 5.7cqw, 40px);
   letter-spacing: -.04em;
   line-height: 1.35;
 }
 /* Light syntax colors need dark ink against the back of the paper. */
 .setup .peellib-imprint { filter: invert(1) hue-rotate(180deg) blur(.35px); }
-/* Bring the first lines to the lifted corner so the ink shows on a short drag. */
-.setup .peellib-imprint > span { margin-left: calc(100% - 9.25rem); margin-top: -3.4rem; }
 .setup .peellib-mounted > .code-content {
   display: flex;
   flex-direction: column;
@@ -165,7 +162,7 @@
   min-height: 0;
   max-height: none;
   flex: 1;
-  font-size: clamp(11px, 3.1cqw, 15px);
+  font-size: clamp(12px, 3.4cqw, 15px);
   line-height: 1.5;
   padding: clamp(8px, 3cqw, 18px);
 }

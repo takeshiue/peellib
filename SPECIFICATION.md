@@ -57,6 +57,8 @@ const reader = Peellib.mount(book, {
 
 Pass a DOM element to `Peellib.mount(element, options?)`. It returns a controller, or `undefined` if initialization fails. Use one dedicated parent per reader. Mark each direct child with `data-peellib-page`. Keep shared headings, counters and navigation outside that parent so they don't add grid rows. Align the page sizes with CSS and leave the corners clear. Peellib manages `hidden` and `inert`.
 
+The rule `.peellib-mounted > [data-peellib-page]` resets the border and background. It takes precedence over a single class selector. Set `--peellib-paper` on the parent for the paper color. Use an inner element for borders or background images. Generated Previous and Next buttons, the Page navigation accessibility label and PDF controls also follow the closest language setting. English language tags use English. The fallback is Japanese.
+
 Each example below uses this same parent. Replace the last script to try a new setup, or call `reader.destroy()` before mounting again. Use a separate parent and variable names for a second reader.
 
 ## What the reader can do
@@ -71,7 +73,7 @@ Each example below uses this same parent. Replace the last script to try a new s
 
 Tap a visible corner or drag it inward. Release before the threshold to return to the starting view. Flip measures progress as `min(1, hypot(dx / width, dy / height) / 0.85)`, using only inward distances from the pointer's starting point. Dragging straight across 42.5% of the width reaches the halfway point. A drag begins at 7 CSS pixels of inward movement. Pointer cancellation aborts the turn.
 
-A tap anywhere on the artwork is optional behavior implemented by a site. The library binds the corners. Tab to a corner and press Enter or Space, or use the left and right arrow keys on a corner. With reduced motion enabled, use a tap or the keyboard for an instant turn. The library skips the drag animation.
+A tap anywhere on the artwork is optional behavior implemented by a site. The library binds the corners. Tab to a corner and press Enter or Space, or use the left and right arrow keys on a corner or a linked navigation anchor. With reduced motion enabled, use a tap or the keyboard for an instant turn. The library skips the drag animation.
 
 ## Peel
 
@@ -167,11 +169,11 @@ Set `orime` and `kaeshi` to objects, for example `orime: { corner: "top-left", s
 | `corner` | One of `"top-left"`, `"top-right"`, `"bottom-left"` or `"bottom-right"`. An invalid value falls back to the mode default. `kaeshi.corner` defaults to `"auto"`, paired with the forward corner as shown above. |
 | `corners` | Optional array of one to four positions. Overrides `corner`. Every position must be distinct across both directions, including automatic return corners. |
 | `size` | Number in CSS pixels or a string such as `"52px"` or `"15%"`. Percentages use the shorter side. Capped at half that side. The hit target is at least 48 CSS pixels. |
-| `label` | String. Peel defaults to めくる / 貼り戻す. Flip uses Back / Front under `lang="en"` or an English regional tag and 裏へ / 表へ otherwise. |
+| `label` | With `lang="en"` or an English regional tag on the nearest language-bearing element, Peel uses Peel / Back and Flip uses Back / Front. Other pages use めくる / 貼り戻す and 裏へ / 表へ. |
 | `arrow` | Boolean. Defaults to `false` for rigid Flip, `true` otherwise. |
 | `font` / `fontSize` / `textColor` | Font family, size in CSS px and CSS text color. Defaults are `"system-ui, sans-serif"`, `13` and `"#52625c"`. |
 | `durationMs` | Duration of a tap, click, key press or regular programmatic turn in ms. Use `0` for an instant turn. [Peel times vary by material](#material-defaults). Flip uses 660 ms each way. |
-| `settleMs` / `cancelMs` | Time in ms after releasing a drag to finish the turn or go back. Defaults are `240` and `160`. |
+| `settleMs` / `cancelMs` | Milliseconds to settle or cancel after releasing a drag. Zero finishes immediately. Negative, nonnumeric or nonfinite values use the respective defaults. Defaults are `240` and `160`. |
 | `sound` / `completeSound` | Set the motion cue and completion cue independently for each direction. |
 
 With several corners, settings apply to the whole direction. When Peel pairs a moving corner with a return corner, it looks diagonally opposite first, then at the same height, then at the first configured position. Programmatic turns start at the first configured position for that direction. At a boundary the unused corner disappears. If it held focus, focus moves to an available corner.
@@ -182,10 +184,12 @@ With several corners, settings apply to the whole direction. When Peel pairs a m
 - For `orime.sound` or `kaeshi.sound`, use `true` for the default cue, `false` for silence or a URL for a custom cue. An explicit cue overrides global silence unless the sound checkbox is off. The player adjusts playback speed to the turn when possible.
 - `completeSound` defaults to `false`. Supply a URL to play once after completion, including an instant turn. Initial display, direct moves and cancellations skip this cue. It follows the checkbox when present and the global sound setting otherwise. Another turn, muting or destruction stops a playing completion cue.
 - Custom URLs resolve against the document base. Missing audio leaves the turn and callbacks working.
+- Use trusted page HTML and trusted URLs for backing images, audio and PDF documents. External URLs make the reader’s browser contact the provider. Limit user choices to approved resources and assign user text with `textContent`.
+- Image and sound options accept relative, HTTP(S), file and Blob URLs. Data URLs must match the use, with PNG, JPEG, WebP, GIF or AVIF for images and audio media types for sound. Use a directory URL for `audioBase`. URLs with embedded credentials are rejected. The site decides which providers to trust.
 
 ## Navigation
 
-Both modes work with corners alone. For separate buttons, add `controls: ["previous", "pageStatus", "next"]`. Choose any subset in display order. The counter shows `1 / 2` for the first of two pages. Generated buttons read “← 前へ” and “次へ →”. For other labels, supply your own buttons.
+Both modes work with corners alone. For separate buttons, add `controls: ["previous", "pageStatus", "next"]`. Choose any subset in display order. The counter shows `1 / 2` for the first of two pages. Generated buttons read “← Previous” and “Next →” when the closest `lang` tag specifies English, and “← 前へ” and “次へ →” otherwise. For other labels, supply your own buttons.
 
 | Option | Effect |
 | --- | --- |
@@ -205,7 +209,7 @@ Initially a matching URL hash opens that page, otherwise the first page opens. W
 | `reader.refresh()` | Re-read direct children marked with `data-peellib-page` and update the position and controls. |
 | `reader.goTo(index, { immediate, returning }?)` | Move to `index`. For example, `goTo(1)` goes to the second panel. Set `immediate: true` for a direct switch or `returning: true` to use the return direction. |
 | `reader.flip({ immediate }?)` | Flip only. Toggle between front and back. Omit the argument to animate. |
-| `reader.setWrapAround(enabled)` | Peel only. Enable or disable wrapping between the first and last pages. |
+| `reader.setWrapAround(enabled)` | Enable or disable wrapping in Peel. Flip exposes the method but always keeps wrapping off. |
 | `reader.destroy()` | Remove controls, sound, and observers and restore page attributes. Pages you added or removed stay that way. |
 
 Indexes start at zero and change only when the view commits. Non-integer and out-of-range requests are ignored. Asking for the current page can stop a turn already in progress. A Peel controller has no `flip` method.
@@ -238,6 +242,8 @@ A drawn turn sets `animated: true`. Direct moves set it to `false`. Reduced moti
 
 Calls from hooks wait for the notification sequence. `destroy()` takes priority over `refresh()`, which takes priority over the last valid move. Return values are ignored. A synchronous exception reports an error and processing continues.
 
+Calling `destroy()` during the start hook cancels that turn before playback or navigation. Destruction requested during cancellation prevents a replacement turn. If drawing fails at the start, there is no page change, completion or history entry. A zero-sized container still allows direct navigation without animation.
+
 ## Failure and recovery
 
 Register a `peellib:error` listener directly on the parent before mounting if you need configuration diagnostics. A failed mount returns `undefined`. Check it before using the controller.
@@ -247,6 +253,7 @@ Register a `peellib:error` listener directly on the parent before mounting if yo
 - In Flip, any count other than two triggers `peellib:error` with `detail.phase === "configuration"`, `detail.reason === "invalid-face-count"` and `detail.count`. A failed refresh destroys the instance and restores the original page attributes. Restore two faces and mount again.
 - For invalid or reused controls, `detail.phase` is `"configuration"` with `reason: "invalid-controls"` and a `message`. Check button types and selector matches.
 - Setup failure reports `"mount"`. A synchronous callback failure reports `"hook"` and `detail.hook`. A rendering failure reports `"render"` and schedules cleanup. These events omit the original exception. Keep the original HTML readable as a fallback. Without `ResizeObserver`, corner sizes update on window resize.
+- Other error phases include `sound-load`, `sound` and `sound-stop` for audio setup, playback and cleanup, `pointer` for pointer capture, `history` for browser history, `change` for display synchronization and `fold` for fold updates.
 
 ## Material defaults
 
@@ -276,7 +283,12 @@ The separate `PeellibPdf` viewer uses Peel. After the core CSS and JS, load `src
 
 - Serve the PDF.js distribution from the same origin, including `build/`, `cmaps/`, `standard_fonts/`, `wasm/` and `iccs/`. The viewer also accepts the pinned `https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/` base with integrity checks and without Wasm or external ICC profiles.
 - A URL or File can hold up to 50 MiB and 500 pages. Cross-origin PDF URLs require CORS. `viewer.ready` and `viewer.load(source)` resolve to booleans. If page turning fails, direct navigation stays available. Use `viewer.destroy()` for cleanup.
-- `controls` defaults to `fitPage`, `fitWidth`, `zoomIn`, `zoomOut`, `previous`, `pageStatus` and `next`. Use a subset, a binding object or `[]`. `numberedShortcuts: true` enables number keys. Sound starts off. `sound: true` enables it. Read `index`, `pageCount` and `zoom`. Call `viewer.setBacking(mode)` with `"none"` (default), `"front"`, `"next"` or `"fiber"`.
+- `controls` defaults to `fitPage`, `fitWidth`, `zoomIn`, `zoomOut`, `previous`, `pageStatus` and `next`. Use a subset, a binding object or `[]`. `numberedShortcuts: true` enables number keys. Read `index`, `pageCount` and `zoom`. Call `viewer.setBacking(mode)` with `"none"` (default), `"front"`, `"next"` or `"fiber"`.
+- PDF sound defaults to off. Set `sound: true` to enable it. Pass a container with a `data-peellib-sound` checkbox as `navigation`. The initial setting determines the checkbox state. Later calls to `load()` keep the reader’s choice. `destroy()` restores the original check state.
+- PDF `mount()` throws a synchronous `TypeError` for an invalid container, PDF.js base or controls and an `Error` for a duplicate mount or missing core. An invalid container selector can throw a browser syntax error. Wrap initialization in `try…catch`.
+- If the document cannot be opened, `viewer.ready` or `viewer.load(source)` resolves to `false`. Listen for `peellib:error` on the container. When `detail.phase` is `pdf-load`, `detail.message` provides a user-facing explanation. A later failure to verify supporting data also triggers this event. Retry with `load()` after correcting the problem.
+- Call `viewer.fitPage()`, `viewer.fitWidth()`, `viewer.zoomIn()`, `viewer.zoomOut()`, `viewer.previous()` and `viewer.next()` even without buttons. Use `buttonTurn: "immediate"` for direct previous and next navigation. Navigation while zoomed is always immediate.
+- Invalid dimensions on the first page prevent opening. An individual rendering failure displays a message in that page. The pinned CDN uses Blob URLs for verified modules and workers. If your CSP restricts these, host PDF.js on your own origin and manage its updates and integrity.
 
 ### Existing integrations
 

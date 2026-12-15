@@ -150,7 +150,9 @@ async function verifyBindings(browser) {
       layout.innerHTML = `
         <aside><button id="custom-next">Advance</button><output id="custom-position">Original</output></aside>
         <div id="custom-reader"></div><div id="second-reader"></div><div id="empty-reader"></div>
-        <div id="error-reader"></div>`;
+        <div id="error-reader"></div>
+        <div id="sound-nav"><input type="checkbox" data-peellib-sound></div>
+        <div id="sound-reader" lang="en"></div>`;
       document.body.append(layout);
       const source = new File([Uint8Array.fromBase64(sample)], "local-guide.pdf", { type: "application/pdf" });
       const custom = PeellibPdf.mount("#custom-reader", {
@@ -162,6 +164,16 @@ async function verifyBindings(browser) {
       });
       const empty = PeellibPdf.mount("#empty-reader", { source, pdfjsBaseUrl: engine, controls: [] });
       const ready = await Promise.all([custom.ready, second.ready, empty.ready]);
+      const navigation = layout.querySelector("#sound-nav");
+      const toggle = navigation.querySelector("input");
+      const viewer = PeellibPdf.mount("#sound-reader", { source, pdfjsBaseUrl: engine, navigation, sound: true });
+      const sound = [await viewer.ready, toggle.checked, layout.querySelector("#sound-reader [data-peellib-control=next]").textContent];
+      toggle.click();
+      sound.push(await viewer.load(source), toggle.checked);
+      toggle.click();
+      sound.push(await viewer.load(source), toggle.checked);
+      viewer.destroy();
+      sound.push(toggle.checked);
       document.querySelector("#custom-next").click();
       const state = [custom.index, second.index, document.querySelector("#custom-position").value,
         document.querySelectorAll("#custom-reader button.peellib-control").length,
@@ -186,12 +198,13 @@ async function verifyBindings(browser) {
       const restored = [document.querySelector("#custom-position").value, document.querySelector("#custom-next").disabled];
       second.destroy();
       empty.destroy();
-      return { ready, state, shortcut, reloaded, emptyPages, invalid, errorText, missing, invalidStatus, restored };
+      return { ready, sound, state, shortcut, reloaded, emptyPages, invalid, errorText, missing, invalidStatus, restored };
     }, {
       sample: pdfBytes.toString("base64"),
       engine: process.env.PEELLIB_TEST_PDFJS_BASE_URL || (url.startsWith("file:") ? cdn : "./pdfjs/"),
     });
     assert.deepEqual(result.ready, [true, true, true]);
+    assert.deepEqual(result.sound, [true, true, "Next →", true, false, true, true, false]);
     assert.deepEqual(result.state, [1, 0, "2 / 10", 0, 2, 0]);
     assert.deepEqual(result.shortcut, [1, 0]);
     assert.deepEqual(result.reloaded, [false, true]);

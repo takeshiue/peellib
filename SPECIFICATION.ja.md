@@ -57,6 +57,8 @@ const reader = Peellib.mount(book, {
 
 `Peellib.mount(element, options?)` には親のDOM要素を渡します。戻り値は成功時にコントローラー、失敗時に `undefined` です。親を一つずつ用意し、直下の各要素に `data-peellib-page` を付けます。共通の見出しやカウンター、ナビゲーションは親の外に置くと、余分な行ができません。各面の大きさをCSSでそろえ、角に余白を取ります。`hidden` と `inert` はライブラリが管理します。
 
+紙面は `.peellib-mounted > [data-peellib-page]` で枠を消して背景を設定します。単独のクラスよりこの指定が優先されます。紙色は親の `--peellib-paper` で変えられます。枠や背景画像を残すときは内側の要素に指定します。 自動生成する前後ボタン（前へ／次へ、Previous／Next）、ナビゲーションの読み上げ名（ページ移動、Page navigation）とPDFの操作表示も、直近の言語指定に合わせます。
+
 以下の例も同じ親を使います。別の設定を試すときは最後のスクリプトを置き換えるか、`reader.destroy()` を呼んでから再初期化します。同じ画面にもう一つ置く場合は親と変数名を分けます。
 
 ## 読み手の操作
@@ -71,7 +73,7 @@ const reader = Peellib.mount(book, {
 
 角をタップするか、内側にドラッグします。確定条件に届く前に離せば元に戻ります。Flip の進み具合は、開始点から内側へ動いた横と縦の距離を dx、dy として `min(1, hypot(dx / width, dy / height) / 0.85)` で決まります。真横に幅の42.5%動かすと半分です。内側に7 CSS px動いたところでドラッグが始まり、ポインター操作が中断されると取り消されます。
 
-ライブラリは角に操作を割り当てます。絵のどこでもタップできるようにする場合はサイト側で設定します。Tabで角に移動し、Enter または Space で操作します。左右の矢印キーでも移動できます。動きを減らす設定ではドラッグ中の描画を省き、タップやキーで即時に切り替えます。
+ライブラリは角に操作を割り当てます。絵のどこでもタップできるようにする場合はサイト側で設定します。Tabで角に移動し、Enter または Space で操作します。角または連動するナビゲーションのリンクにフォーカスがあるときは左右の矢印キーでも移動できます。動きを減らす設定ではドラッグ中の描画を省き、タップやキーで即時に切り替えます。
 
 ## Peel
 
@@ -167,11 +169,11 @@ const reader = Peellib.mount(book, {
 | `corner` | `"top-left"`、`"top-right"`、`"bottom-left"`、`"bottom-right"` のいずれか。無効な値は既定位置に戻ります。`kaeshi.corner` の既定値は `"auto"` で、進む角に応じて上の表の位置に決まります。 |
 | `corners` | 1〜4か所を並べた任意の配列。`corner` より優先します。自動配置の返しを含め、全方向で位置を重複させないでください。 |
 | `size` | CSS pxの数値か `"52px"`、`"15%"` などの文字列。割合は短辺が基準で、上限は短辺の半分。操作できる範囲は最低48 CSS pxです。 |
-| `label` | 文字列。Peel はめくる／貼り戻す、Flip は言語が英語なら Back／Front、それ以外では裏へ／表へが既定です。 |
+| `label` | 最も近い `lang` が `en` または `en-US` などなら、Peel は Peel／Back、Flip は Back／Front。それ以外は、めくる／貼り戻す、裏へ／表へです。 |
 | `arrow` | 真偽値。硬い Flip は `false`、ほかは `true` が既定です。 |
 | `font` / `fontSize` / `textColor` | 書体、CSS px単位の文字サイズ、CSSの文字色。既定は `"system-ui, sans-serif"`、`13`、`"#52625c"` です。 |
 | `durationMs` | タップ、クリック、キー、通常のプログラム操作でめくる時間。単位はミリ秒、`0` で即時です。[Peelは素材別](#素材別の既定値)、Flipは往復とも660ミリ秒です。 |
-| `settleMs` / `cancelMs` | 指を離してからめくり終える時間と、取り消して戻る時間。既定は `240` ミリ秒と `160` ミリ秒です。 |
+| `settleMs` / `cancelMs` | ドラッグ後の確定と取り消しにかける時間（ミリ秒）。`0` は即時。負数・数値以外・非有限値は各既定値に戻ります。 既定は順に `240` と `160` です。 |
 | `sound` / `completeSound` | 動いている間の音と完了音を方向別に指定します。 |
 
 同じ方向にある複数の角は設定を共有します。Peelで角の組み合わせを決めるときは、対角、同じ高さ、設定順の先頭の順に探します。プログラムからは各方向の先頭の角を使います。端まで来ると使えない角が隠れ、その角にあったフォーカスは使える角に移ります。
@@ -182,10 +184,12 @@ const reader = Peellib.mount(book, {
 - `orime.sound` と `kaeshi.sound` は `true` で標準音、`false` で無音、URLで独自の音です。音のチェックボックスがオフのときを除き、方向別に音を指定すると全体の消音より優先されます。可能な範囲でめくる時間に再生速度を合わせます。
 - `completeSound` の既定は `false` です。URLを指定すると、即時にめくった場合も含め、完了後に一度だけ鳴ります。初期表示、直接移動、取り消しでは鳴りません。音のチェックボックスがあればその状態、なければ全体の設定に従います。次の操作、消音、破棄で再生中の完了音が止まります。
 - 独自の音の相対URLはHTML文書が基準です。音源がなくても表示は切り替わり、通知も届きます。
+- ページのHTML、裏面画像、音源、PDFのURLには信頼できる値を指定してください。外部URLを指定すると、閲覧者のブラウザからその配信元へ通信します。利用者が選ぶ場合は自サイトで許可した素材に限定し、入力文字は `textContent` で表示します。
+- 画像・音声の設定は相対URL、HTTP(S)、ファイル、Blob URL、用途に合ったデータURLに対応します。データURLは画像ならPNG、JPEG、WebP、GIF、AVIF、音なら音声形式です。`audioBase` はディレクトリです。ユーザー名やパスワードを含むURLは使えません。配信元そのものをライブラリが審査するわけではありません。
 
 ## ページ移動
 
-どちらも角だけで操作できます。別にボタンを置くなら `controls: ["previous", "pageStatus", "next"]` を追加します。必要な項目だけ、表示したい順に並べます。2枚中の1枚目は `1 / 2`、標準ボタンは「← 前へ」「次へ →」です。文言を変える場合は自分のボタンを渡します。
+どちらも角だけで操作できます。別にボタンを置くなら `controls: ["previous", "pageStatus", "next"]` を追加します。必要な項目だけ、表示したい順に並べます。2枚中の1枚目は `1 / 2` と表示します。標準ボタンは、直近の `lang` が英語なら「← Previous」「Next →」、それ以外なら「← 前へ」「次へ →」です。文言を変える場合は自分のボタンを渡します。
 
 | 設定 | 動作 |
 | --- | --- |
@@ -205,7 +209,7 @@ const reader = Peellib.mount(book, {
 | `reader.refresh()` | 親要素の直下にある `data-peellib-page` を読み直し、表示位置と操作ボタンを更新する。 |
 | `reader.goTo(index, { immediate, returning }?)` | `index` の面へ移動。たとえば `goTo(1)` は2枚目。`immediate: true` で即時表示、`returning: true` で返しの向きを指定。 |
 | `reader.flip({ immediate }?)` | Flip 専用。表裏を切り替える。引数を省くとアニメーション付き。 |
-| `reader.setWrapAround(enabled)` | Peel 専用。最初と最後をつなぐ循環を切り替える。 |
+| `reader.setWrapAround(enabled)` | Peel の循環を切り替えます。Flip にもメソッドはありますが、循環は常に無効です。 |
 | `reader.destroy()` | 操作、音声、監視を片付け、各ページの属性を元に戻す。追加・削除したページはそのまま残す。 |
 
 添字は0から始まり、表示が確定したときだけ変わります。整数以外や範囲外は無視します。表示中の面を指定すると進行中の動作を止められます。Peelのコントローラーには `flip` メソッドがありません。
@@ -238,6 +242,8 @@ const reader = Peellib.mount(book, {
 
 通知中に呼んだ操作は一連の通知の後に実行します。優先順は `destroy()`、`refresh()`、最後の有効な移動です。戻り値は使いません。関数が同期的に例外を投げてもエラーを通知して処理を続けます。
 
+開始通知で `destroy()` を呼ぶと、進行中のターンを取り消し、音の再生と移動を止めます。取り消し通知で破棄を予約した場合も、次のターンは開始しません。描画開始時の失敗では、ページ変更・完了の通知と履歴追加を行いません。表示領域がまだゼロの場合は描画を省き、直接移動します。
+
 ## 失敗時の確認と復帰
 
 診断が必要な場合は初期化前に親に直接 `peellib:error` のリスナーを登録します。初期化の失敗時は `undefined` が返るので、コントローラーの使用前に確認します。
@@ -247,6 +253,7 @@ const reader = Peellib.mount(book, {
 - Flip の面数が2以外なら `detail.phase === "configuration"`、`detail.reason === "invalid-face-count"` と `detail.count` を通知します。更新で面数が合わなくなると操作が解除され、元の属性が戻ります。2面に直して再初期化します。
 - 操作要素が無効か使用中の場合、`detail.phase` は `"configuration"` で、`reason: "invalid-controls"` と `message` が届きます。ボタンの種類やセレクターの一致数を確認します。
 - 初期化中の失敗は `"mount"`、通知関数の同期例外は `"hook"` と `detail.hook`、描画失敗は `"render"` で、描画失敗後は自動で動作を解除します。元の例外は含めません。初期化できない場合に備えて素のHTMLでも読めるようにします。`ResizeObserver` がない場合はウィンドウのサイズ変更時に角を再計算します。
+- 補助処理の `phase` は音の準備 `sound-load`、開始 `sound`、停止 `sound-stop`、ポインター捕捉 `pointer`、履歴 `history`、表示同期 `change`、折り目の更新 `fold` です。
 
 ## 素材別の既定値
 
@@ -276,7 +283,12 @@ const reader = Peellib.mount(book, {
 
 - PDF.jsの `build/`、`cmaps/`、`standard_fonts/`、`wasm/`、`iccs/` を含めて同一オリジンから配信します。外部配信は `https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/` 固定で、整合性を検証し、Wasmと外部ICCプロファイルを無効にします。
 - URLまたはFileで指定し、上限は50 MiBかつ500ページです。別オリジンのPDFにはCORS許可が必要です。`viewer.ready` と `viewer.load(source)` は真偽値を返すPromiseです。めくり処理の失敗時も直接移動できます。終了時は `viewer.destroy()` を呼びます。
-- `controls` の既定は `fitPage`、`fitWidth`、`zoomIn`、`zoomOut`、`previous`、`pageStatus`、`next` です。一部だけの配列、既存要素の対応表、`[]` も使えます。`numberedShortcuts: true` で数字キーを有効にします。標準は無音で `sound: true` で音を有効にします。`index`、`pageCount`、`zoom` を参照できます。`viewer.setBacking(mode)` は `"none"`（既定）、`"front"`、`"next"`、`"fiber"` に対応します。
+- `controls` の既定は `fitPage`、`fitWidth`、`zoomIn`、`zoomOut`、`previous`、`pageStatus`、`next` です。一部だけの配列、既存要素の対応表、`[]` も使えます。`numberedShortcuts: true` で数字キーを有効にします。`index`、`pageCount`、`zoom` を参照できます。`viewer.setBacking(mode)` は `"none"`（既定）、`"front"`、`"next"`、`"fiber"` に対応します。
+- 初回は `sound: true` でオン、省略はオフです。`navigation` に `data-peellib-sound` 付きのチェックボックスを含む要素を渡すと、初回は設定値、次の `load()` では利用者の選択、`destroy()` 後は元のチェック状態になります。
+- PDF版の `mount()` は表示先・配信元・操作要素の不備で `TypeError`、重複初期化や本体未読込で `Error` を同期的に投げます。セレクター自体の構文が不正な場合はブラウザの構文例外です。初期化は `try…catch` で扱います。
+- 文書を開けないと `viewer.ready` または `viewer.load(source)` が `false` に解決します。表示先の `peellib:error` で `detail.phase` が `pdf-load` のとき、`detail.message` に案内が入ります。後から補助データの検証に失敗した場合も通知されます。原因を解消して `load()` を再実行できます。
+- ボタンがなくても `viewer.fitPage()`、`viewer.fitWidth()`、`viewer.zoomIn()`、`viewer.zoomOut()`、`viewer.previous()`、`viewer.next()` を呼べます。`buttonTurn: "immediate"` は前後の移動を即時にします。拡大中も即時です。
+- 先頭ページの寸法が無効なら読み込みに失敗し、個別の描画失敗時はそのページに案内を出します。CDN版は検証後にBlob URLからモジュールとワーカーを読み込みます。サイトのCSPで制限している場合は自サイトから配信し、版の更新と完全性を管理してください。
 
 ### 既存の組み込みとの連携
 

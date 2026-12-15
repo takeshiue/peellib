@@ -171,6 +171,7 @@
 .peellib-rigid > .peellib-handle[data-side="right"] { justify-content: flex-end; }
 .peellib-rigid > .peellib-handle > span {
   position: static;
+  text-shadow: none;
   max-width: none;
   border-radius: 1em;
   background: #fffef3ee;

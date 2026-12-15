@@ -3,125 +3,323 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="HTMLの角をつかんでめくれるJavaScriptライブラリ。写真・文章・表をそのまま紙面にできます。">
-  <title>peellib — Webコンテンツを紙のようにめくる</title>
+  <meta name="description" content="画像やページをめくる Peel と、裏返す Flip。海の写真を一枚ずつめくったり、富士山の写真名刺を裏返したりして、動きと音を試せます。">
+  <title>Peellib — 画像やページをめくる。裏返す。</title>
   <link rel="stylesheet" href="../src/peellib.css">
   <link rel="stylesheet" href="pages-preview.css">
+  <link rel="stylesheet" href="flashcard.css">
   <link rel="stylesheet" href="reveal-demos/reveal.css">
   <link rel="stylesheet" href="example-code.css">
 </head>
-<body id="top">
-  <header class="top frame">
-    <a class="brand" href="#top">peellib</a>
-    <nav aria-label="ページ内メニュー">
-      <a href="pages-preview-en.html" lang="en" hreflang="en">English</a>
-      <a href="#demo">デモ</a>
-      <a href="#start">組み込み</a>
-      <a href="#options">設定</a>
-      <a href="#examples">使いどころ</a>
-      <a href="https://github.com/takeshiue/peellib">GitHub</a>
+<body class="showcase" id="top">
+  <header class="masthead frame">
+    <a class="wordmark" href="#top"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+          <path fill="currentColor" d="M2 8.3 25 2l8 26-23 6.3z"/>
+          <path fill="var(--orange)" d="M6 4h26v18l-9 9H6z"/>
+          <path fill="#ffa57a" d="M23 31v-9h9z"/>
+          <path fill="white" d="M23 31c2-4 2-6.7 0-9 3 1.4 6 1.4 9 0z"/>
+        </svg>peellib</a>
+    <nav aria-label="サイトメニュー">
+      <a href="#examples">作品集</a>
+      <a href="#start">使い方</a>
+      <a class="language" href="pages-preview-en.html" hreflang="en" lang="en"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><ellipse cx="10" cy="10" rx="3.7" ry="8.5"/><path d="M1.5 10h17"/></svg>English</a>
     </nav>
   </header>
   <main class="frame">
-    <section class="hero" aria-labelledby="hero-title">
-      <div>
-        <h1 id="hero-title">Webコンテンツを<wbr>紙のようにめくる</h1>
-        <p class="lead">Peellibを使うと、紙のように角をつまんでめくれる写真アルバム、漫画ビューア、商品カタログを作れます。反対の角をタップすると前のページに戻れます。</p>
+    <section class="try-it" id="demo" aria-labelledby="hero-title">
+      <div class="introduction">
+        <h1 id="hero-title"><small>画像やページを</small>めくる<span>。</span>裏返す<span>。</span></h1>
+        <svg class="flight" viewBox="0 0 188 108" fill="none" aria-hidden="true">
+          <path d="M3 96C39 111 91 81 78 61 64 41 36 79 82 80 102 81 118 64 131 45" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 6" stroke-linecap="round"/>
+          <path fill="#bd3314" d="m123 23 9 31 52-52z"/>
+          <path fill="#ff8657" d="M132 54l8-23 44-29z"/>
+          <path fill="var(--orange)" d="M96 16 184 2l-61 21zM139 30l45-28-23 55z"/>
+        </svg>
       </div>
-      <figure class="demo" id="demo">
-        <figcaption class="demo-header">
-          <h2>街並みから更地まで</h2>
-          <div class="demo-instructions">
-            <p>右上の角をめくってみてください。左下で戻れます。</p>
-            <a href="animation-settings.html">めくる動きが表示されないとき</a>
+      <div class="instructions" hidden>
+        <p><span class="object">画像を</span><span class="tap">タップ</span><span class="click">クリック</span><span class="drag"> / 角をドラッグ</span></p>
+        <label id="paper-sound">
+          <input type="checkbox" data-peellib-sound checked aria-label="効果音">
+          <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9h4l5-4v14l-5-4H3z"/>
+            <path class="audible" d="M16 8q4 4 0 8m3-11q7 7 0 14"/>
+            <path class="silent" d="m16 9 6 6m0-6-6 6"/>
+          </svg>
+          効果音 <b class="audible">ON</b><b class="silent">OFF</b>
+        </label>
+      </div>
+      <div class="trials">
+        <figure class="trial">
+          <div class="prints">
+            <div class="try-sheet" id="peel-demo">
+              <div data-peellib-page><img src="hero-photos/lagoon.webp" width="1400" height="933" fetchpriority="high" draggable="false" alt="上空から見た白い砂浜と青緑の海"></div>
+              <div data-peellib-page><img src="hero-photos/wave.webp" width="1400" height="933" draggable="false" alt="波が目の前で砕けて白いしぶきが上がる"></div>
+              <div data-peellib-page><img src="hero-photos/rays.webp" width="1400" height="1050" draggable="false" alt="水中から見上げた水面に差し込む光"></div>
+              <div data-peellib-page><img src="hero-photos/shoal.webp" width="1400" height="1867" draggable="false" alt="サンゴ礁のそばを泳ぐオレンジ色の魚の群れ"></div>
+              <div data-peellib-page><img src="hero-photos/turtle.webp" width="1400" height="933" draggable="false" alt="サンゴ礁の上で顔を上げるウミガメ"></div>
+            </div>
           </div>
+          <figcaption>
+            <h2 lang="en">Peel</h2>
+            <span class="destination"><span class="series">海に潜る</span><span id="peel-count" aria-live="polite" aria-atomic="true"></span></span>
+            <button type="button" class="peel-prev" aria-label="前の写真に戻る" aria-controls="peel-demo" hidden>
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 12H4m7-7-7 7 7 7"/>
+              </svg>
+            </button>
+            <button type="button" class="peel-next" aria-controls="peel-demo" hidden>
+              <span data-restart="最初から">めくる</span>
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+                <path d="M3 16Q3 7 14 7h7m-6-5 6 5-6 6M3 20v-1"/>
+              </svg>
+            </button>
+          </figcaption>
+        </figure>
+        <figure class="trial">
+          <div class="try-sheet" id="flip-demo">
+            <div data-peellib-page>
+              <img src="hero-photos/fuji.webp" width="1400" height="875" fetchpriority="high" draggable="false" alt="朝日に赤く染まる富士山の雪と稜線">
+              <div class="card-brand" lang="en">
+                <svg viewBox="0 0 64 42" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="43" cy="11" r="8" fill="currentColor" stroke="none"/>
+                  <path d="m2 34 23-23 23 23M16 34l16-16 16 16m-8-8 8-8 14 16M2 39h60"/>
+                </svg>
+                NAGI
+              </div>
+            </div>
+            <div data-peellib-page>
+              <div class="card-details">
+                <svg viewBox="0 0 64 42" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="43" cy="11" r="8" fill="currentColor" stroke="none"/>
+                  <path d="m2 34 23-23 23 23M16 34l16-16 16 16m-8-8 8-8 14 16M2 39h60"/>
+                </svg>
+                <p class="photographer">水野 凪</p>
+                <p class="specialty">風景写真家</p>
+                <p class="contact" lang="en">hello@nagi.example</p>
+              </div>
+            </div>
+          </div>
+          <figcaption>
+            <h2 lang="en">Flip</h2>
+            <span class="destination" aria-live="polite" data-return="名刺の裏">写真名刺</span>
+            <button type="button" aria-controls="flip-demo" hidden>
+              <span data-return="表に戻す">裏返す</span>
+              <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 4v5h-5m5 0c-2-3-5-4-9-3-4 1-6 4-6 7 0 4 4 6 10 6s10-3 10-6q0-2-1-3"/>
+              </svg>
+            </button>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+    <p class="library-intro">Peellibは、画像やページをめくったり、裏返したりできる<span>オープンソースの</span> <span><strong>JavaScript ライブラリー</strong>です。</span></p>
+    <div class="start-actions">
+      <a class="start-link" href="#start">自分のページで使う <span aria-hidden="true">↓</span></a>
+      <a href="https://github.com/takeshiue/peellib">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+    <section class="street-demo" id="street-demo" aria-labelledby="street-title">
+      <div class="headline">
+        <h2 id="street-title">街角の、<br>角をめくる<span>。</span></h2>
+        <p class="story" aria-live="polite" aria-atomic="true">この街角に、100年前は何があったんだろう。</p>
+      </div>
+      <figure class="feature">
+        <div class="prints">
+          <div id="architecture">
+            <div id="street" data-peellib-page><img src="pages-architecture/01-street.webp" width="1536" height="1024" alt="通り越しに見える、街並みの中のコンクリートのギャラリー" draggable="false"></div>
+            <div id="exterior" data-peellib-page><img src="pages-architecture/02-exterior.webp" width="1536" height="1024" alt="ギャラリーの段状の屋根とガラスの入口を近くから見た外観" draggable="false"></div>
+            <div id="structure" data-peellib-page><img src="pages-architecture/03-structure.webp" width="1536" height="1024" alt="建設途中のギャラリーの柱と梁" draggable="false"></div>
+            <div id="site" data-peellib-page><img src="pages-architecture/04-site.webp" width="1536" height="1024" alt="建設前の更地とその周囲の街並み" draggable="false"></div>
+            <div id="old-town" data-peellib-page><img src="pages-mini/walk-history.webp" width="900" height="600" alt="同じ交差点に木造の商店があった頃の架空の再現" draggable="false"></div>
+          </div>
+          <span class="corner-note" aria-hidden="true">ここをめくる<svg width="66" height="38" viewBox="0 0 66 38" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12c16-16 42-14 59 17M47 25l15 6-1-15"/>
+            </svg></span>
+        </div>
+        <figcaption>
+          <nav class="sequence" id="sequence" aria-label="街角の、角をめくる。">
+            <a href="#street" data-story="この街角に、100年前は何があったんだろう。">街並み</a>
+            <a href="#exterior" data-story="白い屋根の下まで、少し近づいてみよう。">外観</a>
+            <a href="#structure" data-story="壁が消えると、向こうの道が見えてきた。">骨組み</a>
+            <a href="#site" data-story="何もない。そう思ったら、もう一枚。">更地</a>
+            <a href="#old-town" data-story="木造の商店。その両脇の路地は、今も同じ場所に。">昔の街</a>
+            <input type="checkbox" data-peellib-sound hidden checked>
+            <span id="sequence-status" data-peellib-status aria-live="polite"></span>
+          </nav>
         </figcaption>
-        <div id="architecture">
-          <div id="street" data-peellib-page><img src="pages-architecture/01-street.webp" width="1536" height="1024" alt="通り越しに見える、街並みの中のコンクリートのギャラリー" draggable="false"></div>
-          <div id="exterior" data-peellib-page><img src="pages-architecture/02-exterior.webp" width="1536" height="1024" alt="ギャラリーの段状の屋根とガラスの入口を近くから見た外観" draggable="false"></div>
-          <div id="structure" data-peellib-page><img src="pages-architecture/03-structure.webp" width="1536" height="1024" alt="建設途中のギャラリーの柱と梁" draggable="false"></div>
-          <div id="site" data-peellib-page><img src="pages-architecture/04-site.webp" width="1536" height="1024" alt="建設前の更地とその周囲の街並み" draggable="false"></div>
-        </div>
-        <nav class="sequence" id="sequence" aria-label="建物の4段階">
-          <a href="#street">街並み</a><a href="#exterior">外観</a><a href="#structure">骨組み</a><a href="#site">更地</a>
-          <span id="sequence-status" data-peellib-status aria-live="polite"></span>
-        </nav>
-        <div class="example-code" data-example="architecture" hidden>
-          <p class="code-note">めくるたびにページ番号を更新します。</p>
-          <pre tabindex="0"><code>&lt;div id="book"&gt;
-  &lt;div data-peellib-page&gt;街並み&lt;/div&gt;
-  &lt;div data-peellib-page&gt;更地&lt;/div&gt;
-&lt;/div&gt;
-&lt;script&gt;
-  Peellib.mount(document.getElementById("book"), {
-    controls: ["pageStatus"]
-  });
-&lt;/script&gt;</code></pre>
-        </div>
       </figure>
-    </section>
-    <section class="section setup" id="start" aria-labelledby="start-title">
-      <div>
-        <h2 id="start-title">自分のページで試す</h2>
-        <p>Peellibを読み込んだら、あとはこれだけ。</p>
-      </div>
-      <div class="example-code" data-example="basic">
-        <pre tabindex="0"><code>&lt;div id="book"&gt;
-  &lt;div data-peellib-page&gt;1枚目&lt;/div&gt;
-  &lt;div data-peellib-page&gt;2枚目&lt;/div&gt;
-&lt;/div&gt;
-&lt;script&gt;
-  Peellib.mount(document.getElementById("book"));
-&lt;/script&gt;</code></pre>
+      <div class="turns" hidden>
+        <button type="button" class="turn-back" aria-label="前の一枚に戻る" aria-controls="architecture"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" class="turn-next" aria-controls="architecture">一枚めくる<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <a class="walk-on" href="walk-pages-demo.html#corner-history">街歩きの続きを読む<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </div>
     </section>
-    <section class="section" id="options" aria-labelledby="options-title">
-      <h2 id="options-title">主な設定とフック</h2>
-      <p><code>mount()</code> の第2引数で、紙の見え方、音、めくる時間を指定できます。フックを使えば、ページが変わったときなどに独自の処理を実行できます。</p>
-      <table class="table">
-        <thead><tr><th scope="col">項目</th><th scope="col">動作</th></tr></thead>
-        <tbody>
-          <tr><th scope="row"><code>material</code></th><td>薄い紙、厚紙、シール、綿ブロード。</td></tr>
-          <tr><th scope="row"><code>orime</code> / <code>kaeshi</code></th><td>折り目と返しの位置、大きさ、矢印、文字、動作時間。位置は複数指定でき、大きさはpxまたは短辺の割合で設定できます。めくり中の音と完了音も指定できます。</td></tr>
-          <tr><th scope="row"><code>backing</code></th><td>裏面の地色・画像・専用の内容、表や次ページの透け。</td></tr>
-          <tr><th scope="row"><code>shadows</code></th><td>落ち影、折り返した裏面の陰影、先端が近づく面への影。</td></tr>
-          <tr><th scope="row"><code>sound</code> / <code>wrapAround</code></th><td>音のオン・オフと、最初と最後をつなぐ循環。</td></tr>
-          <tr><th scope="row"><code>onTurnStart</code><br><code>onTurnComplete</code><br><code>onTurnCancel</code></th><td>めくりの開始・完了・取り消しに合わせて処理を実行するフック。</td></tr>
-          <tr><th scope="row"><code>onPageChange</code></th><td>表示ページが変わったときに呼ばれるフック。外部のページ番号やナビゲーションを更新できます。</td></tr>
-          <tr><th scope="row"><code>peellib:error</code></th><td>設定や描画などの異常を親要素に通知するDOMイベント。</td></tr>
-        </tbody>
-      </table>
+    <section class="section" id="flip-examples" aria-labelledby="flip-examples-title">
+      <div class="collection-title">
+        <h2 id="flip-examples-title">裏には、何が？</h2>
+        <span>カードをタップ / 角をドラッグ</span>
+      </div>
+      <div class="flip-pair">
+        <figure>
+          <div class="flip-sheet" id="postcard-demo">
+            <div data-peellib-page class="post-note">
+              <span class="post-heading" lang="en">POST CARD</span>
+              <svg class="postage" viewBox="0 0 180 112" aria-hidden="true">
+                <g transform="rotate(5 133 54)">
+                  <path d="M100 8h66v88h-66z" fill="#fffef6" stroke="#fffef6" stroke-width="6" stroke-dasharray="3 2"/>
+                  <path d="M102 10h62v84h-62z" fill="#89c8d0"/>
+                  <circle cx="146" cy="36" r="12" fill="#fff4c3"/>
+                  <path d="M102 62q15-7 33-2t29-2v36h-62" fill="#236980"/>
+                  <path d="M131 29v31l-17 3zm3 9v22l13-2z" fill="#fffdf0"/>
+                  <path d="m112 66 39-5-6 7-27 3z" fill="#a64129"/>
+                  <path d="M123 75l18-2m-32 5 10-1m13 5 20-2" fill="none" stroke="#b1d7d2"/>
+                  <text x="107" y="26" font-size="13" font-family="serif" fill="#153e57">85</text>
+                  <text x="133" y="90" font-size="7" text-anchor="middle" letter-spacing="2" fill="#fffef2">JAPAN</text>
+                </g>
+                <g transform="rotate(-9 80 66)" opacity=".68" stroke="#554f45" fill="none" stroke-width="1.3">
+                  <circle cx="80" cy="66" r="35"/><circle cx="80" cy="66" r="31"/>
+                  <path d="M51 55h58M51 76h58M68 47l10-4 4 3 10-5M72 86l7-3 5 2 5-4"/>
+                  <path d="M2 58q10-5 20 0t19 0M2 65q10-5 20 0t19 0M2 72q10-5 20 0t19 0M119 58q11-5 22 0t22 0M119 65q11-5 22 0t22 0M119 72q11-5 22 0t22 0"/>
+                  <text x="80" y="70" stroke="none" fill="#554f45" font-size="12" text-anchor="middle" font-family="monospace">08.12</text>
+                </g>
+              </svg>
+              <div class="post-letter">
+                <p>赤い電車に乗ったよ。<br>窓の下は、ずっと海。<br>今度は一緒に乗ろうね。</p>
+                <p class="post-signature">凪より</p>
+              </div>
+              <p class="post-address">なつさんへ</p>
+            </div>
+            <div data-peellib-page class="post-view">
+              <img src="pages-mini/coastal-train.webp" width="1536" height="1024" draggable="false" alt="海辺の駅のホームから見た、赤いローカル列車">
+            </div>
+          </div>
+          <figcaption>
+            <h3>絵はがき</h3>
+            <button type="button" aria-controls="postcard-demo" hidden>
+              <span data-return="便りを読む">絵を見る</span>
+              <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 4v5h-5m5 0c-2-3-5-4-9-3-4 1-6 4-6 7 0 4 4 6 10 6s10-3 10-6q0-2-1-3"/>
+              </svg>
+            </button>
+          </figcaption>
+        </figure>
+        <figure>
+          <div class="flip-sheet" id="word-demo">
+            <div data-peellib-page class="study-face" lang="en">
+              <strong>FLIP</strong>
+              <span>/flɪp/</span>
+            </div>
+            <div data-peellib-page class="study-face study-answer">
+              <svg class="turn-sketch" viewBox="0 0 150 72" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+                <path d="M8 26 54 15l8 36-45 10z" fill="#fffdf0"/>
+                <path d="m98 17 45 10-9 35-45-10z" fill="#f6c95d"/>
+                <path d="m21 33 21-5m-18 14 14-4m63-1 25 6m-27 3 17 4"/>
+                <path d="M42 14Q72-7 109 13l-12 1m12-1-5-10" stroke="#b44332"/>
+              </svg>
+              <strong>裏返す</strong>
+              <span lang="en">Flip the postcard over to see the red train by the sea.</span>
+            </div>
+          </div>
+          <figcaption>
+            <h3>英単語カード</h3>
+            <button type="button" aria-controls="word-demo" hidden>
+              <span data-return="単語に戻る">意味を見る</span>
+              <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 4v5h-5m5 0c-2-3-5-4-9-3-4 1-6 4-6 7 0 4 4 6 10 6s10-3 10-6q0-2-1-3"/>
+              </svg>
+            </button>
+          </figcaption>
+        </figure>
+      </div>
+      <p class="card-use">単語を見て、答えを思い浮かべてから裏返す。
+        <a href="#flashcard-guide">自分の単語カードを作る <span aria-hidden="true">↓</span></a>
+      </p>
     </section>
     <section class="section" id="examples" aria-labelledby="examples-title">
-      <h2 id="examples-title">使いどころ</h2>
-      <div class="examples">
+      <div class="collection-title">
+        <h2 id="examples-title">作品集</h2>
+        <span>気になる表紙をひらく</span>
+      </div>
+      <div class="examples covers">
         <article>
-          <h3>Flip で一枚を裏返す</h3>
-          <p>年賀状・絵はがき・名刺の硬さと、答案用紙のしなりを比べる。</p>
-          <a class="sample-cover" href="flip.html">
-            <img src="flip-sunrise.svg" width="900" height="600" alt="富士山と初日の出の年賀状" loading="lazy">
-            <span class="mini-caption">裏返してみる →</span>
-          </a>
-        </article>
-        <article>
-          <h3>PDFを紙のようにめくる</h3>
-          <p>灯台や潮だまりを巡るイラスト入りのガイドを、紙の音とともにめくる。</p>
-          <a class="sample-cover" href="pdf-peel.html" aria-label="PDF「Alder Bay」をめくる">
-            <img src="pdf-peel-cover.webp" width="900" height="600" alt="海岸の岬に立つ灯台と、夕日を背景に飛ぶ鳥" loading="lazy">
-            <span class="mini-caption">PDFをめくる →</span>
-          </a>
-        </article>
-        <article>
-          <h3>ストーリー漫画</h3>
-          <p>雑誌をめくるように、1ページずつ読む</p>
           <a class="sample-cover" href="lost-and-found-manga.html" aria-label="ストーリー漫画「終電後の忘れ物」を読む">
             <img src="lost-and-found-manga/cover.webp" width="900" height="600" alt="終電後の木造駅で青い傘を手にした駅員">
             <span class="mini-caption">読む →</span>
           </a>
+          <h3>終電後の忘れ物</h3>
+          <p>終電を見送った駅員が見つけた、一本の青い傘。</p>
         </article>
         <article>
-          <h3>写真の裏の作品証明書</h3>
-          <p>作品写真をめくって、発行者や作品番号を確かめる。</p>
+          <a class="sample-cover" href="flip.html">
+            <img src="flip-sunrise.svg" width="900" height="600" alt="富士山と初日の出の年賀状" loading="lazy">
+            <span class="mini-caption">裏返してみる →</span>
+          </a>
+          <h3>絵はがきを裏返す</h3>
+          <p>富士山の初日の出に、どんな便りを添えよう。年賀状や名刺、答案用紙も裏返せます。</p>
+        </article>
+        <article>
+          <a class="sample-cover" href="dining-pages-demo.html" aria-label="料理特集「炭火の鴨、柑橘の余韻」を読む">
+            <img src="dining-pages/cover.webp" width="1200" height="800" alt="テーブルに届いた炭火焼きの鴨と柑橘ソースの一皿">
+            <span class="mini-caption">特集を読む →</span>
+          </a>
+          <h3>炭火の鴨、柑橘の余韻</h3>
+          <p>テーブルに届いた一皿から、厨房と食材の産地へ。</p>
+        </article>
+        <article>
+          <a class="sample-cover" href="walk-pages-demo.html" aria-label="同じ交差点をたどる街歩きの特集を読む">
+            <img src="pages-mini/walk-history.webp" width="900" height="600" alt="木造の商店が並んでいた頃の交差点の再現" loading="lazy">
+            <span class="mini-caption">街歩きを読む →</span>
+          </a>
+          <h3>交差点の100年</h3>
+          <p>今も残る二本の路地を手がかりに、昔の地図を歩く。</p>
+        </article>
+        <article>
+          <a class="sample-cover" href="pdf-peel.html" aria-label="PDF「Alder Bay」をめくる">
+            <img src="pdf-peel-cover.webp" width="900" height="600" alt="海岸の岬に立つ灯台と、夕日を背景に飛ぶ鳥" loading="lazy">
+            <span class="mini-caption">PDFをめくる →</span>
+          </a>
+          <h3>海辺の町、Alder Bay</h3>
+          <p>灯台から潮だまりまで。紙の音と一緒にめぐる、海辺の町のPDFガイド。</p>
+        </article>
+        <article>
+          <a class="sample-cover" href="contract-demo.html" aria-label="契約書デモを見る">
+            <img src="pages-mini/contract-cover.webp" width="960" height="640" alt="電子署名の印が並ぶ業務委託契約書の右上をめくったところ" loading="lazy">
+            <span class="mini-caption">契約書を見る →</span>
+          </a>
+          <h3>署名のあとに</h3>
+          <p>署名済みの契約書をめくり、手続きの記録をたどる。</p>
+        </article>
+      </div>
+      <div class="collection-title">
+        <h2>ここで、めくってみる。</h2>
+        <span>右上からめくって、左下で戻る</span>
+      </div>
+      <div class="examples closeups">
+        <article>
+          <h3>カメラの中へ</h3>
+          <p>外装を一枚ずつはがして、回路やレンズ、その素材まで。</p>
+          <div class="mini-demo" id="camera-demo" aria-label="カメラ構造デモ">
+            <div data-peellib-page><img src="pages-mini/camera.webp" alt="黒いミラーレスカメラの外観"><span class="mini-caption">1 / 4 · 外観</span></div>
+            <div data-peellib-page><img src="pages-mini/camera-interior.webp" alt="外装を外してシャーシと回路基板を見せたカメラ"><span class="mini-caption">2 / 4 · 内部構造</span></div>
+            <div data-peellib-page><img src="pages-mini/camera-optics.webp" alt="レンズを構成する光学ガラスとイメージセンサー"><span class="mini-caption">3 / 4 · レンズとセンサー</span></div>
+            <div class="materials" data-peellib-page aria-label="部品の素材の例">
+              <span>金属合金</span><span>光学ガラス</span><span>合成ゴム</span>
+              <b class="mini-caption">4 / 4 · 部品の素材</b>
+            </div>
+          </div>
+          <div class="example-code" data-example="camera-demo" hidden>
+            <p class="code-note">写真を並べた順にめくれます。</p>
+            <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;div data-peellib-page&gt;&lt;img src="./site/pages-mini/camera.webp" width="280" alt="外観"&gt;&lt;/div&gt;
+  &lt;div data-peellib-page&gt;&lt;img src="./site/pages-mini/camera-interior.webp" width="280" alt="内部"&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"));
+&lt;/script&gt;</code></pre>
+          </div>
+        </article>
+        <article>
+          <h3>青釉の花器</h3>
+          <p>写真をめくる途中に、作品証明書の番号が浮かびます。</p>
           <div class="mini-demo" id="certificate-demo" aria-label="作品証明書デモ">
             <div data-peellib-page>
               <img src="pages-mini/ceramic.webp" alt="白地にコバルト釉を刷いた陶器の花器">
@@ -147,53 +345,14 @@
 &lt;/script&gt;</code></pre>
           </div>
         </article>
-        <article>
-          <h3>料理特集</h3>
-          <p>一皿の向こうへ。めくるたびに料理の舞台が変わる。</p>
-          <a class="sample-cover" href="dining-pages-demo.html" aria-label="料理特集「炭火の鴨、柑橘の余韻」を読む">
-            <img src="dining-pages/cover.webp" width="1200" height="800" alt="テーブルに届いた炭火焼きの鴨と柑橘ソースの一皿">
-            <span class="mini-caption">特集を読む →</span>
-          </a>
-        </article>
-        <article>
-          <h3>重要書類の表現方法として</h3>
-          <p>署名済みの書面をめくると、その裏に手続きの記録が現れる。</p>
-          <a class="sample-cover" href="contract-demo.html" aria-label="契約書デモを見る">
-            <img src="pages-mini/contract-cover.webp" width="960" height="640" alt="電子署名の印が並ぶ業務委託契約書の右上をめくったところ" loading="lazy">
-            <span class="mini-caption">契約書を見る →</span>
-          </a>
-        </article>
-        <article>
-          <h3>同じ交差点をたどる街歩き</h3>
-          <p>今の街並みから、昔の通りや地形をたどる。</p>
-          <a class="sample-cover" href="walk-pages-demo.html" aria-label="同じ交差点をたどる街歩きの特集を読む">
-            <img src="pages-mini/walk-history.webp" width="900" height="600" alt="木造の商店が並んでいた頃の交差点の再現" loading="lazy">
-            <span class="mini-caption">街歩きを読む →</span>
-          </a>
-        </article>
-        <article>
-          <h3>カメラの構造紹介</h3>
-          <p>外観 → 内部構造 → レンズとセンサー → 部品の素材。</p>
-          <div class="mini-demo" id="camera-demo" aria-label="カメラ構造デモ">
-            <div data-peellib-page><img src="pages-mini/camera.webp" alt="黒いミラーレスカメラの外観"><span class="mini-caption">1 / 4 · 外観</span></div>
-            <div data-peellib-page><img src="pages-mini/camera-interior.webp" alt="外装を外してシャーシと回路基板を見せたカメラ"><span class="mini-caption">2 / 4 · 内部構造</span></div>
-            <div data-peellib-page><img src="pages-mini/camera-optics.webp" alt="レンズを構成する光学ガラスとイメージセンサー"><span class="mini-caption">3 / 4 · レンズとセンサー</span></div>
-            <div class="materials" data-peellib-page aria-label="部品の素材の例">
-              <span>金属合金</span><span>光学ガラス</span><span>合成ゴム</span>
-              <b class="mini-caption">4 / 4 · 部品の素材</b>
-            </div>
-          </div>
-          <div class="example-code" data-example="camera-demo" hidden>
-            <p class="code-note">写真を並べた順にめくれます。</p>
-            <pre tabindex="0"><code>&lt;div id="book"&gt;
-  &lt;div data-peellib-page&gt;&lt;img src="./site/pages-mini/camera.webp" width="280" alt="外観"&gt;&lt;/div&gt;
-  &lt;div data-peellib-page&gt;&lt;img src="./site/pages-mini/camera-interior.webp" width="280" alt="内部"&gt;&lt;/div&gt;
-&lt;/div&gt;
-&lt;script&gt;
-  Peellib.mount(document.getElementById("book"));
-&lt;/script&gt;</code></pre>
-          </div>
-        </article>
+      </div>
+      <div class="collection-title">
+        <h2>答えは、紙の下。</h2>
+        <label id="reveal-sound-control" hidden>
+          <input type="checkbox" data-peellib-sound checked> 発表デモの効果音
+        </label>
+      </div>
+      <div class="examples reveals">
         <article>
           <h3 id="lottery-title">めくって当選発表</h3>
           <p>くじ券をめくって、当選の瞬間を演出する。</p>
@@ -216,14 +375,22 @@
           </div>
           <span class="reveal-announcement" role="status"></span>
           <div class="example-code" data-example="ticket-demo" hidden>
-            <p class="code-note">めくり終わった瞬間に当選音を鳴らします。</p>
+            <p class="code-note">1.56秒かけてめくる間にドラムロールが鳴り、開き切ると当選音が鳴ります。</p>
             <pre tabindex="0"><code>&lt;div id="book"&gt;
   &lt;div data-peellib-page&gt;抽選券&lt;/div&gt;
   &lt;div data-peellib-page&gt;当選！&lt;/div&gt;
 &lt;/div&gt;
 &lt;script&gt;
   Peellib.mount(document.getElementById("book"), {
-    orime: { completeSound: "https://takeshiue.github.io/peellib/docs/reveal-demos/winner.wav" }
+    material: "cardstock",
+    backing: { color: "#efe0af" },
+    orime: {
+      label: "めくる", size: "24%",
+      durationMs: 1560, settleMs: 1020,
+      sound: "https://takeshiue.github.io/peellib/docs/reveal-demos/drum-roll.wav",
+      completeSound: "https://takeshiue.github.io/peellib/docs/reveal-demos/winner.wav"
+    },
+    kaeshi: { label: "戻す", corner: "top-left", size: "24%", sound: false }
   });
 &lt;/script&gt;</code></pre>
           </div>
@@ -289,56 +456,107 @@
           </div>
         </article>
       </div>
-      <label id="reveal-sound-control" hidden>
-        <input type="checkbox" data-peellib-sound checked> 発表デモの効果音
-      </label>
-      <p class="example-feedback">ほかにも「こんな場面で使えそう」というアイデアがあれば、<a href="https://github.com/takeshiue/peellib/issues">GitHubのIssues</a>でぜひ教えてください。</p>
+    </section>
+    <section class="section setup" id="start" aria-labelledby="start-title">
+      <div class="start-copy">
+        <h2 id="start-title">自分のページで使う</h2>
+        <h3><em lang="en">Peel</em> 写真をめくる</h3>
+        <p>めくりたい写真をHTMLと同じフォルダーに置きます。コードを <code>&lt;body&gt;</code> 内に貼り付け、<code>cat.webp</code> を写真のファイル名に変えてください。</p>
+      </div>
+      <div class="example-code" data-example="basic">
+        <pre tabindex="0"><code>&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.css" integrity="sha384-OLjjZmDSZfBJJCb8cxMqnaul7D3oTTtjBvCkXx0SQikZ3E6u3FIQZlyaW1fs0YIA" crossorigin="anonymous"&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.js" integrity="sha384-STyXuNhqf+6MKCfgiDmK+hwhDNrR0rYr7T0d35kZNy/MlDEXvUEKg3bIPO7apdXx" crossorigin="anonymous"&gt;&lt;/script&gt;
+
+&lt;div id="book" style="max-width: 540px"&gt;
+  &lt;img data-peellib-page src="cat.webp" alt="紙をめくる子猫" style="width: 100%"&gt;
+  &lt;div data-peellib-page style="display: grid; place-items: center"&gt;にゃー！&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"), {
+    orime: { size: 60, label: "めくる" },
+    kaeshi: { size: 60, label: "戻る" }
+  });
+&lt;/script&gt;</code></pre>
+      </div>
+      <button type="button" class="view-source" aria-controls="code-basic" aria-expanded="false" hidden>コードを開く</button>
+      <details class="flip-guide">
+        <summary><em lang="en">Flip</em> 英単語カードを裏返す</summary>
+        <div id="flashcard-guide">
+          <div>
+            <p>同じ台紙で、表に単語と発音、裏に意味と例文を載せられます。</p>
+            <div class="guide-files">
+              <a href="flashcard-blank.html">無記入の台紙</a>
+              <a href="flashcard.html">記入例を見る</a>
+            </div>
+            <p class="minimal">単語と意味だけで試すには、Peellib 0.6.0 の <a href="../src/peellib.css" download="peellib.css">peellib.css</a> と <a href="../src/peellib.js" download="peellib.js">peellib.js</a> をHTMLと同じフォルダーに置き、コードを <code>&lt;body&gt;</code> 内に貼り付けます。</p>
+          </div>
+          <div class="example-code" data-example="flashcard">
+            <pre tabindex="0"><code>&lt;link rel="stylesheet" href="peellib.css"&gt;
+&lt;script src="peellib.js"&gt;&lt;/script&gt;
+
+&lt;div id="card" style="max-width: 420px; text-align: center"&gt;
+  &lt;div data-peellib-page style="padding: 5rem 1rem"&gt;FLIP&lt;/div&gt;
+  &lt;div data-peellib-page style="padding: 5rem 1rem"&gt;裏返す&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  const card = Peellib.mount(document.getElementById("card"), {
+    mode: "flip", material: "cardstock", sound: false,
+    orime: { label: "意味を見る" },
+    kaeshi: { label: "単語に戻る" }
+  });
+&lt;/script&gt;</code></pre>
+          </div>
+        </div>
+      </details>
+      <div class="install-options">
+        <div>
+          <h3><a href="https://www.npmjs.com/package/peellib">npmからインストール <span aria-hidden="true">↗</span></a></h3>
+          <p>公開版 0.5.4 は Peel に対応しています。</p>
+          <div class="install-command">
+            <code tabindex="0">npm install peellib</code>
+            <button type="button" hidden>コピー</button>
+            <span role="status"></span>
+          </div>
+        </div>
+        <div>
+          <h3><a href="https://github.com/takeshiue/peellib/blob/main/README.ja.md#インストール">GitHubで使い方を見る <span aria-hidden="true">↗</span></a></h3>
+          <p>導入手順と、写真や抽選券、英単語カードのサンプルコードを紹介しています。</p>
+        </div>
+      </div>
+    </section>
+    <details class="section" id="options">
+      <summary>主な設定とフック</summary>
+      <p><code>mount()</code> の第2引数で、紙の見え方、音、めくる時間を指定できます。フックを使えば、ページが変わったときなどに独自の処理を実行できます。</p>
+      <table class="table">
+        <thead><tr><th scope="col">項目</th><th scope="col">動作</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>material</code></th><td>薄い紙、厚紙、シール、綿ブロード。</td></tr>
+          <tr><th scope="row"><code>orime</code> / <code>kaeshi</code></th><td>折り目と返しの位置、大きさ、矢印、文字、動作時間。位置は複数指定でき、大きさはpxまたは短辺の割合で設定できます。めくり中の音と完了音も指定できます。</td></tr>
+          <tr><th scope="row"><code>backing</code></th><td>裏面の地色・画像・専用の内容、表や次ページの透け。</td></tr>
+          <tr><th scope="row"><code>shadows</code></th><td>落ち影、折り返した裏面の陰影、先端が近づく面への影。</td></tr>
+          <tr><th scope="row"><code>sound</code> / <code>wrapAround</code></th><td>音のオン・オフと、最初と最後をつなぐ循環。</td></tr>
+          <tr><th scope="row"><code>onTurnStart</code><br><code>onTurnComplete</code><br><code>onTurnCancel</code></th><td>めくりの開始・完了・取り消しに合わせて処理を実行するフック。</td></tr>
+          <tr><th scope="row"><code>onPageChange</code></th><td>表示ページが変わったときに呼ばれるフック。外部のページ番号やナビゲーションを更新できます。</td></tr>
+          <tr><th scope="row"><code>peellib:error</code></th><td>設定や描画などの異常を親要素に通知するDOMイベント。</td></tr>
+        </tbody>
+      </table>
+    </details>
+    <section class="section contribute" aria-labelledby="contribute-title">
+      <div>
+        <h2 id="contribute-title">Peellibを一緒に育てませんか。</h2>
+        <p class="example-feedback">作ったページや、次に試してみたい表現をぜひ教えてください。</p>
+      </div>
+      <a href="https://github.com/takeshiue/peellib/issues">GitHubでアイデアを送る <span aria-hidden="true">↗</span></a>
     </section>
   </main>
-  <footer class="frame">peellib · <a href="../LICENSE">MIT</a></footer>
+  <footer class="frame">
+    <a class="back-top" href="#top">peellib ↑</a>
+    <a href="animation-settings.html">めくる動きが表示されないとき</a>
+    <a href="https://github.com/takeshiue/peellib">GitHub ↗</a>
+    <a href="../LICENSE">MIT</a>
+  </footer>
   <script src="../src/peellib.js"></script>
   <script src="example-code.js"></script>
-  <script>
-    if (window.Peellib) {
-      Peellib.mount(document.querySelector("#architecture"), {
-        orime: { size: "30%" },
-        kaeshi: { size: "30%" },
-        navigation: document.querySelector("#sequence"),
-      });
-      const orime = { size: "16%" };
-      const kaeshi = { size: "16%" };
-      Peellib.mount(document.querySelector("#certificate-demo"), {
-        orime, kaeshi, material: "cardstock",
-        backing: { mode: "custom", color: "#f3eddf", content: "作品証明書 · AT-024" },
-      });
-      Peellib.mount(document.querySelector("#camera-demo"), { orime, kaeshi });
-
-      const revealSound = document.querySelector("#reveal-sound-control");
-      const standardTurn = { size: "24%", durationMs: 500, settleMs: 280, sound: false };
-      const lotteryTurn = {
-        ...standardTurn,
-        durationMs: 1560,
-        settleMs: 1020,
-        sound: "reveal-demos/drum-roll.wav",
-      };
-
-      for (const book of document.querySelectorAll(".reveal-book")) {
-        const { backColor = "#e5e9f2", completeSound, result } = book.dataset;
-        const turn = book.id === "ticket-demo" ? lotteryTurn : standardTurn;
-        const announcement = book.parentElement.querySelector(".reveal-announcement");
-        const reader = Peellib.mount(book, {
-          material: "cardstock",
-          backing: { color: backColor },
-          navigation: revealSound,
-          orime: { ...turn, label: "めくる", completeSound },
-          kaeshi: { corner: "top-left", size: "24%", label: "戻す", sound: false },
-          onTurnComplete({ to }) {
-            announcement.textContent = to === 1 ? result : "";
-          },
-        });
-        if (reader) revealSound.hidden = false;
-      }
-    }
-  </script>
+  <script src="pages-preview.js"></script>
 </body>
 </html>

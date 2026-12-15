@@ -3,122 +3,322 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Peellib adds a page curl effect to photo albums, comics, and catalogs. Turn HTML pages by dragging a corner. Try the JavaScript examples.">
-  <title>peellib — Turn HTML pages like paper</title>
+  <meta name="description" content="Peel through five ocean photographs with the sound of turning paper. Flip a photographer’s business card to see what’s behind Mount Fuji.">
+  <title>Peellib — Peel and flip images and pages</title>
   <link rel="stylesheet" href="../src/peellib.css">
   <link rel="stylesheet" href="pages-preview.css">
+  <link rel="stylesheet" href="flashcard.css">
   <link rel="stylesheet" href="reveal-demos/reveal.css">
   <link rel="stylesheet" href="example-code.css">
 </head>
-<body id="top">
-  <header class="top frame">
-    <a class="brand" href="#top">peellib</a>
-    <nav aria-label="On this page">
-      <a href="pages-preview.html" lang="ja" hreflang="ja">日本語</a>
-      <a href="#demo">Demo</a><a href="#start">Quick start</a><a href="#options">Options</a><a href="#examples">Examples</a>
-      <a href="https://github.com/takeshiue/peellib">GitHub</a>
+<body class="showcase" id="top">
+  <header class="masthead frame">
+    <a class="wordmark" href="#top"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+          <path fill="currentColor" d="M2 8.3 25 2l8 26-23 6.3z"/>
+          <path fill="var(--orange)" d="M6 4h26v18l-9 9H6z"/>
+          <path fill="#ffa57a" d="M23 31v-9h9z"/>
+          <path fill="white" d="M23 31c2-4 2-6.7 0-9 3 1.4 6 1.4 9 0z"/>
+        </svg>peellib</a>
+    <nav aria-label="Site menu">
+      <a href="#examples">Gallery</a>
+      <a href="#start">How to use</a>
+      <a class="language" href="pages-preview.html" hreflang="ja" lang="ja"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><ellipse cx="10" cy="10" rx="3.7" ry="8.5"/><path d="M1.5 10h17"/></svg>日本語</a>
     </nav>
   </header>
   <main class="frame">
-    <section class="hero" aria-labelledby="hero-title">
-      <div>
-        <h1 id="hero-title">Turn HTML pages like paper.</h1>
-        <p class="lead">Use Peellib to build a photo album, comic reader, or product catalog where readers drag a corner to turn the page like paper. Tap the opposite corner to turn back.</p>
+    <section class="try-it" id="demo" aria-labelledby="hero-title">
+      <div class="introduction">
+        <h1 id="hero-title">Peel <em>and</em> flip <small>images and pages<span>.</span></small></h1>
+        <svg class="flight" viewBox="0 0 188 108" fill="none" aria-hidden="true">
+          <path d="M3 96C39 111 91 81 78 61 64 41 36 79 82 80 102 81 118 64 131 45" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 6" stroke-linecap="round"/>
+          <path fill="#bd3314" d="m123 23 9 31 52-52z"/>
+          <path fill="#ff8657" d="M132 54l8-23 44-29z"/>
+          <path fill="var(--orange)" d="M96 16 184 2l-61 21zM139 30l45-28-23 55z"/>
+        </svg>
       </div>
-      <figure class="demo" id="demo">
-        <figcaption class="demo-header">
-          <h2>From city street to empty lot</h2>
-          <div class="demo-instructions">
-            <p>Tap or drag the top-right corner. Turn back from the bottom left.</p>
-            <a href="animation-settings-en.html">If the page turns without animation</a>
+      <div class="instructions" hidden>
+        <p><span class="tap">Tap</span><span class="click">Click</span><span class="object"> an image</span><span class="drag"> or drag a corner</span>.</p>
+        <label id="paper-sound">
+          <input type="checkbox" data-peellib-sound checked aria-label="Sound">
+          <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9h4l5-4v14l-5-4H3z"/>
+            <path class="audible" d="M16 8q4 4 0 8m3-11q7 7 0 14"/>
+            <path class="silent" d="m16 9 6 6m0-6-6 6"/>
+          </svg>
+          Sound <b class="audible">ON</b><b class="silent">OFF</b>
+        </label>
+      </div>
+      <div class="trials">
+        <figure class="trial">
+          <div class="prints">
+            <div class="try-sheet" id="peel-demo">
+              <div data-peellib-page><img src="hero-photos/lagoon.webp" width="1400" height="933" fetchpriority="high" draggable="false" alt="Turquoise lagoon and a white beach viewed from above"></div>
+              <div data-peellib-page><img src="hero-photos/wave.webp" width="1400" height="933" draggable="false" alt="Spray flying off the crest of a breaking wave"></div>
+              <div data-peellib-page><img src="hero-photos/rays.webp" width="1400" height="1050" draggable="false" alt="Sunlight streaming through the surface from above"></div>
+              <div data-peellib-page><img src="hero-photos/shoal.webp" width="1400" height="1867" draggable="false" alt="A school of orange fish along a coral wall"></div>
+              <div data-peellib-page><img src="hero-photos/turtle.webp" width="1400" height="933" draggable="false" alt="Close-up of a sea turtle swimming above a coral reef"></div>
+            </div>
           </div>
+          <figcaption>
+            <h2 lang="en">Peel</h2>
+            <span class="destination"><span class="series">Dive in</span><span id="peel-count" aria-live="polite" aria-atomic="true"></span></span>
+            <button type="button" class="peel-prev" aria-label="Previous photo" aria-controls="peel-demo" hidden>
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 12H4m7-7-7 7 7 7"/>
+              </svg>
+            </button>
+            <button type="button" class="peel-next" aria-controls="peel-demo" hidden>
+              <span data-restart="Restart">Peel</span>
+              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+                <path d="M3 16Q3 7 14 7h7m-6-5 6 5-6 6M3 20v-1"/>
+              </svg>
+            </button>
+          </figcaption>
+        </figure>
+        <figure class="trial">
+          <div class="try-sheet" id="flip-demo">
+            <div data-peellib-page>
+              <img src="hero-photos/fuji.webp" width="1400" height="875" fetchpriority="high" draggable="false" alt="Snow-covered slopes of Mount Fuji lit by the rising sun">
+              <div class="card-brand" lang="en">
+                <svg viewBox="0 0 64 42" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="43" cy="11" r="8" fill="currentColor" stroke="none"/>
+                  <path d="m2 34 23-23 23 23M16 34l16-16 16 16m-8-8 8-8 14 16M2 39h60"/>
+                </svg>
+                NAGI
+              </div>
+            </div>
+            <div data-peellib-page>
+              <div class="card-details">
+                <svg viewBox="0 0 64 42" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="43" cy="11" r="8" fill="currentColor" stroke="none"/>
+                  <path d="m2 34 23-23 23 23M16 34l16-16 16 16m-8-8 8-8 14 16M2 39h60"/>
+                </svg>
+                <p class="photographer">Nagi Mizuno</p>
+                <p class="specialty">Landscape photographer</p>
+                <p class="contact" lang="en">hello@nagi.example</p>
+              </div>
+            </div>
+          </div>
+          <figcaption>
+            <h2 lang="en">Flip</h2>
+            <span class="destination" aria-live="polite" data-return="Card back">Photo card</span>
+            <button type="button" aria-controls="flip-demo" hidden>
+              <span data-return="Flip back">Flip</span>
+              <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 4v5h-5m5 0c-2-3-5-4-9-3-4 1-6 4-6 7 0 4 4 6 10 6s10-3 10-6q0-2-1-3"/>
+              </svg>
+            </button>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+    <p class="library-intro">Peellib is an open-source <strong>JavaScript library</strong> for peeling back and flipping images and pages.</p>
+    <div class="start-actions">
+      <a class="start-link" href="#start">Use it on your site <span aria-hidden="true">↓</span></a>
+      <a href="https://github.com/takeshiue/peellib">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+    <section class="street-demo" id="street-demo" aria-labelledby="street-title">
+      <div class="headline">
+        <h2 id="street-title">Turn the corner<br>back in <em>time<span>.</span></em></h2>
+        <p class="story" aria-live="polite" aria-atomic="true">What stood on this corner a hundred years ago?</p>
+      </div>
+      <figure class="feature">
+        <div class="prints">
+          <div id="architecture">
+            <div id="street" data-peellib-page><img src="pages-architecture/01-street.webp" width="1536" height="1024" alt="A concrete gallery seen from across a city intersection" draggable="false"></div>
+            <div id="exterior" data-peellib-page><img src="pages-architecture/02-exterior.webp" width="1536" height="1024" alt="A closer view of the gallery's stepped roof and glazed entrance" draggable="false"></div>
+            <div id="structure" data-peellib-page><img src="pages-architecture/03-structure.webp" width="1536" height="1024" alt="The gallery's exposed steel frame under construction" draggable="false"></div>
+            <div id="site" data-peellib-page><img src="pages-architecture/04-site.webp" width="1536" height="1024" alt="The vacant plot at the intersection before construction" draggable="false"></div>
+            <div id="old-town" data-peellib-page><img src="pages-mini/walk-history.webp" width="900" height="600" alt="An imagined view of the same corner with a timber shop" draggable="false"></div>
+          </div>
+          <span class="corner-note" aria-hidden="true">Peel here<svg width="66" height="38" viewBox="0 0 66 38" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12c16-16 42-14 59 17M47 25l15 6-1-15"/>
+            </svg></span>
+        </div>
+        <figcaption>
+          <nav class="sequence" id="sequence" aria-label="Turn the corner back in time.">
+            <a href="#street" data-story="What stood on this corner a hundred years ago?">Street</a>
+            <a href="#exterior" data-story="Step closer, into the shade of the white roof.">Exterior</a>
+            <a href="#structure" data-story="With the walls gone, a road comes into view.">Frame</a>
+            <a href="#site" data-story="An empty lot. Is that all? Turn one more page.">Lot</a>
+            <a href="#old-town" data-story="A timber shop. The lanes on either side are still here today.">Old town</a>
+            <input type="checkbox" data-peellib-sound hidden checked>
+            <span id="sequence-status" data-peellib-status aria-live="polite"></span>
+          </nav>
         </figcaption>
-        <div id="architecture">
-          <div id="street" data-peellib-page><img src="pages-architecture/01-street.webp" width="1536" height="1024" alt="A concrete gallery seen from across a city intersection" draggable="false"></div>
-          <div id="exterior" data-peellib-page><img src="pages-architecture/02-exterior.webp" width="1536" height="1024" alt="A closer view of the gallery's stepped roof and glazed entrance" draggable="false"></div>
-          <div id="structure" data-peellib-page><img src="pages-architecture/03-structure.webp" width="1536" height="1024" alt="The gallery's exposed steel frame under construction" draggable="false"></div>
-          <div id="site" data-peellib-page><img src="pages-architecture/04-site.webp" width="1536" height="1024" alt="The vacant plot at the intersection before construction" draggable="false"></div>
-        </div>
-        <nav class="sequence" id="sequence" aria-label="Four views of the site">
-          <a href="#street">Street</a><a href="#exterior">Exterior</a><a href="#structure">Frame</a><a href="#site">Empty lot</a>
-          <span id="sequence-status" data-peellib-status aria-live="polite"></span>
-        </nav>
-        <div class="example-code" data-example="architecture" hidden>
-          <p class="code-note">Keep the page number in sync as you turn.</p>
-          <pre tabindex="0"><code>&lt;div id="book"&gt;
-  &lt;div data-peellib-page&gt;Street&lt;/div&gt;
-  &lt;div data-peellib-page&gt;Empty lot&lt;/div&gt;
-&lt;/div&gt;
-&lt;script&gt;
-  Peellib.mount(document.getElementById("book"), {
-    controls: ["pageStatus"]
-  });
-&lt;/script&gt;</code></pre>
-        </div>
       </figure>
-    </section>
-    <section class="section setup" id="start" aria-labelledby="start-title">
-      <div>
-        <h2 id="start-title">Try it on your own page</h2>
-        <p>Once Peellib is loaded, this is all you need.</p>
-      </div>
-      <div class="example-code" data-example="basic">
-        <pre tabindex="0"><code>&lt;div id="book"&gt;
-  &lt;div data-peellib-page&gt;First page&lt;/div&gt;
-  &lt;div data-peellib-page&gt;Second page&lt;/div&gt;
-&lt;/div&gt;
-&lt;script&gt;
-  Peellib.mount(document.getElementById("book"));
-&lt;/script&gt;</code></pre>
+      <div class="turns" hidden>
+        <button type="button" class="turn-back" aria-label="Previous page" aria-controls="architecture"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" class="turn-next" aria-controls="architecture">Turn the page<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <a class="walk-on" href="walk-pages-demo-en.html#corner-history">Continue the walk<svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </div>
     </section>
-    <section class="section" id="options" aria-labelledby="options-title">
-      <h2 id="options-title">Options and hooks</h2>
-      <p>Pass options and hooks as the second argument to <code>mount()</code>. Configure the paper, sound, and turn timing, or run your own code when a page changes.</p>
-      <table class="table">
-        <thead><tr><th scope="col">API</th><th scope="col">Behavior</th></tr></thead>
-        <tbody>
-          <tr><th scope="row"><code>material</code></th><td>Thin paper, cardstock, sticker, or cotton broadcloth.</td></tr>
-          <tr><th scope="row"><code>orime</code> / <code>kaeshi</code></th><td>Forward and return corners, sizes, arrows, labels, and timing. Each direction supports multiple corners. Sizes accept pixels or a percentage of the shorter side. Set turn and completion sounds separately.</td></tr>
-          <tr><th scope="row"><code>backing</code></th><td>The back color, image, custom content, and how much the front or next page shows through.</td></tr>
-          <tr><th scope="row"><code>shadows</code></th><td>The cast shadow, shading on the folded back, and the shadow near the lifted tip.</td></tr>
-          <tr><th scope="row"><code>sound</code> / <code>wrapAround</code></th><td>Sound playback and whether the last page loops back to the first.</td></tr>
-          <tr><th scope="row"><code>onTurnStart</code><br><code>onTurnComplete</code><br><code>onTurnCancel</code></th><td>Hooks for the start, completion, and cancellation of a turn.</td></tr>
-          <tr><th scope="row"><code>onPageChange</code></th><td>A hook that runs when the visible page changes. Use it to update a counter or navigation.</td></tr>
-          <tr><th scope="row"><code>peellib:error</code></th><td>A DOM event on the page container that reports errors such as invalid settings or rendering failures.</td></tr>
-        </tbody>
-      </table>
+    <section class="section" id="flip-examples" aria-labelledby="flip-examples-title">
+      <div class="collection-title">
+        <h2 id="flip-examples-title">What’s on the other side?</h2>
+        <span>Tap a card or drag a corner.</span>
+      </div>
+      <div class="flip-pair">
+        <figure>
+          <div class="flip-sheet" id="postcard-demo">
+            <div data-peellib-page class="post-note">
+              <span class="post-heading" lang="en">POST CARD</span>
+              <svg class="postage" viewBox="0 0 180 112" aria-hidden="true">
+                <g transform="rotate(5 133 54)">
+                  <path d="M100 8h66v88h-66z" fill="#fffef6" stroke="#fffef6" stroke-width="6" stroke-dasharray="3 2"/>
+                  <path d="M102 10h62v84h-62z" fill="#89c8d0"/>
+                  <circle cx="146" cy="36" r="12" fill="#fff4c3"/>
+                  <path d="M102 62q15-7 33-2t29-2v36h-62" fill="#236980"/>
+                  <path d="M131 29v31l-17 3zm3 9v22l13-2z" fill="#fffdf0"/>
+                  <path d="m112 66 39-5-6 7-27 3z" fill="#a64129"/>
+                  <path d="M123 75l18-2m-32 5 10-1m13 5 20-2" fill="none" stroke="#b1d7d2"/>
+                  <text x="107" y="26" font-size="13" font-family="serif" fill="#153e57">85</text>
+                  <text x="133" y="90" font-size="7" text-anchor="middle" letter-spacing="2" fill="#fffef2">JAPAN</text>
+                </g>
+                <g transform="rotate(-9 80 66)" opacity=".68" stroke="#554f45" fill="none" stroke-width="1.3">
+                  <circle cx="80" cy="66" r="35"/><circle cx="80" cy="66" r="31"/>
+                  <path d="M51 55h58M51 76h58M68 47l10-4 4 3 10-5M72 86l7-3 5 2 5-4"/>
+                  <path d="M2 58q10-5 20 0t19 0M2 65q10-5 20 0t19 0M2 72q10-5 20 0t19 0M119 58q11-5 22 0t22 0M119 65q11-5 22 0t22 0M119 72q11-5 22 0t22 0"/>
+                  <text x="80" y="70" stroke="none" fill="#554f45" font-size="12" text-anchor="middle" font-family="monospace">08.12</text>
+                </g>
+              </svg>
+              <div class="post-letter">
+                <p>I took the little red train.<br>It felt like we were gliding<br>over the sea. Come with<br>me next time!</p>
+                <p class="post-signature">Nagi</p>
+              </div>
+              <p class="post-address">To Natsu</p>
+            </div>
+            <div data-peellib-page class="post-view">
+              <img src="pages-mini/coastal-train.webp" width="1536" height="1024" draggable="false" alt="A red local train seen from the platform of a seaside station">
+            </div>
+          </div>
+          <figcaption>
+            <h3>Postcard</h3>
+            <button type="button" aria-controls="postcard-demo" hidden>
+              <span data-return="Read the note">See the photo</span>
+              <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 4v5h-5m5 0c-2-3-5-4-9-3-4 1-6 4-6 7 0 4 4 6 10 6s10-3 10-6q0-2-1-3"/>
+              </svg>
+            </button>
+          </figcaption>
+        </figure>
+        <figure>
+          <div class="flip-sheet" id="word-demo">
+            <div data-peellib-page class="study-face" lang="en">
+              <strong>FLIP</strong>
+              <span>/flɪp/</span>
+            </div>
+            <div data-peellib-page class="study-face study-answer">
+              <svg class="turn-sketch" viewBox="0 0 150 72" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+                <path d="M8 26 54 15l8 36-45 10z" fill="#fffdf0"/>
+                <path d="m98 17 45 10-9 35-45-10z" fill="#f6c95d"/>
+                <path d="m21 33 21-5m-18 14 14-4m63-1 25 6m-27 3 17 4"/>
+                <path d="M42 14Q72-7 109 13l-12 1m12-1-5-10" stroke="#b44332"/>
+              </svg>
+              <strong>To turn over</strong>
+              <span lang="en">Flip the postcard over to see the red train by the sea.</span>
+            </div>
+          </div>
+          <figcaption>
+            <h3>Flashcard</h3>
+            <button type="button" aria-controls="word-demo" hidden>
+              <span data-return="Show word">Show meaning</span>
+              <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 4v5h-5m5 0c-2-3-5-4-9-3-4 1-6 4-6 7 0 4 4 6 10 6s10-3 10-6q0-2-1-3"/>
+              </svg>
+            </button>
+          </figcaption>
+        </figure>
+      </div>
+      <p class="card-use">Think of the answer before you flip.
+        <a href="#flashcard-guide">Make your own flashcard <span aria-hidden="true">↓</span></a>
+      </p>
     </section>
     <section class="section" id="examples" aria-labelledby="examples-title">
-      <h2 id="examples-title">Use cases</h2>
-      <div class="examples">
+      <div class="collection-title">
+        <h2 id="examples-title">Gallery</h2>
+        <span>Pick a cover to open</span>
+      </div>
+      <div class="examples covers">
         <article>
-          <h3>Flip a card over</h3>
-          <p>Try a New Year’s card, a postcard, a business card, and a flexible quiz sheet.</p>
-          <a class="sample-cover" href="flip.html?lang=en">
-            <img src="flip-sunrise.svg" width="900" height="600" alt="New Year’s card with a sunrise over Mount Fuji" loading="lazy">
-            <span class="mini-caption">Try Flip →</span>
-          </a>
-        </article>
-        <article>
-          <h3>Turn PDF pages like paper</h3>
-          <p>Flip through an illustrated guide to a coastal town, with the sound of turning paper.</p>
-          <a class="sample-cover" href="pdf-peel.html" hreflang="ja" aria-label="Open the Alder Bay PDF reader demo in Japanese">
-            <img src="pdf-peel-cover.webp" width="900" height="600" alt="A lighthouse on a headland as birds fly past the setting sun" loading="lazy">
-            <span class="mini-caption">Open the PDF demo →</span>
-          </a>
-        </article>
-        <article>
-          <h3>Short comic</h3>
-          <p>Read one page at a time, like flipping through a magazine.</p>
           <a class="sample-cover" href="lost-and-found-manga.html" aria-label="Read Left Behind After the Last Train">
             <img src="lost-and-found-manga/cover.webp" width="900" height="600" alt="A station attendant holding a blue umbrella in a wooden station at night">
             <span class="mini-caption">Read the comic →</span>
           </a>
+          <h3>Left Behind After the Last Train</h3>
+          <p>After the last train, a station attendant finds a blue umbrella.</p>
         </article>
         <article>
-          <h3>A certificate behind the photo</h3>
-          <p>Turn over a photo of the piece to see its issuer and reference number.</p>
+          <a class="sample-cover" href="flip.html?lang=en">
+            <img src="flip-sunrise.svg" width="900" height="600" alt="New Year’s card with a sunrise over Mount Fuji" loading="lazy">
+            <span class="mini-caption">Try Flip →</span>
+          </a>
+          <h3>Flip a postcard</h3>
+          <p>Turn over a New Year’s card, a postcard, a business card and a quiz sheet.</p>
+        </article>
+        <article>
+          <a class="sample-cover" href="dining-pages-demo-en.html" aria-label="Read Charcoal-Roasted Duck and Citrus">
+            <img src="dining-pages/cover.webp" width="1200" height="800" alt="A plate of charcoal-roasted duck with citrus sauce at a restaurant table">
+            <span class="mini-caption">Read the feature →</span>
+          </a>
+          <h3>Charcoal-Roasted Duck and Citrus</h3>
+          <p>Follow a plate of duck from the table to the kitchen and the farm.</p>
+        </article>
+        <article>
+          <a class="sample-cover" href="walk-pages-demo-en.html" aria-label="Read A walk through one intersection">
+            <img src="pages-mini/walk-history.webp" width="900" height="600" alt="A reconstruction showing timber shops at the intersection" loading="lazy">
+            <span class="mini-caption">Read the walk →</span>
+          </a>
+          <h3>A century on one corner</h3>
+          <p>Trace two surviving lanes through an old street map.</p>
+        </article>
+        <article>
+          <a class="sample-cover" href="pdf-peel.html" hreflang="ja" aria-label="Open the Alder Bay PDF reader demo in Japanese">
+            <img src="pdf-peel-cover.webp" width="900" height="600" alt="A lighthouse on a headland as birds fly past the setting sun" loading="lazy">
+            <span class="mini-caption">Open the PDF demo →</span>
+          </a>
+          <h3>Alder Bay</h3>
+          <p>A coastal field guide in PDF, from the lighthouse to the tide pools.</p>
+        </article>
+        <article>
+          <a class="sample-cover" href="contract-demo-en.html" aria-label="View the important documents demo">
+            <img src="pages-mini/contract-cover-en.webp" width="960" height="640" alt="An electronically signed service agreement with its top-right corner peeled back" loading="lazy">
+            <span class="mini-caption">View the agreement →</span>
+          </a>
+          <h3>Behind the signature</h3>
+          <p>Turn the signed agreement to follow the record of its signing.</p>
+        </article>
+      </div>
+      <div class="collection-title">
+        <h2>Try a turn.</h2>
+        <span>Top right to turn, bottom left to go back</span>
+      </div>
+      <div class="examples closeups">
+        <article>
+          <h3>Inside a camera</h3>
+          <p>Lift the casing to uncover the circuits, lenses and materials.</p>
+          <div class="mini-demo" id="camera-demo" aria-label="Camera construction demo">
+            <div data-peellib-page><img src="pages-mini/camera.webp" alt="The exterior of a black mirrorless camera"><span class="mini-caption">1 / 4 · Exterior</span></div>
+            <div data-peellib-page><img src="pages-mini/camera-interior.webp" alt="The camera chassis and circuit boards exposed"><span class="mini-caption">2 / 4 · Inside</span></div>
+            <div data-peellib-page><img src="pages-mini/camera-optics.webp" alt="An exploded view of lens elements and the image sensor"><span class="mini-caption">3 / 4 · Optics</span></div>
+            <div class="materials" data-peellib-page aria-label="Example materials">
+              <span>Metal alloy</span><span>Optical glass</span><span>Rubber</span><b class="mini-caption">4 / 4 · Materials</b>
+            </div>
+          </div>
+          <div class="example-code" data-example="camera-demo" hidden>
+            <p class="code-note">The order of the photos sets the reading order.</p>
+            <pre tabindex="0"><code>&lt;div id="book"&gt;
+  &lt;div data-peellib-page&gt;&lt;img src="./site/pages-mini/camera.webp" width="280" alt="Outside"&gt;&lt;/div&gt;
+  &lt;div data-peellib-page&gt;&lt;img src="./site/pages-mini/camera-interior.webp" width="280" alt="Inside"&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"));
+&lt;/script&gt;</code></pre>
+          </div>
+        </article>
+        <article>
+          <h3>Blue-glazed vase</h3>
+          <p>Look for the certificate number in the fold as you turn the photo.</p>
           <div class="mini-demo" id="certificate-demo" aria-label="Certificate of authenticity demo">
             <div data-peellib-page><img src="pages-mini/ceramic.webp" alt="A ceramic vase with blue brushwork over a white glaze"><span class="mini-caption">1 / 2 · Artwork</span></div>
             <div class="certificate" data-peellib-page>
@@ -140,52 +340,14 @@
 &lt;/script&gt;</code></pre>
           </div>
         </article>
-        <article>
-          <h3>Dining feature</h3>
-          <p>Beyond the plate. Each page turn takes you to a new scene.</p>
-          <a class="sample-cover" href="dining-pages-demo-en.html" aria-label="Read Charcoal-Roasted Duck and Citrus">
-            <img src="dining-pages/cover.webp" width="1200" height="800" alt="A plate of charcoal-roasted duck with citrus sauce at a restaurant table">
-            <span class="mini-caption">Read the feature →</span>
-          </a>
-        </article>
-        <article>
-          <h3>Presenting Important Documents</h3>
-          <p>Turn over a signed agreement to reveal a record of the signing process.</p>
-          <a class="sample-cover" href="contract-demo-en.html" aria-label="View the important documents demo">
-            <img src="pages-mini/contract-cover-en.webp" width="960" height="640" alt="An electronically signed service agreement with its top-right corner peeled back" loading="lazy">
-            <span class="mini-caption">View the agreement →</span>
-          </a>
-        </article>
-        <article>
-          <h3>A walk through one intersection</h3>
-          <p>Trace the junction from today’s streets back through its history and terrain.</p>
-          <a class="sample-cover" href="walk-pages-demo-en.html" aria-label="Read A walk through one intersection">
-            <img src="pages-mini/walk-history.webp" width="900" height="600" alt="A reconstruction showing timber shops at the intersection" loading="lazy">
-            <span class="mini-caption">Read the walk →</span>
-          </a>
-        </article>
-        <article>
-          <h3>Inside a camera</h3>
-          <p>Peel through the exterior, internal structure, optics, and materials.</p>
-          <div class="mini-demo" id="camera-demo" aria-label="Camera construction demo">
-            <div data-peellib-page><img src="pages-mini/camera.webp" alt="The exterior of a black mirrorless camera"><span class="mini-caption">1 / 4 · Exterior</span></div>
-            <div data-peellib-page><img src="pages-mini/camera-interior.webp" alt="The camera chassis and circuit boards exposed"><span class="mini-caption">2 / 4 · Inside</span></div>
-            <div data-peellib-page><img src="pages-mini/camera-optics.webp" alt="An exploded view of lens elements and the image sensor"><span class="mini-caption">3 / 4 · Optics</span></div>
-            <div class="materials" data-peellib-page aria-label="Example materials">
-              <span>Metal alloy</span><span>Optical glass</span><span>Rubber</span><b class="mini-caption">4 / 4 · Materials</b>
-            </div>
-          </div>
-          <div class="example-code" data-example="camera-demo" hidden>
-            <p class="code-note">The order of the photos sets the reading order.</p>
-            <pre tabindex="0"><code>&lt;div id="book"&gt;
-  &lt;div data-peellib-page&gt;&lt;img src="./site/pages-mini/camera.webp" width="280" alt="Outside"&gt;&lt;/div&gt;
-  &lt;div data-peellib-page&gt;&lt;img src="./site/pages-mini/camera-interior.webp" width="280" alt="Inside"&gt;&lt;/div&gt;
-&lt;/div&gt;
-&lt;script&gt;
-  Peellib.mount(document.getElementById("book"));
-&lt;/script&gt;</code></pre>
-          </div>
-        </article>
+      </div>
+      <div class="collection-title">
+        <h2>Under the paper.</h2>
+        <label id="reveal-sound-control" hidden>
+          <input type="checkbox" data-peellib-sound checked> Reveal demo sound effects
+        </label>
+      </div>
+      <div class="examples reveals">
         <article>
           <h3 id="lottery-title">Reveal a winning ticket</h3>
           <p>Peel the ticket to reveal the result.</p>
@@ -208,14 +370,22 @@
           </div>
           <span class="reveal-announcement" role="status"></span>
           <div class="example-code" data-example="ticket-demo" hidden>
-            <p class="code-note">Play a sound as soon as the prize is revealed.</p>
+            <p class="code-note">A drum roll plays during the 1.56-second turn. A chime sounds when the prize appears.</p>
             <pre tabindex="0"><code>&lt;div id="book"&gt;
   &lt;div data-peellib-page&gt;Prize ticket&lt;/div&gt;
-  &lt;div data-peellib-page&gt;You win!&lt;/div&gt;
+  &lt;div data-peellib-page&gt;You won!&lt;/div&gt;
 &lt;/div&gt;
 &lt;script&gt;
   Peellib.mount(document.getElementById("book"), {
-    orime: { completeSound: "https://takeshiue.github.io/peellib/docs/reveal-demos/winner.wav" }
+    material: "cardstock",
+    backing: { color: "#efe0af" },
+    orime: {
+      label: "Peel", size: "24%",
+      durationMs: 1560, settleMs: 1020,
+      sound: "https://takeshiue.github.io/peellib/docs/reveal-demos/drum-roll.wav",
+      completeSound: "https://takeshiue.github.io/peellib/docs/reveal-demos/winner.wav"
+    },
+    kaeshi: { label: "Back", corner: "top-left", size: "24%", sound: false }
   });
 &lt;/script&gt;</code></pre>
           </div>
@@ -281,57 +451,107 @@
           </div>
         </article>
       </div>
-      <label id="reveal-sound-control" hidden>
-        <input type="checkbox" data-peellib-sound checked> Reveal demo sound effects
-      </label>
-      <p class="example-feedback">Have another use for peellib in mind? We'd love to hear about it in <a href="https://github.com/takeshiue/peellib/issues">GitHub Issues</a>.</p>
+    </section>
+    <section class="section setup" id="start" aria-labelledby="start-title">
+      <div class="start-copy">
+        <h2 id="start-title">Use it on your site</h2>
+        <h3><em lang="en">Peel</em> back a photo</h3>
+        <p>Put a photo next to your HTML file. Paste the code inside <code>&lt;body&gt;</code> and replace <code>cat.webp</code> with your photo’s filename.</p>
+      </div>
+      <div class="example-code" data-example="basic">
+        <pre tabindex="0"><code>&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.css" integrity="sha384-OLjjZmDSZfBJJCb8cxMqnaul7D3oTTtjBvCkXx0SQikZ3E6u3FIQZlyaW1fs0YIA" crossorigin="anonymous"&gt;
+&lt;script src="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.js" integrity="sha384-STyXuNhqf+6MKCfgiDmK+hwhDNrR0rYr7T0d35kZNy/MlDEXvUEKg3bIPO7apdXx" crossorigin="anonymous"&gt;&lt;/script&gt;
+
+&lt;div id="book" style="max-width: 540px"&gt;
+  &lt;img data-peellib-page src="cat.webp" alt="A kitten lifting a sheet of paper" style="width: 100%"&gt;
+  &lt;div data-peellib-page style="display: grid; place-items: center"&gt;Meow!&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  Peellib.mount(document.getElementById("book"), {
+    orime: { size: 60, label: "Peel" },
+    kaeshi: { size: 60, label: "Back" }
+  });
+&lt;/script&gt;</code></pre>
+      </div>
+      <button type="button" class="view-source" aria-controls="code-basic" aria-expanded="false" hidden>Show code</button>
+      <details class="flip-guide">
+        <summary><em lang="en">Flip</em> a flashcard</summary>
+        <div id="flashcard-guide">
+          <div>
+            <p>Use the same card for a word and its pronunciation on the front, with a definition and an example on the back.</p>
+            <div class="guide-files">
+              <a href="flashcard-blank-en.html">Blank template</a>
+              <a href="flashcard-en.html">Filled example</a>
+            </div>
+            <p class="minimal">For just a word and its meaning, put Peellib 0.6.0’s <a href="../src/peellib.css" download="peellib.css">peellib.css</a> and <a href="../src/peellib.js" download="peellib.js">peellib.js</a> next to your HTML file. Paste the code inside <code>&lt;body&gt;</code>.</p>
+          </div>
+          <div class="example-code" data-example="flashcard">
+            <pre tabindex="0"><code>&lt;link rel="stylesheet" href="peellib.css"&gt;
+&lt;script src="peellib.js"&gt;&lt;/script&gt;
+
+&lt;div id="card" style="max-width: 420px; text-align: center"&gt;
+  &lt;div data-peellib-page style="padding: 5rem 1rem"&gt;FLIP&lt;/div&gt;
+  &lt;div data-peellib-page style="padding: 5rem 1rem"&gt;To turn over&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  const card = Peellib.mount(document.getElementById("card"), {
+    mode: "flip", material: "cardstock", sound: false,
+    orime: { label: "Show meaning" },
+    kaeshi: { label: "Show word" }
+  });
+&lt;/script&gt;</code></pre>
+          </div>
+        </div>
+      </details>
+      <div class="install-options">
+        <div>
+          <h3><a href="https://www.npmjs.com/package/peellib">Install from npm <span aria-hidden="true">↗</span></a></h3>
+          <p>The 0.5.4 release includes Peel.</p>
+          <div class="install-command">
+            <code tabindex="0">npm install peellib</code>
+            <button type="button" hidden>Copy</button>
+            <span role="status"></span>
+          </div>
+        </div>
+        <div>
+          <h3><a href="https://github.com/takeshiue/peellib#installation">Read the guide on GitHub <span aria-hidden="true">↗</span></a></h3>
+          <p>Find setup instructions and code for the photos, prize ticket and flashcard.</p>
+        </div>
+      </div>
+    </section>
+    <details class="section" id="options">
+      <summary>Options and hooks</summary>
+      <p>Pass options and hooks as the second argument to <code>mount()</code>. Configure the paper, sound, and turn timing, or run your own code when a page changes.</p>
+      <table class="table">
+        <thead><tr><th scope="col">API</th><th scope="col">Behavior</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>material</code></th><td>Thin paper, cardstock, sticker, or cotton broadcloth.</td></tr>
+          <tr><th scope="row"><code>orime</code> / <code>kaeshi</code></th><td>Forward and return corners, sizes, arrows, labels, and timing. Each direction supports multiple corners. Sizes accept pixels or a percentage of the shorter side. Set turn and completion sounds separately.</td></tr>
+          <tr><th scope="row"><code>backing</code></th><td>The back color, image, custom content, and how much the front or next page shows through.</td></tr>
+          <tr><th scope="row"><code>shadows</code></th><td>The cast shadow, shading on the folded back, and the shadow near the lifted tip.</td></tr>
+          <tr><th scope="row"><code>sound</code> / <code>wrapAround</code></th><td>Sound playback and whether the last page loops back to the first.</td></tr>
+          <tr><th scope="row"><code>onTurnStart</code><br><code>onTurnComplete</code><br><code>onTurnCancel</code></th><td>Hooks for the start, completion, and cancellation of a turn.</td></tr>
+          <tr><th scope="row"><code>onPageChange</code></th><td>A hook that runs when the visible page changes. Use it to update a counter or navigation.</td></tr>
+          <tr><th scope="row"><code>peellib:error</code></th><td>A DOM event on the page container that reports errors such as invalid settings or rendering failures.</td></tr>
+        </tbody>
+      </table>
+    </details>
+    <section class="section contribute" aria-labelledby="contribute-title">
+      <div>
+        <h2 id="contribute-title">Help shape Peellib</h2>
+        <p class="example-feedback">Show us what you made or tell us what you’d like to try next.</p>
+      </div>
+      <a href="https://github.com/takeshiue/peellib/issues">Share an idea on GitHub <span aria-hidden="true">↗</span></a>
     </section>
   </main>
-  <footer class="frame">peellib · <a href="../LICENSE">MIT</a></footer>
+  <footer class="frame">
+    <a class="back-top" href="#top">peellib ↑</a>
+    <a href="animation-settings-en.html">If pages turn without animation</a>
+    <a href="https://github.com/takeshiue/peellib">GitHub ↗</a>
+    <a href="../LICENSE">MIT</a>
+  </footer>
   <script src="../src/peellib.js"></script>
   <script src="example-code.js"></script>
-  <script>
-    if (window.Peellib) {
-      const orime = { label: "Peel" };
-      const kaeshi = { label: "Back" };
-      Peellib.mount(document.querySelector("#architecture"), {
-        orime: { ...orime, size: "30%" },
-        kaeshi: { ...kaeshi, size: "30%" },
-        navigation: document.querySelector("#sequence"),
-      });
-      const corners = { orime: { ...orime, size: "16%" }, kaeshi: { ...kaeshi, size: "16%" } };
-      Peellib.mount(document.querySelector("#certificate-demo"), {
-        ...corners, material: "cardstock",
-        backing: { mode: "custom", color: "#f3eddf", content: "Certificate of authenticity · AT-024" },
-      });
-      Peellib.mount(document.querySelector("#camera-demo"), corners);
-
-      const revealSound = document.querySelector("#reveal-sound-control");
-      const standardTurn = { size: "24%", durationMs: 500, settleMs: 280, sound: false };
-      const lotteryTurn = {
-        ...standardTurn,
-        durationMs: 1560,
-        settleMs: 1020,
-        sound: "reveal-demos/drum-roll.wav",
-      };
-
-      for (const book of document.querySelectorAll(".reveal-book")) {
-        const { backColor = "#e5e9f2", completeSound, result } = book.dataset;
-        const turn = book.id === "ticket-demo" ? lotteryTurn : standardTurn;
-        const announcement = book.parentElement.querySelector(".reveal-announcement");
-        const reader = Peellib.mount(book, {
-          material: "cardstock",
-          backing: { color: backColor },
-          navigation: revealSound,
-          orime: { ...turn, label: "Peel", completeSound },
-          kaeshi: { corner: "top-left", size: "24%", label: "Back", sound: false },
-          onTurnComplete({ to }) {
-            announcement.textContent = to === 1 ? result : "";
-          },
-        });
-        if (reader) revealSound.hidden = false;
-      }
-    }
-  </script>
+  <script src="pages-preview.js"></script>
 </body>
 </html>

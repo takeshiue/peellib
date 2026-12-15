@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flashcard · Filled example — Peellib</title>
+  <link rel="stylesheet" href="../src/peellib.css">
+  <link rel="stylesheet" href="flashcard.css">
+</head>
+<body class="flashcard-page">
+  <main>
+    <header><b>Peellib</b> <em>Flip</em> <a href="flashcard.html" lang="ja">日本語</a></header>
+    <h1>Flashcard</h1>
+    <nav aria-label="Card style">
+      <a href="flashcard-blank-en.html">Blank template</a>
+      <a href="flashcard-en.html" aria-current="page">Filled example</a>
+    </nav>
+    <figure>
+      <div class="flip-sheet" id="word-demo">
+        <div data-peellib-page class="study-face" lang="en">
+          <strong>FLIP</strong>
+          <span>/flɪp/</span>
+        </div>
+        <div data-peellib-page class="study-face study-answer">
+          <svg class="turn-sketch" viewBox="0 0 150 72" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M8 26 54 15l8 36-45 10z" fill="#fffdf0"/>
+            <path d="m98 17 45 10-9 35-45-10z" fill="#f6c95d"/>
+            <path d="m21 33 21-5m-18 14 14-4m63-1 25 6m-27 3 17 4"/>
+            <path d="M42 14Q72-7 109 13l-12 1m12-1-5-10" stroke="#b44332"/>
+          </svg>
+          <strong>To turn over</strong>
+          <span lang="en">Flip the postcard over to see the red train by the sea.</span>
+        </div>
+      </div>
+      <figcaption>
+        <label id="paper-sound"><input type="checkbox" data-peellib-sound checked> Sound</label>
+        <button type="button" aria-controls="word-demo" hidden>
+          <span data-return="Show word">Show meaning</span>
+          <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 4v5h-5m5 0c-2-3-5-4-9-3-4 1-6 4-6 7 0 4 4 6 10 6s10-3 10-6q0-2-1-3"/>
+          </svg>
+        </button>
+      </figcaption>
+    </figure>
+    <p>Edit the word and pronunciation on the front and the meaning and example sentence on the back.</p>
+  </main>
+  <script src="../src/peellib.js"></script>
+  <script src="flashcard.js"></script>
+</body>
+</html>

@@ -12,7 +12,11 @@ Peel は別のページへ進みます。Flip は絵はがきや名刺など、�
 
 ## サンプル1 最小構成
 
-手元で試す場合は、同梱のCSSとJSを使う[仕様書の例](SPECIFICATION.ja.md#手元で動く例)から始めます。次のjsDelivrの例はnpmへの0.6.0公開後に使えます。`demo.html` として保存し、オンラインで開きます。右上の角をタップするかドラッグすると2枚目に進み、左下の角で戻ります。2つの `article` の中身を自分の写真や文章に替えてください。
+子猫の絵をめくると「にゃー！」が現れます。紹介ページでは絵の下に、この例のコードを置いています。
+
+下のコードを `demo.html` として保存します。自分の写真を同じフォルダーに置き、`cat.webp` を写真のファイル名に、`alt` と「にゃー！」を写真に合う言葉に変えてください。子猫で試す場合は、[作例の画像](site/pages-mini/paper-kitten.webp)を `cat.webp` として使います。
+
+オンラインで開き、右上の角をめくります。左下の角で元の写真に戻ります。
 
 ```html
 <!doctype html>
@@ -21,22 +25,20 @@ Peel は別のページへ進みます。Flip は絵はがきや名刺など、�
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Peellib</title>
-  <!-- 事前のインストールを省くため、Peellib を jsDelivr から読み込みます。 -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.css">
-  <style>
-    body { background: #eff1f6; }
-    #book { max-width: 480px; margin: 32px auto; }
-    #book > article { min-height: 240px; padding: 40px; background: white; }
-  </style>
 </head>
 <body>
-  <div id="book">
-    <article data-peellib-page>1枚目</article>
-    <article data-peellib-page>2枚目</article>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.css" integrity="sha384-OLjjZmDSZfBJJCb8cxMqnaul7D3oTTtjBvCkXx0SQikZ3E6u3FIQZlyaW1fs0YIA" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.js" integrity="sha384-STyXuNhqf+6MKCfgiDmK+hwhDNrR0rYr7T0d35kZNy/MlDEXvUEKg3bIPO7apdXx" crossorigin="anonymous"></script>
+
+  <div id="book" style="max-width: 540px">
+    <img data-peellib-page src="cat.webp" alt="紙をめくる子猫" style="width: 100%">
+    <div data-peellib-page style="display: grid; place-items: center">にゃー！</div>
   </div>
-  <script src="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.js"></script>
   <script>
-    const reader = Peellib.mount(document.getElementById("book"));
+    Peellib.mount(document.getElementById("book"), {
+      orime: { size: 60, label: "めくる" },
+      kaeshi: { size: 60, label: "戻る" }
+    });
   </script>
 </body>
 </html>
@@ -48,7 +50,7 @@ Peel は別のページへ進みます。Flip は絵はがきや名刺など、�
 
 AIへの依頼例
 
-> Peellib 0.6.0を使って、スマホで見られる写真アルバムを作ってください。写真3枚を指定した順に並べ、角をドラッグしてめくれるようにして、ページ番号も表示してください。PeellibはjsDelivrから読み込み、HTMLを1ファイルで出力してください。
+> Peellib 0.5.4を使って、スマホで見られる写真アルバムを作ってください。写真3枚を指定した順に並べ、角をドラッグしてめくれるようにして、ページ番号も表示してください。PeellibはjsDelivrから読み込み、HTMLを1ファイルで出力してください。
 
 - HTMLファイル1つで試すときは、上の例のように版を固定したjsDelivrのURLを使います。オフラインで使うときは[ファイルを手元に置きます](#インストール)。CSSとJSは同じ版にそろえます。
 - CSSと通常の `script` を読み込んでから `Peellib.mount(element, options)` を呼びます。引数はDOM要素です。その直下に `data-peellib-page` を付けた要素を読み順に2つ以上並べます。JSは `window.Peellib` を公開します。npmパッケージにESモジュールのエントリーポイントはありません。
@@ -57,13 +59,22 @@ AIへの依頼例
 
 ## インストール
 
-自分のサイトから配信する場合は、0.6.0のリポジトリの `src/` を使います。公開後は[npmのpeellib](https://www.npmjs.com/package/peellib)から同じ版をインストールできます。
+サンプル1〜4は公開版の Peel（0.5.4）を使います。HTMLから直接読み込む場合はインストール不要です。[npmで導入する場合](https://www.npmjs.com/package/peellib)は次のコマンドを使います。
 
 ```sh
-npm install peellib@0.6.0
+npm install peellib
 ```
 
-リポジトリの `src/` またはnpmの `node_modules/peellib/src/` を `demo.html` の隣に置きます。サンプル1のCSSとJSのURLを `./src/peellib.css` と `./src/peellib.js` に変更します。標準の紙の音を使う場合は `src/audio/` も残します。
+自分のサイトから配信するには、`node_modules/peellib/src/` を `demo.html` の隣にコピーし、サンプル1の読み込み先を `./src/peellib.css` と `./src/peellib.js` に変えます。標準の紙の音には `src/audio/` も必要です。Flip には 0.6.0 以降のCSSとJSが必要です。
+
+CDNの例は `integrity` で公開済みファイルの内容を確認します。自サイトから別の版を配信する場合は、その版のファイルに合う値に更新します。0.6.0のFlipやPDFの動作を試す場合は同じ版のCSSとJSを組み合わせてください。
+
+| 紹介ページの実演 | コード |
+| --- | --- |
+| [子猫の絵](https://takeshiue.github.io/peellib/docs/pages-preview.html#start) | [サンプル1　写真をめくる](#サンプル1-最小構成) |
+| [抽選券](https://takeshiue.github.io/peellib/docs/pages-preview.html#ticket-demo) | [サンプル2　めくる時間と効果音](#サンプル2-時間と音を指定する) |
+| [海に潜る](https://takeshiue.github.io/peellib/docs/pages-preview.html#peel-demo) | [サンプル3　ページ番号](#サンプル3-ページ番号を表示する)・[サンプル4　前後の移動と先頭に戻る操作](#サンプル4-前へ次へを表示する) |
+| [英単語カード](https://takeshiue.github.io/peellib/docs/pages-preview.html#word-demo) | [Flip で意味を見る](#flip-で一枚を裏返す) |
 
 ## 対応範囲
 
@@ -77,16 +88,27 @@ Peel の折り返しには文字と画像を投影できます。元のHTMLの�
 
 ## Flip で一枚を裏返す
 
-Peel は次のページを見せます。Flip は一枚の表と裏を切り替えます。[4つの実演](site/flip.html)には、このリポジトリの `src/peellib.css` と `src/peellib.js` を使っています。Flip は 0.6.0 から使えます。
+0.6.0の [無記入の台紙](site/flashcard-blank.html) と [記入例](site/flashcard.html) をブラウザで開いてみてください。手元のパッケージでは `site/flashcard-blank.html` と `site/flashcard.html` です。`site/` と `src/` を同じ階層に置いたまま使えます。
+
+- 表と裏には、それぞれ `strong` と `span` が1組ずつあります。表の単語・発音、裏の意味・例文を入れ替えられます。裏の挿絵は任意です。
+- 紙の罫線と穴は `site/flashcard.css`、カードの中央や外のボタンを押す処理は `site/flashcard.js`、完了音は `site/card-pop.wav` です。台紙と記入例はどちらも厚紙で650ミリ秒かけて裏返ります。
+- 作例から読み込む値がテキストなら `textContent` で設定します。外部入力をHTMLとして挿入しないでください。
+
+次は単語と意味だけの最小例です。罫線や効果音は省いています。0.6.0の [peellib.css](src/peellib.css) と [peellib.js](src/peellib.js) をHTMLの隣に置き、次のコードを `<body>` に貼り付けます。[ほかの4つの実演](site/flip.html)も同じライブラリを使います。
 
 ```html
-<div id="card">
-  <div data-peellib-page>旅先の風景</div>
-  <div data-peellib-page>今度は一緒に行きましょう。</div>
+<link rel="stylesheet" href="peellib.css">
+<script src="peellib.js"></script>
+
+<div id="card" style="max-width: 420px; text-align: center">
+  <div data-peellib-page style="padding: 5rem 1rem">FLIP</div>
+  <div data-peellib-page style="padding: 5rem 1rem">裏返す</div>
 </div>
 <script>
   const card = Peellib.mount(document.getElementById("card"), {
-    mode: "flip", material: "cardstock"
+    mode: "flip", material: "cardstock", sound: false,
+    orime: { label: "意味を見る" },
+    kaeshi: { label: "単語に戻る" }
   });
 </script>
 ```
@@ -99,48 +121,105 @@ Peel は次のページを見せます。Flip は一枚の表と裏を切り替�
 
 ## サンプル2 時間と音を指定する
 
-サンプル1の最後の `<script>` の中身を置き換えます。HTMLと同じ階層に `audio/` を作り、例にあるファイル名で自分の音源を用意します。
+抽選券の右上をタップすると、ドラムロールとともに1.56秒かけてめくれます。当選音は開き切ったときに鳴ります。ドラッグした場合は、指を離してから開き切るまでの時間を `settleMs` で指定します。左上から戻すときは無音です。
 
-```js
-Peellib.mount(document.querySelector("#book"), {
-  orime: {
-    durationMs: 1560,
-    sound: "./audio/drum-roll.wav",
-    completeSound: "./audio/winner.wav",
-  },
-});
+```html
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>抽選券</title>
+  <style>#book > [data-peellib-page] { min-height: 12rem; padding: 2rem; }</style>
+</head>
+<body>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.css" integrity="sha384-OLjjZmDSZfBJJCb8cxMqnaul7D3oTTtjBvCkXx0SQikZ3E6u3FIQZlyaW1fs0YIA" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.js" integrity="sha384-STyXuNhqf+6MKCfgiDmK+hwhDNrR0rYr7T0d35kZNy/MlDEXvUEKg3bIPO7apdXx" crossorigin="anonymous"></script>
+
+  <div id="book">
+    <div data-peellib-page>抽選券</div>
+    <div data-peellib-page>当選！</div>
+  </div>
+  <script>
+    Peellib.mount(document.getElementById("book"), {
+      material: "cardstock",
+      backing: { color: "#efe0af" },
+      orime: {
+        label: "めくる", size: "24%",
+        durationMs: 1560, settleMs: 1020,
+        sound: "https://takeshiue.github.io/peellib/docs/reveal-demos/drum-roll.wav",
+        completeSound: "https://takeshiue.github.io/peellib/docs/reveal-demos/winner.wav"
+      },
+      kaeshi: { label: "戻す", corner: "top-left", size: "24%", sound: false }
+    });
+  </script>
+</body>
+</html>
 ```
-
-クリックやタップでは1.56秒でめくります。ドラッグを離してから開き切る時間は `settleMs` で設定します。`sound` はめくり中、`completeSound` は開き切ったときに鳴ります。
 
 ## サンプル3 ページ番号を表示する
 
-サンプル1の `#book` の下に `<output id="page-number"></output>` を追加し、最後の `<script>` の中身を置き換えます。初期表示は `reader.index`、移動後はフックの `to` を使います。
+海辺からウミガメまで、写真をめくるたびに `1 / 5` から `5 / 5` まで番号が変わります。`controls.pageStatus` に表示先を指定すると、最初の番号も移動後の番号も Peellib が更新します。
 
-```js
-const pageNumber = document.querySelector("#page-number");
-const reader = Peellib.mount(document.querySelector("#book"), {
-  onPageChange({ to }) {
-    showPageNumber(to);
-  },
-});
+[写真のフォルダー](site/hero-photos)を `demo.html` の隣に `hero-photos` の名前で置くか、各 `src` と `alt` を自分の写真に合わせてください。
 
-function showPageNumber(index) {
-  pageNumber.textContent = `${index + 1} / ${reader.pageCount}`;
-}
+```html
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>海に潜る</title>
+  <style>#book img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }</style>
+</head>
+<body>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.css" integrity="sha384-OLjjZmDSZfBJJCb8cxMqnaul7D3oTTtjBvCkXx0SQikZ3E6u3FIQZlyaW1fs0YIA" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.js" integrity="sha384-STyXuNhqf+6MKCfgiDmK+hwhDNrR0rYr7T0d35kZNy/MlDEXvUEKg3bIPO7apdXx" crossorigin="anonymous"></script>
 
-if (reader) showPageNumber(reader.index);
+  <div id="book" style="max-width: 540px">
+    <img data-peellib-page src="hero-photos/lagoon.webp" alt="上空から見た白い砂浜と青緑の海">
+    <img data-peellib-page src="hero-photos/wave.webp" alt="波が目の前で砕けて白いしぶきが上がる">
+    <img data-peellib-page src="hero-photos/rays.webp" alt="水中から見上げた水面に差し込む光">
+    <img data-peellib-page src="hero-photos/shoal.webp" alt="サンゴ礁のそばを泳ぐオレンジ色の魚の群れ">
+    <img data-peellib-page src="hero-photos/turtle.webp" alt="サンゴ礁の上で顔を上げるウミガメ">
+  </div>
+  <output id="peel-count" aria-live="polite"></output>
+  <script>
+    Peellib.mount(document.getElementById("book"), {
+      controls: { pageStatus: "#peel-count" },
+      backing: { mode: "front", opacity: 0.66, color: "#fffefa" },
+      orime: { label: "めくる", size: "35%", durationMs: 820, settleMs: 320 },
+      kaeshi: { label: "前の写真に戻る", size: "35%", durationMs: 620, settleMs: 320 }
+    });
+  </script>
+</body>
+</html>
 ```
 
 ## サンプル4 前へ・次へを表示する
 
-```js
-Peellib.mount(document.querySelector("#book"), {
-  controls: ["previous", "pageStatus", "next"],
-});
+サンプル3の写真はそのままに、`<output` から最後の `</script>` までを次のコードに置き換えます。前の写真に戻るボタンと番号は `controls` に接続します。最後の写真では「めくる」が「最初から」に変わり、押すと1枚目に戻ります。
+
+```html
+<button type="button" id="previous">前の写真に戻る</button>
+<output id="peel-count" aria-live="polite"></output>
+<button type="button" id="next">めくる</button>
+<script>
+  const next = document.getElementById("next");
+  const reader = Peellib.mount(document.getElementById("book"), {
+    controls: { previous: "#previous", pageStatus: "#peel-count" },
+    backing: { mode: "front", opacity: 0.66, color: "#fffefa" },
+    orime: { label: "めくる", size: "35%", durationMs: 820, settleMs: 320 },
+    kaeshi: { label: "前の写真に戻る", size: "35%", durationMs: 620, settleMs: 320 },
+    onPageChange({ to }) {
+      next.textContent = to === reader.pageCount - 1 ? "最初から" : "めくる";
+    }
+  });
+  next.addEventListener("click", () => reader.goTo((reader.index + 1) % reader.pageCount));
+</script>
 ```
 
-配列には表示する項目を並べます。自作ボタンなら `controls: { previous: "#back", next: "#next", pageStatus: "#position" }` のように、既存の `button` とページ表示要素を指定します。指定値はセレクターかDOM要素です。位置、文言、配色、形はHTMLとCSSで設定できます。
+最初に戻る動作が不要なら、`controls` に `next: "#next"` を加え、`onPageChange` とクリック処理を省けます。標準のボタンを自動で作る場合は `controls: ["previous", "pageStatus", "next"]` を使います。
 
 ## PDFをめくる
 
@@ -164,7 +243,10 @@ Peellib.mount(document.querySelector("#book"), {
 - 紙をめくる効果の描画に失敗した場合は、現在の面を保ち、前後ボタンで直接切り替える方式に移ります。拡大も引き続き使えます。
 - PDFは **50 MiB（52,428,800バイト）以下、500ページ以下** です。URLの場合も容量を確認しながら全体を取得してから開きます。別のサイトからPDFを取得する場合はCORSの許可が必要です。読み込みに失敗すると `ready` や `load()` は `false` を返し、画面と `peellib:error` には定型文が表示・通知されます。
 - 既定の操作は `fitPage`、`fitWidth`、`zoomIn`、`zoomOut`、`previous`、`pageStatus`、`next` です。`controls` に配列か自作要素の対応表を渡せます。空配列では標準コントロールを省けます。数字キー 1〜4 は `numberedShortcuts: true` で有効になります。
-- 紙のめくり音は `sound: true` で有効になります。再生を切り替えるには、`navigation` に `data-peellib-sound` 付きのチェックボックスを含む要素を渡します。
+- 初回は `sound: true` でオン、省略はオフです。`navigation` に `data-peellib-sound` 付きのチェックボックスを含む要素を渡すと、初回は設定値、次の `load()` では利用者の選択、`destroy()` 後は元のチェック状態になります。
+- PDF版の `mount()` は表示先・配信元・操作要素の不備で `TypeError`、重複初期化や本体未読込で `Error` を同期的に投げます。セレクター自体の構文が不正な場合はブラウザの構文例外です。初期化は `try…catch` で扱います。
+- 文書を開けないと `viewer.ready` または `viewer.load(source)` が `false` に解決します。表示先の `peellib:error` で `detail.phase` が `pdf-load` のとき、`detail.message` に案内が入ります。後から補助データの検証に失敗した場合も通知されます。原因を解消して `load()` を再実行できます。
+- ボタンを使わない操作と拡大・移動については[PDFの仕様](SPECIFICATION.ja.md#pdfのページ)を参照してください。
 - `viewer.ready` はPDFの初期化結果を `Promise<boolean>` で返します。選択したファイルを開くには `viewer.load(file)`、解放には `viewer.destroy()` を使います。URLで配信する例はHTTP(S)で開いてください。
 
 [PDFデモのHTML](site/pdf-peel.html) · [見本PDF「Alder Bay」](site/pdf-peel-sample.pdf)。見本はオリジナルの文章と図版を収めた10ページの英語ガイドで、PDF内にMITライセンスを掲載しています。
@@ -175,6 +257,10 @@ Peellib.mount(document.querySelector("#book"), {
 
 `Peellib.mount(element, options?)` に紙面の親要素を渡します。成功時はコントローラーを返し、条件を満たさなければ `undefined` を返します。同じ親を再設定する場合は、先に `reader.destroy()` を呼びます。
 
+紙面は `.peellib-mounted > [data-peellib-page]` で枠を消して背景を設定します。単独のクラスよりこの指定が優先されます。紙色は親の `--peellib-paper` で変えられます。枠や背景画像を残すときは内側の要素に指定します。
+
+ページのHTML、裏面画像、音源、PDFのURLには信頼できる値を指定してください。外部URLを指定すると、閲覧者のブラウザからその配信元へ通信します。利用者が選ぶ場合は自サイトで許可した素材に限定し、入力文字は `textContent` で表示します。 画像・音声の設定は相対URL、HTTP(S)、ファイル、Blob URL、用途に合ったデータURLに対応します。データURLは画像ならPNG、JPEG、WebP、GIF、AVIF、音なら音声形式です。`audioBase` はディレクトリです。ユーザー名やパスワードを含むURLは使えません。配信元そのものをライブラリが審査するわけではありません。
+
 | API | 動作 |
 | --- | --- |
 | `reader.index` | 確定した現在ページの添字。読み取り専用で、最初の面は `0`。めくり途中と取り消し時は元の値を保持する。 |
@@ -182,7 +268,7 @@ Peellib.mount(document.querySelector("#book"), {
 | `reader.refresh()` | 親要素の直下にある `data-peellib-page` を読み直し、表示位置と操作ボタンを更新する。 |
 | `reader.goTo(index, { immediate, returning }?)` | `index` の面へ移動。たとえば `goTo(1)` は2枚目。`immediate: true` で即時表示、`returning: true` で返しの向きを指定。 |
 | `reader.flip({ immediate }?)` | Flip 専用。表裏を切り替える。引数を省くとアニメーション付き。 |
-| `reader.setWrapAround(enabled)` | Peel 専用。最初と最後をつなぐ循環を切り替える。 |
+| `reader.setWrapAround(enabled)` | Peel の循環を切り替えます。Flip にもメソッドはありますが、循環は常に無効です。 |
 | `reader.destroy()` | 操作、音声、監視を片付け、各ページの属性を元に戻す。追加・削除したページはそのまま残す。 |
 
 `Peellib.attach(options)` は、角の要素を自前で用意する既存実装向けの低水準APIです。公開フック・完了音・複数角を設定する例では `mount()` を使います。
@@ -221,10 +307,10 @@ if (reader) {
 | --- | --- | --- |
 | `corner` / `corners` | `top-left`、`top-right`、`bottom-left`、`bottom-right`。1か所は `corner`、複数は `corners`。両方指定すると `corners` が優先。 | 折り目は `"top-right"`。返しは `"auto"` で折り目の対角。 |
 | `size` | CSS pxの数値・文字列、または紙面の短辺に対する割合。上限は短辺の半分。 | `"10%"` |
-| `label` / `arrow` | 表示文字と矢印の有無。矢印だけなら `label: ""`、`arrow: true`。 | 折り目は `"めくる"`、返しは `"貼り戻す"`。矢印は `true`。 |
+| `label` / `arrow` | 文字列と矢印の有無。矢印だけなら `label: ""`、`arrow: true`。矢印は厚紙のFlipだけ既定でオフ。 | 最も近い `lang` が `en` または `en-US` などなら、Peel は Peel／Back、Flip は Back／Front。それ以外は、めくる／貼り戻す、裏へ／表へです。 |
 | `font` / `fontSize` / `textColor` | 書体、CSS pxでの文字サイズ、CSSの文字色。 | `"system-ui, sans-serif"` / `13` / `"#52625c"` |
 | `durationMs` | クリック・タップ・キー操作、通常の `goTo()` によるめくりの時間。 `0` は即時切り替え。 | [素材別の既定値](#素材別の既定値) |
-| `settleMs` / `cancelMs` | ドラッグを離してから確定・取り消しが終わるまでの時間（ms）。 | `240` / `160` |
+| `settleMs` / `cancelMs` | ドラッグ後の確定と取り消しにかける時間（ミリ秒）。`0` は即時。負数・数値以外・非有限値は各既定値に戻ります。 | `240` / `160` |
 | `sound` | めくり中の音。 `true` は標準音、`false` は無音、文字列は音源URL。 | 全体の音設定に従う。 |
 | `completeSound` | 完了音のURL。折り目と返しで個別に指定できる。 | `false` |
 
@@ -357,8 +443,13 @@ if (reader) {
 | `count` | `"invalid-face-count"` のときの対象面数。 |
 | `corner` | 位置の重複時に、その位置。 |
 | `hook` | `"hook"` のときに、例外が起きたフック名。 |
+| `message` | `invalid-controls` の設定不備、またはPDFの `pdf-load` の案内。 |
 
 フックや描画のエラーには、元の例外オブジェクトを含めません。
+
+補助処理の `phase` は音の準備 `sound-load`、開始 `sound`、停止 `sound-stop`、ポインター捕捉 `pointer`、履歴 `history`、表示同期 `change`、折り目の更新 `fold` です。
+
+開始通知で `destroy()` を呼ぶと、進行中のターンを取り消し、音の再生と移動を止めます。取り消し通知で破棄を予約した場合も、次のターンは開始しません。描画開始時の失敗では、ページ変更・完了の通知と履歴追加を行いません。表示領域がまだゼロの場合は描画を省き、直接移動します。
 
 ## キーボード操作
 

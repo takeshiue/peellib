@@ -335,7 +335,7 @@
     return Number.isFinite(pixels) ? Math.min(Math.max(0, pixels), shorterSide / 2) : 0;
   }
 
-  function attach({ stage, pages: pageSource, corner, previousCorner, forwardControls, returnControls, fold, onChange, onTurn, onFold, onFlip, onLifecycle, requestTurn, orime, kaeshi, wrapAround, showThrough = 0, remainingCorner = 0, drape = 0, backColor, backTextColor, backImage, backingContent }) {
+  function attach({ stage, pages: pageSource, corner, previousCorner, forwardControls, returnControls, fold, onChange, onTurn, onFold, onFlip, onLifecycle, requestTurn, isDestroyPending, orime, kaeshi, wrapAround, showThrough = 0, remainingCorner = 0, drape = 0, backColor, backTextColor, backImage, backingContent }) {
     // Keep the committed order even when the caller edits the source array in place.
     let pages = [...pageSource];
     const firstPosition = owns(cornerArrows, orime?.corner) ? orime.corner : "top-right";
@@ -360,6 +360,8 @@
     const initialFoldHidden = fold.getAttribute("hidden");
     const initialAriaDisabled = backward.map(({ button }) => button.getAttribute("aria-disabled"));
     const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    // A lifecycle hook can request teardown before the deferred cleanup runs.
+    const closing = () => lifetime.signal.aborted || isDestroyPending?.();
     const nextIndex = () => pages.length < 2 ? -1 : index + 1 < pages.length ? index + 1 : wrapAround !== false ? 0 : -1;
     const previousIndex = () => pages.length < 2 ? -1 : index > 0 ? index - 1 : wrapAround === true ? pages.length - 1 : -1;
 
@@ -511,7 +513,7 @@
 
     function begin(target, returning, position) {
       const { width, height, top } = stage.getBoundingClientRect();
-      if (!width || !height) return false;
+      if (!width || !height) return "no-area";
       const restore = returning && !onFlip;
       const front = pages[restore ? target : index];
       const back = pages[restore ? index : target];
@@ -527,7 +529,7 @@
         turn = { target, front, frontClip, back, width, height, returning, sx, sy };
         fold.hidden = false;
         followProgress(0);
-        return true;
+        return "started";
       }
       const span = Math.min(height, Math.max(300, window.innerHeight - Math.max(top, 0)));
       // The diagonal crosses the left and bottom edges one remnant-length from their corner.
@@ -553,7 +555,7 @@
         Object.assign(turn, { height, angle, rotation: angleBetween(angle, Math.atan2(ty, tx)), preview, remnant, progress: 0, direction: angle });
         if (returning) followProgress(1);
       } else if (returning) follow(peeledX, peeledY);
-      return turn === current;
+      return turn === current ? "started" : "stopped";
     }
 
     function recover(commit) {
@@ -564,13 +566,14 @@
 
     function startTurn(target, returning, position) {
       try {
-        if (!begin(target, returning, position)) return false;
+        const state = begin(target, returning, position);
+        if (state !== "started") return state;
         turn.info = transition(target, returning, true);
         onLifecycle?.("start", turn.info);
-        return true;
+        return closing() || !turn ? "stopped" : "started";
       } catch {
         recover(false);
-        return false;
+        return "stopped";
       }
     }
 
@@ -616,7 +619,7 @@
       if (lifetime.signal.aborted || !Number.isInteger(target) || target < 0 || target >= pages.length) return;
       drag = undefined;
       finish(false, "superseded");
-      if (target === index) return;
+      if (closing() || target === index) return;
       const options = returning ? kaeshi : orime;
       const specified = Number(options?.durationMs ?? 1200);
       const duration = Number.isFinite(specified) ? specified : 1200;
@@ -624,11 +627,17 @@
       if (immediate || reduceMotion?.matches || duration <= 0) {
         const info = transition(target, immediate ? target < index : returning, false);
         if (!immediate) onLifecycle?.("start", info);
+        if (closing()) {
+          if (!immediate) onLifecycle?.("cancel", { ...info, reason: "destroy" });
+          return;
+        }
         select(target);
         onLifecycle?.(immediate ? "change" : "complete", info);
-      } else if (startTurn(target, returning, position)) {
-        animate(true, duration);
-      } else if (!lifetime.signal.aborted && !turn) {
+        return;
+      }
+      const state = startTurn(target, returning, position);
+      if (state === "started") animate(true, duration);
+      else if (state === "no-area" && !closing() && !turn) {
         const info = transition(target, returning, false);
         select(target);
         onLifecycle?.("change", info);
@@ -636,7 +645,7 @@
     }
 
     function release(event, control, target, returning, position) {
-      if (drag?.id !== event.pointerId) return;
+      if (closing() || drag?.id !== event.pointerId) return;
       const { distance, x, y } = drag;
       drag = undefined;
       if (!turn) {
@@ -651,20 +660,21 @@
       }
       const commit = event.type === "pointerup" && (onFlip ? turn.progress >= .5 : distance >= Math.min(105, turn.width * .24));
       const options = turn.returning ? kaeshi : orime;
-      const duration = commit ? options?.settleMs ?? 620 : options?.cancelMs ?? 270;
+      const duration = commit ? options?.settleMs : options?.cancelMs;
       const reason = event.type === "pointerup" ? "threshold" : "pointer-cancel";
-      animate(commit, Number.isFinite(duration) && duration > 0 ? duration : commit ? 620 : 270, reason);
+      if (duration === 0) finish(commit, reason);
+      else animate(commit, Number.isFinite(duration) && duration > 0 ? duration : commit ? 620 : 270, reason);
     }
 
     function bind({ button: control, position }, target, returning) {
       control.addEventListener("pointerdown", event => {
-        if (!event.isPrimary || event.button !== 0 || turn || drag || target() < 0 || target() === index) return;
+        if (closing() || !event.isPrimary || event.button !== 0 || turn || drag || target() < 0 || target() === index) return;
         suppressClick = undefined;
         drag = { id: event.pointerId, control, x: event.clientX, y: event.clientY, distance: 0 };
         notify(stage, "pointer", () => control.setPointerCapture(event.pointerId));
       }, listenerOptions);
       control.addEventListener("pointermove", event => {
-        if (drag?.id !== event.pointerId || reduceMotion?.matches) return;
+        if (closing() || drag?.id !== event.pointerId || reduceMotion?.matches) return;
         const x = event.clientX - drag.x;
         const y = event.clientY - drag.y;
         let pointerX;
@@ -679,7 +689,7 @@
           drag.distance = resolveCornerSize(cornerSize, width, height)
             ? Math.hypot(Math.max(0, x), Math.min(0, y)) : Math.max(0, x);
         } else drag.distance = Math.hypot(Math.min(0, x), Math.max(0, y));
-        if (!turn && (drag.distance < 7 || !startTurn(target(), returning, position))) return;
+        if (!turn && (drag.distance < 7 || startTurn(target(), returning, position) !== "started")) return;
         suppressClick = control;
         try {
           if (turn.progress !== undefined) {
@@ -706,7 +716,7 @@
     for (const control of forward) bind(control, nextIndex, false);
     for (const control of backward) bind(control, previousIndex, true);
     window.addEventListener("resize", () => {
-      if (!turn) return;
+      if (closing() || !turn) return;
       if (drag) {
         drag = undefined;
         finish(false, "resize");
@@ -809,12 +819,16 @@
     cottonBroadcloth: { color: "#e2ddc3", edge: 1, edgeColor: "#8c8b70", drape: 22, through: 0, duration: [400, 320], light: [39, 83], shadow: [[.48, 27], [.36, 42], [.43, 36, 9]] },
   };
 
-  function resourceURL(value, base) {
+  function resourceURL(value, base, kind) {
     if (typeof value !== "string" || !value.trim()) return;
     try {
       const url = new URL(value, base);
-      if (["http:", "https:", "file:", "blob:"].includes(url.protocol)) return url.href;
-      if (/^data:(image\/(?:png|jpeg|webp|gif|avif)|audio\/[\w.+-]+)[;,]/i.test(url.href)) return url.href;
+      if (url.username || url.password) return;
+      if (["http:", "https:", "file:"].includes(url.protocol)) return url.href;
+      if (kind === "base") return;
+      if (url.protocol === "blob:") return url.href;
+      if (kind === "image" && /^data:image\/(?:png|jpeg|webp|gif|avif)[;,]/i.test(url.href)) return url.href;
+      if (kind === "audio" && /^data:audio\/[\w.+-]+[;,]/i.test(url.href)) return url.href;
     } catch {
       // Invalid asset URLs are an optional setting and leave the effect off.
     }
@@ -823,15 +837,15 @@
   function backingImage(value) {
     if (typeof value !== "string") return "none";
     const css = /^url\(\s*(?:"([^"]*)"|'([^']*)'|([^'")]*))\s*\)$/i.exec(value.trim());
-    const source = resourceURL(css ? css[1] ?? css[2] ?? css[3] : value, document.baseURI);
+    const source = resourceURL(css ? css[1] ?? css[2] ?? css[3] : value, document.baseURI, "image");
     return source && value.trim() !== "none" ? `url(${JSON.stringify(source)})` : "none";
   }
 
   function makeSounds(sound, directions, audioBase, toggle) {
-    const base = audioBase ? resourceURL(audioBase, document.baseURI) : scriptURL ? new URL("audio/", scriptURL).href : undefined;
+    const base = audioBase ? resourceURL(audioBase, document.baseURI, "base") : scriptURL ? resourceURL("audio/", scriptURL, "base") : undefined;
     return directions.map(({ sound: choice }, index) => {
       if (choice === false || (choice === undefined && !sound && !toggle)) return;
-      const url = typeof choice === "string" ? resourceURL(choice, document.baseURI)
+      const url = typeof choice === "string" ? resourceURL(choice, document.baseURI, "audio")
         : base && new URL(index ? "paper-laydown.wav" : "paper-lift.wav", base.endsWith("/") ? base : base + "/").href;
       return createAudio(url);
     });
@@ -917,13 +931,18 @@
     const material = owns(materials, selected) ? selected : "thinPaper";
     const preset = materials[material];
     const rigid = flip && material === "cardstock";
-    const english = flip && /^en\b/i.test(stage.closest("[lang]")?.lang ?? "");
-    const frontLabel = flip ? (english ? "Back" : "裏へ") : "めくる";
-    const backLabel = flip ? (english ? "Front" : "表へ") : "貼り戻す";
+    const english = /^en\b/i.test(stage.closest("[lang]")?.lang ?? "");
+    const frontLabel = flip ? (english ? "Back" : "裏へ") : (english ? "Peel" : "めくる");
+    const backLabel = flip ? (english ? "Front" : "表へ") : (english ? "Back" : "貼り戻す");
     const handle = { size: flip ? 72 : "10%", settleMs: 240, cancelMs: 160, arrow: !rigid };
     const defaultCorner = flip ? "bottom-right" : "top-right";
     const orime = { ...handle, corner: defaultCorner, durationMs: flip ? 660 : preset.duration[0], label: frontLabel, ...forward };
     const kaeshi = { ...handle, corner: "auto", durationMs: flip ? 660 : preset.duration[1], label: backLabel, ...backward };
+    for (const direction of [orime, kaeshi]) {
+      for (const key of ["settleMs", "cancelMs"]) {
+        if (!Number.isFinite(direction[key]) || direction[key] < 0) direction[key] = handle[key];
+      }
+    }
     if (!owns(cornerArrows, orime.corner)) orime.corner = defaultCorner;
     if (!owns(cornerArrows, kaeshi.corner)) kaeshi.corner = "auto";
     const forwardPositions = orime.corners === undefined ? [orime.corner] : orime.corners;
@@ -1014,7 +1033,7 @@
     if (options.controls !== undefined) {
       try {
         externalControls = bindControls(stage, options.controls,
-          { previous: "← 前へ", next: "次へ →", pageStatus: "" },
+          { previous: english ? "← Previous" : "← 前へ", next: english ? "Next →" : "次へ →", pageStatus: "" },
           { previous: () => moveBy(-1), next: () => moveBy(1) });
       } catch (error) {
         stage.dispatchEvent(new CustomEvent("peellib:error", {
@@ -1253,7 +1272,7 @@
       if (externalControls?.generated.length) {
         externalNavigation = document.createElement("nav");
         externalNavigation.className = "peellib-controls";
-        externalNavigation.setAttribute("aria-label", "ページ移動");
+        externalNavigation.setAttribute("aria-label", english ? "Page navigation" : "ページ移動");
         externalNavigation.append(...externalControls.generated);
         stage.after(externalNavigation);
       }
@@ -1272,7 +1291,7 @@
       sounds = notify(stage, "sound-load", () => makeSounds(sound, [orime, kaeshi], audioBase, soundToggle)) ?? [];
       completionSounds = [orime, kaeshi].map(({ completeSound }) => {
         try {
-          return createAudio(resourceURL(completeSound, document.baseURI));
+          return createAudio(resourceURL(completeSound, document.baseURI, "audio"));
         } catch {
           return undefined;
         }
@@ -1287,6 +1306,7 @@
         onFold: visual?.draw,
         onFlip: flip ? turn => paintFlip(turn, rigid, setVariable) : undefined,
         onLifecycle: publishLifecycle,
+        isDestroyPending: () => queuedDestroy,
         requestTurn: goTo,
         onTurn({ returning, durationMs }) {
           busy = true;
