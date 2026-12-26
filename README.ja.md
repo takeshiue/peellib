@@ -10,6 +10,8 @@ Peel は別のページへ進みます。Flip は絵はがきや名刺など、�
 
 [動作デモ](https://takeshiue.github.io/peellib/docs/pages-preview.html)　[最小構成](#サンプル1-最小構成)　[AI向けの実装ガイド](#ai向けの実装ガイド)　[インストール](#インストール)　[API](#apiリファレンス)　[フック](#フック)　[対応ブラウザー](#対応ブラウザー)　[変更履歴](#変更履歴)
 
+[年賀状を作ってみる](https://takeshiue.github.io/peellib/docs/flip.html)。富士山の絵の右下を引くと裏返せます。「この年賀状を作る」で裏のひと言を変えて「HTMLで保存」を押すと、オフラインでも動く一枚になります。
+
 ## サンプル1 最小構成
 
 子猫の絵をめくると「にゃー！」が現れます。紹介ページでは絵の下に、この例のコードを置いています。
@@ -27,8 +29,8 @@ Peel は別のページへ進みます。Flip は絵はがきや名刺など、�
   <title>Peellib</title>
 </head>
 <body>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.css" integrity="sha384-OLjjZmDSZfBJJCb8cxMqnaul7D3oTTtjBvCkXx0SQikZ3E6u3FIQZlyaW1fs0YIA" crossorigin="anonymous">
-  <script src="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.js" integrity="sha384-STyXuNhqf+6MKCfgiDmK+hwhDNrR0rYr7T0d35kZNy/MlDEXvUEKg3bIPO7apdXx" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.css" integrity="sha384-Q+lx6ErCCke7jPAdnjLI4B2fORc9tv1qDG8juqOtI8vvfrYd02J7kgri2Mohv6QA" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.js" integrity="sha384-Uo5QgJSyLUTHLWBwomK019n8K5pP24one28e3TJGEw5HxCLpTjNq7w5dpTjD7+GG" crossorigin="anonymous"></script>
 
   <div id="book" style="max-width: 540px">
     <img data-peellib-page src="cat.webp" alt="紙をめくる子猫" style="width: 100%">
@@ -50,7 +52,7 @@ Peel は別のページへ進みます。Flip は絵はがきや名刺など、�
 
 AIへの依頼例
 
-> Peellib 0.5.4を使って、スマホで見られる写真アルバムを作ってください。写真3枚を指定した順に並べ、角をドラッグしてめくれるようにして、ページ番号も表示してください。PeellibはjsDelivrから読み込み、HTMLを1ファイルで出力してください。
+> Peellib 0.6.0を使って、スマホで見られる写真アルバムを作ってください。写真3枚を指定した順に並べ、角をドラッグしてめくれるようにして、ページ番号も表示してください。PeellibはjsDelivrから読み込み、HTMLを1ファイルで出力してください。
 
 - HTMLファイル1つで試すときは、上の例のように版を固定したjsDelivrのURLを使います。オフラインで使うときは[ファイルを手元に置きます](#インストール)。CSSとJSは同じ版にそろえます。
 - CSSと通常の `script` を読み込んでから `Peellib.mount(element, options)` を呼びます。引数はDOM要素です。その直下に `data-peellib-page` を付けた要素を読み順に2つ以上並べます。JSは `window.Peellib` を公開します。npmパッケージにESモジュールのエントリーポイントはありません。
@@ -59,7 +61,7 @@ AIへの依頼例
 
 ## インストール
 
-サンプル1〜4は公開版の Peel（0.5.4）を使います。HTMLから直接読み込む場合はインストール不要です。[npmで導入する場合](https://www.npmjs.com/package/peellib)は次のコマンドを使います。
+サンプル1〜4は公開版の Peel（0.6.0）を使います。HTMLから直接読み込む場合はインストール不要です。[npmで導入する場合](https://www.npmjs.com/package/peellib)は次のコマンドを使います。
 
 ```sh
 npm install peellib
@@ -133,8 +135,8 @@ Peel の折り返しには文字と画像を投影できます。元のHTMLの�
   <style>#book > [data-peellib-page] { min-height: 12rem; padding: 2rem; }</style>
 </head>
 <body>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.css" integrity="sha384-OLjjZmDSZfBJJCb8cxMqnaul7D3oTTtjBvCkXx0SQikZ3E6u3FIQZlyaW1fs0YIA" crossorigin="anonymous">
-  <script src="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.js" integrity="sha384-STyXuNhqf+6MKCfgiDmK+hwhDNrR0rYr7T0d35kZNy/MlDEXvUEKg3bIPO7apdXx" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.css" integrity="sha384-Q+lx6ErCCke7jPAdnjLI4B2fORc9tv1qDG8juqOtI8vvfrYd02J7kgri2Mohv6QA" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.js" integrity="sha384-Uo5QgJSyLUTHLWBwomK019n8K5pP24one28e3TJGEw5HxCLpTjNq7w5dpTjD7+GG" crossorigin="anonymous"></script>
 
   <div id="book">
     <div data-peellib-page>抽選券</div>
@@ -173,8 +175,8 @@ Peel の折り返しには文字と画像を投影できます。元のHTMLの�
   <style>#book img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }</style>
 </head>
 <body>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.css" integrity="sha384-OLjjZmDSZfBJJCb8cxMqnaul7D3oTTtjBvCkXx0SQikZ3E6u3FIQZlyaW1fs0YIA" crossorigin="anonymous">
-  <script src="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.js" integrity="sha384-STyXuNhqf+6MKCfgiDmK+hwhDNrR0rYr7T0d35kZNy/MlDEXvUEKg3bIPO7apdXx" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.css" integrity="sha384-Q+lx6ErCCke7jPAdnjLI4B2fORc9tv1qDG8juqOtI8vvfrYd02J7kgri2Mohv6QA" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.js" integrity="sha384-Uo5QgJSyLUTHLWBwomK019n8K5pP24one28e3TJGEw5HxCLpTjNq7w5dpTjD7+GG" crossorigin="anonymous"></script>
 
   <div id="book" style="max-width: 540px">
     <img data-peellib-page src="hero-photos/lagoon.webp" alt="上空から見た白い砂浜と青緑の海">

@@ -40,7 +40,7 @@ h2 em { margin-left: auto; color: #596862; font-style: normal; font-weight: 400;
 .greeting { text-align: center; padding: 6% 4%; }
 .sun { margin: 0 auto 3%; width: 12%; aspect-ratio: 1; border-radius: 50%; background: #cd4030; }
 .greeting strong { display: block; font-size: 4.5cqw; color: #a43324; margin-bottom: 3%; }
-.greeting p { font-size: 3.7cqw; }
+.greeting p { font-size: 3.7cqw; white-space: pre-wrap; overflow-wrap: anywhere; }
 .greeting small { display: block; margin-top: 3%; font-size: 3.2cqw; }
 .photo { padding: 3% 3% 10%; }
 .photo img { filter: sepia(.27); }
@@ -73,4 +73,24 @@ h2 em { margin-left: auto; color: #596862; font-style: normal; font-weight: 400;
 details { margin-top: 46px; border-block: 1px solid #bac3ba; padding: 1rem 0; }
 summary { cursor: pointer; width: fit-content; font-weight: bold; }
 details p { margin-top: .65em; }
+.samples > section { min-width: 0; }
+.maker { border: 0; padding: 0; margin: 14px 0 0; }
+.maker summary { color: #a73320; padding: 10px 0; min-height: 44px; }
+.maker label { display: block; margin: 6px 0; font-size: .9rem; font-weight: bold; }
+.maker textarea {
+  display: block; width: 100%; padding: 10px 12px; resize: vertical;
+  border: 1px solid #95a69c; border-radius: 6px; font: inherit; color: inherit; background: #fffef8;
+}
+.maker textarea:lang(en) { min-height: 8.4em; }
+.maker .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.maker button {
+  min-height: 44px; padding: 8px 16px; cursor: pointer; border-radius: 24px;
+  font: 600 .9rem/1.4 system-ui, sans-serif; border: 1px solid #90a39c; color: inherit; background: transparent;
+}
+.maker #save { color: #fff; background: #a73320; border-color: #a73320; }
+.maker button:disabled { cursor: wait; opacity: .6; }
+.maker [role=status] { color: #943020; }
+.maker [role=status]:empty { display: none; }
+.standalone { min-height: 100svh; display: grid; place-items: center; }
+.standalone main { max-width: 680px; }
 pre { overflow-x: auto; color: #ebf0df; background: #173b3f; padding: 1rem; font-size: .85rem; }

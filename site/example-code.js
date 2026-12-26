@@ -3,13 +3,12 @@
 (() => {
   const english = document.documentElement.lang === "en";
   const text = (ja, en) => english ? en : ja;
-  // The published Peel release is available before the local Flip build ships.
-  const cdn = "https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/";
+  const cdn = "https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/";
   const integrity = {
-    "peellib.css": "sha384-OLjjZmDSZfBJJCb8cxMqnaul7D3oTTtjBvCkXx0SQikZ3E6u3FIQZlyaW1fs0YIA",
-    "peellib.js": "sha384-STyXuNhqf+6MKCfgiDmK+hwhDNrR0rYr7T0d35kZNy/MlDEXvUEKg3bIPO7apdXx",
-    "peellib-pdf.css": "sha384-JklKRvG5KNp3s0MphkuyK9hPFrWhJTaaCO2vztj82kdBWOmeE1bXvAvlMByGcsnh",
-    "peellib-pdf.js": "sha384-qUjrRhHFOorTGp28trYRmhaAcf1wNYHcfKFKu3xEur40w41D5ZYmZFu5/RH1qlBU",
+    "peellib.css": "sha384-Q+lx6ErCCke7jPAdnjLI4B2fORc9tv1qDG8juqOtI8vvfrYd02J7kgri2Mohv6QA",
+    "peellib.js": "sha384-Uo5QgJSyLUTHLWBwomK019n8K5pP24one28e3TJGEw5HxCLpTjNq7w5dpTjD7+GG",
+    "peellib-pdf.css": "sha384-OtP+LAPYSGGJ4ZqQ2ZH6AfO4eYnNob1HcNnx+hoyafH1lcW+22H1N2a5sDw9ezH2",
+    "peellib-pdf.js": "sha384-aJhQ8c/IllSQEQ4WPgrvLFBiA7/tiybmLjhVYcE8JroKvfIraOFfiIVTn7US372r",
   };
   const localExamples = new Set(["camera-demo", "contract", "walk-book"]);
 
@@ -146,7 +145,7 @@
     details.append(el("summary", "", text("初回の読み込み", "One-time setup") + " · " + method));
     if (local) {
       const zip = el("a", "", text("ZIPをダウンロード", "Download ZIP"));
-      zip.href = "https://github.com/takeshiue/peellib/archive/1f4509079984b9c8f7ce7f111a2e2cd768f2d522.zip";
+      zip.href = "https://github.com/takeshiue/peellib/archive/b9d925b13aa376d8a66d2c21b983e08402c7d4b6.zip";
       details.append(zip);
     }
     details.append(codeBlock(lines.join("\n"), "<head>"));

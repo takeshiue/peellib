@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 const assert = require("node:assert/strict");
 const path = require("node:path");
+const { readFileSync } = require("node:fs");
 const { pathToFileURL } = require("node:url");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const root = path.resolve(__dirname, "..");
@@ -230,6 +231,53 @@ async function examples(browser, lang, width) {
   console.log("PASS four cards, both sides,", lang, width, mobile ? "touch" : "mouse");
 }
 
+async function savedCard(browser, lang) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  page.setDefaultTimeout(7000);
+  const unexpected = [];
+  const assets = new Set(["site/flip.html", "site/flip.js", "site/flip.css", "site/flip-sunrise.svg",
+    "site/pages-mini/walk-history.webp", "src/peellib.css", "src/peellib.js", "LICENSE"]);
+  await page.route("**/*", route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const name = url.pathname.slice(1);
+    if (url.origin !== "https://example.test" || !assets.has(name) || request.method() !== "GET" ||
+        url.search !== (name === "site/flip.html" ? "?lang=" + lang : "")) {
+      unexpected.push(name);
+      return route.abort();
+    }
+    return route.fulfill({ path: path.join(root, name) });
+  });
+  await page.goto("https://example.test/site/flip.html?lang=" + lang);
+  await page.click(".maker summary");
+  await page.fill("#message", "1\n2\n3\n4");
+  await page.click("#save");
+  assert.equal(await page.getAttribute("#message", "aria-invalid"), "true");
+  const text = "海へ & <b>sunrise</b>\n</script>";
+  await page.fill("#message", text);
+  await page.click("#preview");
+  await page.locator("#nenga:not(.peellib-turning) .greeting:not([hidden])").waitFor();
+  assert.equal(await page.textContent("#nenga .note-text"), text);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click("#save")]);
+  const html = readFileSync(await download.path(), "utf8");
+  assert.match(html, /MIT License/);
+  assert.doesNotMatch(html, /<textarea|data-ga4-id|analytics\.js|<b>sunrise/);
+  await page.context().setOffline(true);
+  await page.goto("about:blank");
+  await page.setContent(html);
+  assert.equal(await page.locator(".sheet").count(), 1);
+  assert.equal(await page.locator("html").getAttribute("lang"), lang);
+  assert.ok(await page.locator("img").evaluate(image => image.naturalWidth > 0));
+  await page.click(".sunrise");
+  await page.locator(".sheet:not(.peellib-turning) .greeting:not([hidden])").waitFor();
+  assert.equal(await page.textContent(".note-text"), text);
+  await page.click(".peellib-handle:visible");
+  await page.locator(".sheet:not(.peellib-turning) .sunrise:not([hidden])").waitFor();
+  assert.deepEqual(unexpected, []);
+  await page.close();
+  console.log("PASS saved card, message validation, escaping, offline turns", lang);
+}
+
 (async () => {
   const browser = await chromium.launch({ channel: process.env.PEELLIB_BROWSER_CHANNEL || "chrome" });
   try {
@@ -238,6 +286,7 @@ async function examples(browser, lang, width) {
     await fallback(browser);
     for (const lang of ["ja", "en"]) {
       for (const width of [320, 390, 1280]) await examples(browser, lang, width);
+      await savedCard(browser, lang);
     }
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

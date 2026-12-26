@@ -5,8 +5,9 @@ const { readFileSync } = require("node:fs");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
-// Local development can be ahead of the copyable, published Peel example.
-const version = "0.5.4";
+// Version 0.6.0 has no Git tag. These bytes match the four files served by jsDelivr.
+const version = "0.6.0";
+const publishedCommit = "b9d925b13aa376d8a66d2c21b983e08402c7d4b6";
 const published = `https://cdn.jsdelivr.net/npm/peellib@${version}/src/`;
 
 const root = path.resolve(__dirname, "..");
@@ -21,7 +22,7 @@ function publishedFile(file) {
   if (!released.has(file)) {
     const folder = process.env.PEELLIB_PUBLISHED_SRC;
     released.set(file, folder ? readFileSync(path.join(folder, file))
-      : execFileSync("git", ["show", `v${version}:src/${file}`], { cwd: root }));
+      : execFileSync("git", ["show", `${publishedCommit}:src/${file}`], { cwd: root }));
   }
   return released.get(file);
 }

@@ -6,6 +6,8 @@ Use Peellib to build a photo album, comic reader, or product catalog where reade
 
 Peel turns to another page. Flip turns over one object, such as a postcard or a business card. Both work with ordinary HTML.
 
+[Make a New Year’s card](https://takeshiue.github.io/peellib/docs/flip.html?lang=en). Drag the bottom right corner of Mount Fuji, then choose **Make your own card** to change the message. **Save HTML** gives you a single file that flips offline.
+
 [Peellib 0.6.0 specification](SPECIFICATION.md) · [Peel](SPECIFICATION.md#peel) · [Flip](SPECIFICATION.md#flip) · [日本語版](SPECIFICATION.ja.md)
 
 [Live demos](https://takeshiue.github.io/peellib/docs/pages-preview-en.html) · [Minimal HTML](#example-1-minimal-setup) · [For AI coding assistants](#for-ai-coding-assistants) · [Installation](#installation) · [API reference](#api-reference) · [Hooks](#hooks) · [Browsers](#browsers) · [Changelog](#changelog)
@@ -27,8 +29,8 @@ Open the file while online. Turn the top-right corner to see the message and the
   <title>Peellib</title>
 </head>
 <body>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.css" integrity="sha384-OLjjZmDSZfBJJCb8cxMqnaul7D3oTTtjBvCkXx0SQikZ3E6u3FIQZlyaW1fs0YIA" crossorigin="anonymous">
-  <script src="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.js" integrity="sha384-STyXuNhqf+6MKCfgiDmK+hwhDNrR0rYr7T0d35kZNy/MlDEXvUEKg3bIPO7apdXx" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.css" integrity="sha384-Q+lx6ErCCke7jPAdnjLI4B2fORc9tv1qDG8juqOtI8vvfrYd02J7kgri2Mohv6QA" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.js" integrity="sha384-Uo5QgJSyLUTHLWBwomK019n8K5pP24one28e3TJGEw5HxCLpTjNq7w5dpTjD7+GG" crossorigin="anonymous"></script>
 
   <div id="book" style="max-width: 540px">
     <img data-peellib-page src="cat.webp" alt="A kitten lifting a sheet of paper" style="width: 100%">
@@ -50,7 +52,7 @@ Choose the mode by what the reader sees after the turn. Keep the default for a s
 
 Example request
 
-> Build a mobile-friendly photo flipbook with Peellib 0.5.4. Use my three photos in order, let readers drag a corner to turn each page, and show the page number. Return one HTML file that loads Peellib from jsDelivr.
+> Build a mobile-friendly photo flipbook with Peellib 0.6.0. Use my three photos in order, let readers drag a corner to turn each page, and show the page number. Return one HTML file that loads Peellib from jsDelivr.
 
 - For a standalone HTML file, use the pinned jsDelivr URLs above. For an offline project, [serve the files locally](#installation). Keep the CSS and JS on the same version.
 - Load the CSS and the classic browser script before calling `Peellib.mount(element, options)`. Pass a DOM element with at least two direct children marked `data-peellib-page` in reading order. The script exposes `window.Peellib`. The npm package has no ES module entry point.
@@ -59,7 +61,7 @@ Example request
 
 ## Installation
 
-Examples 1–4 use Peel from the published release (0.5.4). The HTML examples load it directly. To [install from npm](https://www.npmjs.com/package/peellib), run this command.
+Examples 1–4 use Peel from the published release (0.6.0). The HTML examples load it directly. To [install from npm](https://www.npmjs.com/package/peellib), run this command.
 
 ```sh
 npm install peellib
@@ -133,8 +135,8 @@ Tap the top-right corner of the prize ticket. A drum roll plays during the 1.56-
   <style>#book > [data-peellib-page] { min-height: 12rem; padding: 2rem; }</style>
 </head>
 <body>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.css" integrity="sha384-OLjjZmDSZfBJJCb8cxMqnaul7D3oTTtjBvCkXx0SQikZ3E6u3FIQZlyaW1fs0YIA" crossorigin="anonymous">
-  <script src="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.js" integrity="sha384-STyXuNhqf+6MKCfgiDmK+hwhDNrR0rYr7T0d35kZNy/MlDEXvUEKg3bIPO7apdXx" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.css" integrity="sha384-Q+lx6ErCCke7jPAdnjLI4B2fORc9tv1qDG8juqOtI8vvfrYd02J7kgri2Mohv6QA" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.js" integrity="sha384-Uo5QgJSyLUTHLWBwomK019n8K5pP24one28e3TJGEw5HxCLpTjNq7w5dpTjD7+GG" crossorigin="anonymous"></script>
 
   <div id="book">
     <div data-peellib-page>Prize ticket</div>
@@ -173,8 +175,8 @@ Place the [photo folder](site/hero-photos) next to `demo.html` as `hero-photos`,
   <style>#book img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }</style>
 </head>
 <body>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.css" integrity="sha384-OLjjZmDSZfBJJCb8cxMqnaul7D3oTTtjBvCkXx0SQikZ3E6u3FIQZlyaW1fs0YIA" crossorigin="anonymous">
-  <script src="https://cdn.jsdelivr.net/npm/peellib@0.5.4/src/peellib.js" integrity="sha384-STyXuNhqf+6MKCfgiDmK+hwhDNrR0rYr7T0d35kZNy/MlDEXvUEKg3bIPO7apdXx" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.css" integrity="sha384-Q+lx6ErCCke7jPAdnjLI4B2fORc9tv1qDG8juqOtI8vvfrYd02J7kgri2Mohv6QA" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/peellib@0.6.0/src/peellib.js" integrity="sha384-Uo5QgJSyLUTHLWBwomK019n8K5pP24one28e3TJGEw5HxCLpTjNq7w5dpTjD7+GG" crossorigin="anonymous"></script>
 
   <div id="book" style="max-width: 540px">
     <img data-peellib-page src="hero-photos/lagoon.webp" alt="Turquoise lagoon and a white beach viewed from above">
@@ -219,7 +221,7 @@ Keep the photos in Example 3. Replace everything from `<output` through the fina
 </script>
 ```
 
-For a next button that stops at the last photo, add `next: "#next"` to `controls` and omit the callback and click handler. In 0.6.0, generated controls use English under `lang="en"`. In 0.5.4, `controls: ["previous", "pageStatus", "next"]` generates buttons with Japanese labels.
+For a next button that stops at the last photo, add `next: "#next"` to `controls` and omit the callback and click handler. In 0.6.0, generated controls use English under `lang="en"`.
 
 ## Turn PDF pages
 

@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="富士山の年賀状を右下から裏返してみてください。裏の言葉を変えて、動くカードをHTMLで保存できます。">
   <title data-en="Flip a card over · Peellib">一枚を裏返す · Peellib</title>
   <link rel="stylesheet" href="../src/peellib.css">
   <link rel="stylesheet" href="flip.css">
@@ -26,11 +27,21 @@
           <div class="greeting" data-peellib-page>
             <div class="sun"></div>
             <strong data-en="Happy New Year!">あけましておめでとうございます</strong>
-            <p data-en="Let’s catch the first train together again this year.">今年もまた、始発に乗って</p>
-            <p data-en="I’d love to see the sunrise by the sea with you.">海まで朝日を見に行きましょう。</p>
+            <p class="note-text" data-en="Let’s catch the first train together again this year.&#10;I’d love to see the sunrise by the sea with you.">今年もまた、始発に乗って&#10;海まで朝日を見に行きましょう。</p>
             <small data-en="1 January 2027">令和九年　元旦</small>
           </div>
         </div>
+        <details class="maker" hidden>
+          <summary data-en="Make your own card">この年賀状を作る</summary>
+          <label for="message" data-en="Your message on the back">裏面に書くひと言</label>
+          <textarea id="message" rows="3" maxlength="120" autocomplete="off" spellcheck="false" aria-describedby="message-help"></textarea>
+          <div class="actions">
+            <button type="button" id="preview" data-en="Preview back">裏を見る</button>
+            <button type="button" id="save" data-en="Save HTML" hidden>HTMLで保存</button>
+          </div>
+          <p id="message-help" data-en="Your message stays on this device. Open the saved HTML in a browser to flip the card offline.">入力した言葉はこの端末でだけ使います。保存したHTMLをブラウザで開くと、オフラインでも裏返せます。</p>
+          <p role="status"></p>
+        </details>
       </section>
       <section>
         <h2><small>02</small><span data-en="Picture postcard">絵はがき</span><em data-en="Cardstock">厚紙</em></h2>
