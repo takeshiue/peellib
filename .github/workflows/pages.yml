@@ -31,7 +31,7 @@ jobs:
           mkdir _site
           mkdir -p _site/docs _site/src/audio
           sed 's|"site/pages-preview|"docs/pages-preview|g' index.html > _site/index.html
-          cp LICENSE _site/
+          cp LICENSE llms.txt SPECIFICATION.md SPECIFICATION.ja.md _site/
           cp site/pages-preview{,-en}.html site/pages-preview.{css,js} site/card-pop.wav _site/docs/
           cp site/example-code.{css,js} _site/docs/
           cp site/flashcard{,-en,-blank,-blank-en}.html site/flashcard.{css,js} _site/docs/
@@ -58,6 +58,7 @@ jobs:
           cp src/peellib.{js,css} _site/src/
           cp src/peellib-pdf.{js,css} _site/src/
           cp src/audio/paper-{lift,laydown}.wav _site/src/audio/
+          sed -i '/<\/head>/i\  <link rel="describedby" type="text/plain" href="https://takeshiue.github.io/peellib/llms.txt">' _site/index.html _site/docs/*.html
       - name: Upload the site
         uses: actions/upload-pages-artifact@v4
         with:

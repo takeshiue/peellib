@@ -1,0 +1,28 @@
+# Peellib
+
+> Peellib is a browser library for turning HTML pages and flipping two-sided cards by dragging a corner. It works with ordinary HTML, CSS and JavaScript. MIT license.
+
+Peellib 0.6.0 · 2026-12-26
+
+Load the matching `src/peellib.css` and `src/peellib.js` from the npm package `peellib` before calling `Peellib.mount(element, options)`. Use a classic browser script. Mark each page as a direct child of the container with `data-peellib-page`.
+
+Use `Peellib.mount(book)` for two or more pages in reading order. Use `Peellib.mount(card, { mode: "flip" })` for exactly two faces of one object, front first. Flip requires version 0.6.0 or later.
+
+アルバムや漫画のように次のページをめくるときは Peel、はがきや単語カードの表と裏を切り替えるときは Flip を使います。日本語の仕様書には、最小構成の HTML と操作例があります。
+
+## Implementation guides / 実装ガイド
+
+- [Peel and Flip specification](https://takeshiue.github.io/peellib/SPECIFICATION.md) — Working HTML, gestures, configuration, events and the PDF add-on.
+- [日本語の統合仕様書](https://takeshiue.github.io/peellib/SPECIFICATION.ja.md) — 導入例、操作、設定、イベント、PDF との連携。
+
+## Live examples / 動作デモ
+
+- [Interactive gallery](https://takeshiue.github.io/peellib/docs/pages-preview-en.html) — Try an album, a postcard and a flashcard, then copy the examples.
+- [日本語の作品集](https://takeshiue.github.io/peellib/docs/pages-preview.html) — 写真をめくる、名刺を裏返すなどの動きとコード例。
+- [Two-sided cards](https://takeshiue.github.io/peellib/docs/flip.html?lang=en) — Compare a rigid card with a flexible sheet.
+- [一枚を裏返す](https://takeshiue.github.io/peellib/docs/flip.html) — 年賀状や名刺を指で裏返す例。
+
+## Optional
+
+- [Source and installation / ソースと導入方法](https://github.com/takeshiue/peellib)
+- [MIT license / ライセンス](https://takeshiue.github.io/peellib/LICENSE)
