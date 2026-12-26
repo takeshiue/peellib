@@ -38,15 +38,16 @@ async function setup(browser, locale = "ja-JP") {
 async function config(page) {
   await page.waitForFunction(() => window.tagLoaded);
   const commands = await page.evaluate(() => window.dataLayer.map(args => Array.from(args)));
-  assert.equal(commands.filter(args => args[0] === "event").length, 0);
-  const configs = commands.filter(args => args[0] === "config");
-  assert.equal(configs.length, 1);
-  assert.equal(configs[0][1], id);
-  assert.equal(configs[0][2].send_page_view, true);
-  assert.equal(configs[0][2].allow_google_signals, false);
+  // Settings queued after js miss the automatic first view on linked destinations.
+  assert.deepEqual(commands.map(args => args[0]), ["consent", "set", "js"]);
+  const settings = commands[1][1];
+  assert.equal(settings.send_page_view, true);
+  assert.equal(settings.allow_google_signals, false);
+  assert.equal(settings.cookie_path, "/peellib/");
+  assert.equal(settings.cookie_prefix, "peellib");
   assert.equal(commands[0][2].ad_storage, "denied");
   assert.doesNotMatch(JSON.stringify(commands), /private|question|secret/);
-  return configs[0][2];
+  return settings;
 }
 
 async function run(browser) {

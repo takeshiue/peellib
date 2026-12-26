@@ -68,14 +68,14 @@
       analytics_storage: "granted", ad_storage: "denied",
       ad_user_data: "denied", ad_personalization: "denied",
     });
-    gtag("js", new Date());
-    // One config generates one initial page view. GA4 classifies AI referrers natively.
-    gtag("config", id, {
+    // The linked destination sends its first view on initialization. Set the sanitized URLs first.
+    gtag("set", {
       page_location: page.href, page_referrer: referrer, send_page_view: true,
       allow_google_signals: false, allow_ad_personalization_signals: false,
       cookie_domain: "none", cookie_prefix: "peellib", cookie_path: "/peellib/",
       cookie_expires: 7776000, cookie_update: false, cookie_flags: "SameSite=Lax;Secure",
     });
+    gtag("js", new Date());
     const tag = document.createElement("script");
     tag.async = true;
     tag.referrerPolicy = "no-referrer";
