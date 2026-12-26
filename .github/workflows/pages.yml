@@ -27,6 +27,8 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Stage demo files
+        env:
+          PEELLIB_GA4_ID: ${{ vars.PEELLIB_GA4_ID }}
         run: |
           mkdir _site
           mkdir -p _site/docs _site/src/audio
@@ -59,6 +61,7 @@ jobs:
           cp src/peellib-pdf.{js,css} _site/src/
           cp src/audio/paper-{lift,laydown}.wav _site/src/audio/
           sed -i '/<\/head>/i\  <link rel="describedby" type="text/plain" href="https://takeshiue.github.io/peellib/llms.txt">' _site/index.html _site/docs/*.html
+          node scripts/stage-analytics.mjs _site
       - name: Upload the site
         uses: actions/upload-pages-artifact@v4
         with:
